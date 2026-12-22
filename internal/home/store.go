@@ -1,0 +1,91 @@
+package home
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"github.com/michaldewit/samenthuis/db"
+	_ "github.com/ncruces/go-sqlite3/driver"
+	"golang.org/x/crypto/argon2"
+	"strings"
+	"time"
+	_ "time/tzdata"
+)
+
+var zone, _ = time.LoadLocation("Europe/Amsterdam")
+
+func token() string          { return rand.Text() }
+func digest(s string) string { b := sha256.Sum256([]byte(s)); return hex.EncodeToString(b[:]) }
+func hash(password, salt string) string {
+	return salt + "." + hex.EncodeToString(argon2.IDKey([]byte(password), []byte(salt), 3, 64*1024, 2, 32))
+}
+func Open(path string) (*sql.DB, error) {
+	d, e := sql.Open("sqlite3", "file:"+path+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
+	if e != nil {
+		return nil, e
+	}
+	d.SetMaxOpenConns(1)
+	var mode string
+	var v int
+	if e = d.QueryRow("pragma journal_mode=WAL").Scan(&mode); e == nil {
+		e = d.QueryRow("pragma user_version").Scan(&v)
+	}
+	if e == nil && mode != "wal" {
+		e = errors.New("WAL vereist")
+	}
+	if e == nil && v == 0 {
+		_, e = d.Exec(db.Core)
+		v = 1
+	}
+	if e == nil && v == 1 {
+		_, e = d.Exec(db.Sessions)
+	}
+	if e == nil {
+		e = Ready(d)
+	}
+	if e != nil {
+		d.Close()
+		return nil, e
+	}
+	return d, nil
+}
+func Ready(d *sql.DB) error {
+	var rev int
+	return d.QueryRow("select rev from home,pragma_user_version where user_version=2 and id=1").Scan(&rev)
+}
+func Add(d *sql.DB, name, password string) error {
+	if len(password) < 14 || len(password) > 256 || strings.TrimSpace(name) == "" || len(name) > 48 {
+		return errors.New("controleer naam en wachtwoord (14–256 bytes)")
+	}
+	tx, e := d.Begin()
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	_, e = tx.Exec("insert into member select ?,count(*)+1,?,?,?,0 from member", token(), name, name, hash(password, token()))
+	if e != nil {
+		return e
+	}
+	_, e = tx.Exec(`insert or ignore into task values('T01','Vaatwasser uitruimen','Keuken','[]',null,8,'laag',1,1);
+ insert or ignore into schedule select 'T01','T01',date('now'),null,'{"kind":"daily"}','alternate','carry_one',id from member where seat=1;
+ insert or ignore into occurrence(id,schedule_id,original_day,slot,due_at,planned,assigned,snapshot) select 'start','T01',date('now'),'dag',0,id,id,'{"minutes":8}' from member where seat=1`)
+	if e != nil {
+		return e
+	}
+	return tx.Commit()
+}
+func login(d *sql.DB, name, password string) (string, error) {
+	var actor, stored string
+	e := d.QueryRow("select id,password_hash from member where login=? and disabled=0", name).Scan(&actor, &stored)
+	salt, _, _ := strings.Cut(stored, ".")
+	if subtle.ConstantTimeCompare([]byte(hash(password, salt)), []byte(stored)) != 1 || e != nil {
+		return "", errors.New("geweigerd")
+	}
+	t := token()
+	now := time.Now().Unix()
+	_, e = d.Exec("insert into session values(?,?,?,?,?)", digest(t), actor, token(), now+30*86400, now)
+	return t, e
+}
