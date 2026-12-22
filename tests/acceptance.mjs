@@ -231,12 +231,21 @@ try {
     await tab.getByLabel("Hoeveelheid").fill(qty);
     await tab.getByRole("button", { name: "Toevoegen", exact: true }).click();
   }
+  // Wait for each IndexedDB commit in the writing tab. Mobile WebKit may
+  // suspend background tabs, so check the other view on actual activation.
+  await p.bringToFront();
   await add(p, "1");
+  await p.getByText(/1 wachtend/).waitFor();
+  await q.bringToFront();
   await q.getByText(/1 wachtend/).waitFor();
   await add(q, "2");
+  await q.getByText(/2 wachtend/).waitFor();
+  await p.bringToFront();
   await p.getByText(/2 wachtend/).waitFor();
   await ctx.setOffline(false);
   await p.getByText(/Conflict controleren/).click();
+  await p.getByText(/wachtend/).waitFor({ state: "detached" });
+  await q.bringToFront();
   await q.getByText(/wachtend/).waitFor({ state: "detached" });
   await q
     .locator(".food")
