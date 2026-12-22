@@ -42,4 +42,4 @@ jobs:
           version=$(awk -F"'" '/^ +renovate-version: / {print $2}' .github/workflows/renovate.yml)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           docker run --rm --volume "$PWD/renovate.json:/tmp/renovate.json:ro" \
-            --entrypoint renovate-config-validator "ghcr.io/renovatebot/renovate:$version" /tmp/renovate.json
+            --entrypoint renovate-config-validator "ghcr.io/renovatebot/renovate:$version" --no-global --strict /tmp/renovate.json
