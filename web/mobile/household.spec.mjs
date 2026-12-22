@@ -70,9 +70,9 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await page.waitForTimeout(1100); // server-wide login throttle
   await login(bo, "Bo");
   expect(page.viewportSize()).toEqual(device.viewport);
-  expect(await page.evaluate(() => navigator.maxTouchPoints)).toBeGreaterThan(
-    0,
-  );
+  // Linux WebKit can report zero hardware touch points under emulation.
+  // Locator.tap requires hasTouch. Verify the actual control and its effects.
+  expect(info.project.use.hasTouch).toBe(true);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(device.viewport.width);
@@ -84,6 +84,7 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
   const before = await snapshot(page);
   await button.tap();
+  await expect(card(page, first)).toHaveCount(0);
   await expect
     .poll(() => bo.evaluate(() => Math.max(...window.events)), {
       timeout: 5000,
