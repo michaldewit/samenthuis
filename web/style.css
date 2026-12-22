@@ -8,3 +8,8 @@ button{color:white;background:#126456;cursor:pointer;margin:3px}
 header button{background:transparent;color:inherit}
 input{display:block;width:100%;margin:6px 0 16px}
 strong{color:#126456}
+summary{padding:12px 0;cursor:pointer;border-bottom:1px solid #cad7d1}
+input[type=checkbox]{display:inline-block;width:46px;vertical-align:middle}
+nav{margin:18px 0}
+nav button[aria-pressed=false]{background:white;color:#126456}
+aside{padding:12px;background:#ffeac4;border-radius:12px}
