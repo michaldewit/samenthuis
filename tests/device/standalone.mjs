@@ -21,16 +21,23 @@ async function open(cdp) {
   await cdp.send("PWA.launch", { manifestId });
   let app;
   await expect
-    .poll(async () => {
-      for (const page of context.pages()) {
-        if (before.has(page) || page.url() !== manifestId) continue;
-        if (await page.evaluate(() => matchMedia("(display-mode: standalone)").matches).catch(() => false)) {
-          app = page;
-          return true;
+    .poll(
+      async () => {
+        for (const page of context.pages()) {
+          if (before.has(page) || page.url() !== manifestId) continue;
+          if (
+            await page
+              .evaluate(() => matchMedia("(display-mode: standalone)").matches)
+              .catch(() => false)
+          ) {
+            app = page;
+            return true;
+          }
         }
-      }
-      return false;
-    }, { timeout: 15000 })
+        return false;
+      },
+      { timeout: 15000 },
+    )
     .toBe(true);
   return app;
 }
@@ -94,7 +101,7 @@ try {
   await app.getByLabel("Naam").fill("Ada");
   await app.getByLabel("Wachtwoord").fill("synthetisch-Ada!");
   await app.getByText("Aanmelden").click();
-  await expect(app.getByText("Welkom, Ada")).toBeVisible();
+  await expect(app.getByLabel("Beheer, Ada")).toBeVisible();
   await expect
     .poll(() => app.evaluate(() => localStorage.getItem("active")))
     .toBeTruthy();
@@ -103,7 +110,10 @@ try {
   );
   await context.setOffline(true);
   const complete = async () => {
-    await app.getByText("Afvinken", { exact: true }).first().click();
+    await app
+      .getByRole("button", { name: /^Afvinken ·/ })
+      .first()
+      .click();
     await expect(app.getByText(/1 wachtend/)).toBeVisible();
   };
   await complete();
@@ -115,7 +125,7 @@ try {
   await expect(app.getByText(/1 wachtend/)).toBeVisible();
   await context.setOffline(false);
   await expect(app.getByText(/wachtend/)).toHaveCount(0);
-  await app.getByText("Historie", { exact: true }).click();
+  await app.getByRole("button", { name: "Historie", exact: true }).click();
   await expect(app.getByText(/✓ Klaar/)).toHaveCount(1);
   await app.getByText("Terug", { exact: true }).click();
   await context.setOffline(true);
@@ -127,8 +137,8 @@ try {
   });
   await context.setOffline(false);
   app = await open(cdp);
-  await expect(app.getByText("Welkom, Ada")).toBeVisible();
-  await app.getByText("Historie", { exact: true }).click();
+  await expect(app.getByLabel("Beheer, Ada")).toBeVisible();
+  await app.getByRole("button", { name: "Historie", exact: true }).click();
   await expect(app.getByText(/✓ Klaar/)).toHaveCount(1);
   await expect(app.getByText(/wachtend/)).toHaveCount(0);
   await app.close();

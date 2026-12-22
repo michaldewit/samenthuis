@@ -18,7 +18,10 @@
   try {
     const marker = "device-probe";
     if (location.search.includes("restart")) {
-      if (localStorage.getItem(marker) !== "queued") throw Error("profile, active=" + Boolean(localStorage.getItem("active")));
+      if (localStorage.getItem(marker) !== "queued")
+        throw Error(
+          "profile, active=" + Boolean(localStorage.getItem("active")),
+        );
       await wait(
         () => body().includes("1 wachtend") && body().includes("Offline"),
         "offline restart",
@@ -30,7 +33,7 @@
         () =>
           !body().includes("wachtend") &&
           !task() &&
-          body().includes("Welkom, Ada"),
+          document.querySelector('[aria-label="Beheer, Ada"]'),
         "recovery",
       );
       await report("verified");
@@ -66,7 +69,7 @@
       failed = true;
     }
     if (!failed) throw Error("network not cut");
-    task().querySelector("button").click();
+    task().querySelector("button.check").click();
     await wait(
       () => body().includes("1 wachtend") && body().includes("Offline"),
       "queue",

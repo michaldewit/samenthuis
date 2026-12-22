@@ -1,82 +1,259 @@
-const paths = {
-  Dag: "M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0",
-  Boodschappen: "M3 9h18l-2 11H5ZM8 12V7a4 4 0 0 1 8 0v5",
-  Planning: "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2",
-  Samen: "M3 11l9-8 9 8m-16-1v11h14V10m-9 11v-7h4v7",
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  CalendarDays,
+  Sun,
+  ChartNoAxesColumn,
+  ShoppingBasket,
+  Check,
+  Cat,
+  Shirt,
+  Sprout,
+  Trash2,
+  BedDouble,
+  Sparkles,
+  WashingMachine,
+  Utensils,
+  Bath,
+  X,
+  UsersRound,
+  BrushCleaning,
+} from "lucide-react";
+import { Street } from "./Street";
+const tabs = {
+  Vandaag: Sun,
+  Planning: CalendarDays,
+  Boodschappen: ShoppingBasket,
+  Balans: ChartNoAxesColumn,
 };
-export type View = keyof typeof paths;
-export function Icon({ name }: { name: View }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={paths[name]} />
-    </svg>
-  );
-}
+export type View = keyof typeof tabs;
 export function Dock({
+  mobile = false,
   view,
   choose,
-  count,
 }: {
+  mobile?: boolean;
   view: View;
   choose: (v: View) => void;
-  count: number;
 }) {
   return (
-    <nav className="dock" aria-label="Hoofdnavigatie">
-      {(Object.keys(paths) as View[]).map((v) => (
-        <button
-          key={v}
-          aria-current={v === view ? "page" : undefined}
-          onClick={() => choose(v)}
-        >
-          <Icon name={v} />
-          <span>
-            {v}
-            {v === "Boodschappen" ? " · " + count : ""}
-          </span>
-        </button>
-      ))}
+    <nav aria-label="Hoofdnavigatie" className={mobile ? "mobile" : "desktop"}>
+      {(Object.keys(tabs) as View[]).map((name) => {
+        const I = tabs[name];
+        return (
+          <button
+            key={name}
+            aria-current={view === name ? "page" : undefined}
+            onClick={() => choose(name)}
+          >
+            <span>
+              <I />
+            </span>
+            {name}
+          </button>
+        );
+      })}
     </nav>
   );
 }
-export function Heading({ view, history }: { view: View; history: boolean }) {
+export function Avatar({
+  name,
+  n,
+  big = false,
+}: {
+  name: string | null;
+  n: number;
+  big?: boolean;
+}) {
   return (
-    <div className="heading">
-      <h1 tabIndex={-1}>
-        {view === "Dag"
-          ? history
-            ? "Afgerond en overgeslagen"
-            : "Vandaag"
-          : view}
-      </h1>
+    <span className={"av av" + n + (big ? " big" : "")} aria-hidden="true">
+      {name ? Array.from(name)[0]?.toUpperCase() : <UsersRound />}
+    </span>
+  );
+}
+export function Tile({ title, care }: { title: string; care: number }) {
+  const index = care
+    ? 0
+    : [
+        /vaat|aanrecht|keuken|tafel/i,
+        /kleding|ophangen/i,
+        /zuig|dweil|poets/i,
+        /plant/i,
+        /boodschap/i,
+        /bad|toilet|wc/i,
+        /bed/i,
+        /opruim/i,
+        /vuil|afval/i,
+        /was/i,
+      ].findIndex((r) => r.test(title)) + 1 || 8;
+  const I = [
+    Cat,
+    Utensils,
+    Shirt,
+    BrushCleaning,
+    Sprout,
+    ShoppingBasket,
+    Bath,
+    BedDouble,
+    Sparkles,
+    Trash2,
+    WashingMachine,
+  ][index];
+  return (
+    <span className={"tile c" + index}>
+      <I />
+    </span>
+  );
+}
+export function Circle({
+  label,
+  disabled,
+  click,
+}: {
+  label: string;
+  disabled: boolean;
+  click: () => void;
+}) {
+  return (
+    <button
+      className="check"
+      aria-label={label}
+      disabled={disabled}
+      onClick={click}
+    >
       <span>
-        {view === "Dag"
-          ? new Intl.DateTimeFormat("nl-NL", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              timeZone: "Europe/Amsterdam",
-            }).format(new Date())
-          : {
-              Boodschappen: "Eén lijst voor jullie allebei",
-              Planning: "Beurten, herhaling en vervanging",
-              Samen: "Tijd en afspraken in huis",
-            }[view]}
+        <Check size={16} strokeWidth={3} />
       </span>
+    </button>
+  );
+}
+export function Sheet({
+  message,
+  title,
+  close,
+  children,
+}: {
+  message: string;
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const d = ref.current!;
+    const previous = document.activeElement;
+    d.showModal();
+    return () => {
+      d.close();
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div className="sheet">
+        <div className="sheetHead">
+          <h2>{title}</h2>
+          <button
+            type="button"
+            className="ico"
+            aria-label="Sluiten"
+            onClick={close}
+          >
+            <X />
+          </button>
+        </div>
+        <div className="sheetBody">
+          {message && (
+            <p className="notice" role="status">
+              {message}
+            </p>
+          )}
+          {children}
+        </div>
+      </div>
+    </dialog>
+  );
+}
+export const date = (
+  day: string,
+  opts: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  },
+) =>
+  new Date(day + "T12:00Z").toLocaleDateString("nl-NL", {
+    ...opts,
+    timeZone: "Europe/Amsterdam",
+  });
+export function Hero({
+  today,
+  done,
+  total,
+}: {
+  today: string;
+  done: number;
+  total: number;
+}) {
+  let pct = Math.round((done * 100) / Math.max(1, total));
+  return (
+    <section className="hero">
+      <Street />
+      <div className="intro">
+        <h1 tabIndex={-1}>Vandaag</h1>
+        <p>{date(today)}</p>
+        <div className="progress">
+          <div>
+            <strong>
+              {done} van {total} taken klaar
+            </strong>
+            <span>{pct}%</span>
+          </div>
+          <div className="track">
+            <div style={{ width: pct + "%" }} />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+export function Week({
+  today,
+  day,
+  set,
+}: {
+  today: string;
+  day: string;
+  set: (s: string) => void;
+}) {
+  return (
+    <div className="week panel">
+      {Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(Date.parse(today) + 86400000 * i)
+          .toISOString()
+          .slice(0, 10);
+        return (
+          <button
+            key={d}
+            aria-label={date(d)}
+            aria-pressed={d === day}
+            onClick={() => set(d)}
+          >
+            {date(d, { weekday: "short" }).slice(0, 2)}
+            <strong>{Number(d.slice(-2))}</strong>
+          </button>
+        );
+      })}
     </div>
   );
 }
-
 export function WeekPreview({ times }: { times: string[] }) {
   const days = new Map<string, string[]>();
   for (const time of times) {
@@ -85,7 +262,7 @@ export function WeekPreview({ times }: { times: string[] }) {
   }
   if (!days.size) return <p>Geen vaste momenten deze week</p>;
   return (
-    <dl className="week">
+    <dl className="times">
       {Array.from(days, ([day, slots]) => (
         <div key={day}>
           <dt>
