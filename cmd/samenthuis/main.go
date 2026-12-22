@@ -51,6 +51,14 @@ func run(args []string) error {
 	if path == "" {
 		path = "home.db"
 	}
+	if len(args) == 2 {
+		switch args[0] {
+		case "backup":
+			return home.Copy(path, args[1], false)
+		case "restore":
+			return home.Copy(args[1], path, true)
+		}
+	}
 	if len(args) == 2 && args[0] == "add" {
 		d, e := home.Open(path)
 		if e != nil {

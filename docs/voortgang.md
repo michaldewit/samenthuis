@@ -6,3 +6,5 @@ webversie aan beide telefoons. Bewaar afgeleide bestanden buiten Git.
 - 0.2 ST-05 kalenderregels, klokwissels, herhaalde planner, tijdelijke overdracht en herstel getest. Vaste tijdvakken 08/18 uur. Geen instelbare klok of vooruitblik. Afwezigheid volgt bij 0.4.
 - 0.3 ST-06–07 Chromium 360px met afgesloten tab, offline heropening, replay en uitloggen geslaagd. Go-test weigert oude aankoop en afwijkende hoeveelheid. Echte telefoons, opslagweigering en meer tabbladen nog te toetsen.
 - 0.4 ST-08–09 dubbele import, twee ketens, 40/70 minuten en offline Chromium opnieuw getest. Titel, tijd, inspanning en activatie zijn bewerkbaar. Nog geen roostereditor, correcties na vervolgbeurt of volledige afwezigheidskalender.
+- 0.5 ST-10–11 gesimuleerde Push, herstel in lege map, oude epoch en gesimuleerde uitrol getest. Zie beheer.md. Configuratie en 16 uitkomsten van de PR-controle getest. Geen live Renovate-schrijfactie, echte push, hostwijziging of publicatie.
+- ST-12 open voor beide telefoons en de proefweek. Houd RELEASE_ENABLED uit.
