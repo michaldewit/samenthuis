@@ -14,4 +14,6 @@ sys.exit("Geen iPhone-simulator beschikbaar")')
 export UDID
 trap 'xcrun simctl shutdown "$UDID" || true' EXIT
 xcrun simctl bootstatus "$UDID" -b
+xcrun simctl help openurl
+xcrun simctl help push
 bash tests/server.sh simulator

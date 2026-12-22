@@ -3,9 +3,12 @@ set -euo pipefail
 test -c /dev/kvm
 sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export ANDROID_USER_HOME="$RUNNER_TEMP/android" ANDROID_AVD_HOME="$RUNNER_TEMP/android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 image="system-images;android-34;google_apis_playstore;x86_64"
 sdkmanager "$image" >/dev/null
 echo no | avdmanager create avd -n samen -k "$image" -d pixel_6
+emulator -list-avds | grep -Fx samen
 emulator -avd samen -accel on -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -camera-back none -camera-front none >"$RUNNER_TEMP/avd.log" 2>&1 &
 avd=$!
 trap 'adb emu kill || true' EXIT
@@ -18,4 +21,9 @@ adb shell getprop sys.boot_completed | grep 1
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell dumpsys package com.android.chrome | grep versionName
-bash tests/server.sh avd
+if ! bash tests/server.sh avd; then
+  adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' || true
+  adb shell uiautomator dump /sdcard/probe.xml >/dev/null || true
+  adb shell cat /sdcard/probe.xml | grep -o 'resource-id="[^"]*"' | sort -u | head -40 || true
+  exit 1
+fi
