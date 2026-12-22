@@ -9,6 +9,8 @@ Eén Go-proces beheert SQLite in WAL en levert de ingebedde Nederlandstalige web
 | ST-08–09 | Go-tests voor 52 sjablonen, twee wasketens en 40/70 minuten. tests/acceptance.mjs bewerkt het rooster, trekt afwezigheid in en corrigeert een eerdere wasstap met behoud van het vervolg. |
 | ST-10–11 | Gesimuleerde Push, herstel in een lege map, verouderde epoch, gesimuleerde uitrol en de uitkomsten van de PR-controle. Geen live Renovate-schrijfactie of installatie. |
 
+De browserprojecten in web/mobile testen Android Chromium en iPhone WebKit via emulatie. tests/gate.py weigert elke combinatie met een mislukte, afgebroken of overgeslagen controle.
+
 ## Nog handmatig controleren
 - Gebruik uitsluitend proefgegevens. Open de private HTTPS-origin op beide telefoons en installeer via de browser op het beginscherm. Start opnieuw via het pictogram en controleer de ingelogde persoon.
 - Zet één toestel offline, vink een beurt af en voeg boodschappen toe. Sluit de app volledig, activeer batterijbesparing en heropen zonder verbinding. Controleer de twee wachtende acties en na herstel van de verbinding één boeking op beide toestellen. Test lokale opslag verwijderen alleen met wegwerpgegevens. Controleer dat de app opnieuw synchroniseert en geen verloren wachtrij als bevestigd presenteert.

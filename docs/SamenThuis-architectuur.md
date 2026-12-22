@@ -461,7 +461,8 @@ Gebruik per regel een afzonderlijk issue met de genoemde acceptatieproef. Gebrui
 
 | Workflow | Wanneer | Doel en grens |
 |---|---|---|
-| pr.yml | Elke pull request | Start CI en Security. De gezamenlijke controle ‘Tests en beveiliging’ vereist twee geslaagde resultaten. |
+| pr.yml | Elke pull request | De controle ‘Tests en beveiliging’ vereist vier geslaagde resultaten, inclusief beide mobiele projecten. |
+| mobile.yml | Via pr.yml | Twee afzonderlijke projecten met Chromium (Pixel 7) en WebKit (iPhone 15, Safari-achtig). Zie README voor de emulatiegrenzen. |
 | ci.yml | Via pr.yml, main, handmatig en vóór publicatie | Python-modelproef met SQLite en back-up, Go vet, racecontrole, Compose-validatie, container starten en readiness controleren en de Renovate-configuratie valideren. Alleen leesrechten. |
 | security.yml | Via pr.yml, dagelijks 05.39 UTC, handmatig en vóór publicatie | Trivy scant bestanden en een lokaal gebouwd image. HIGH en CRITICAL blokkeren de betreffende job. |
 | renovate.yml | Eigen bot om 05.17, 11.17, 17.17 en 23.17 UTC en handmatig op main | Een push met gewijzigde Renovate-configuratie controleert alleen de inrichting. De geplande runs werken met een tijdelijk token. |

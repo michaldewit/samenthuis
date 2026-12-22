@@ -18,3 +18,24 @@ Open http://127.0.0.1:8080 of voer in een tweede terminal op de verse proefdatab
 Voer na de webbuild `bash tests/server.sh` en daarna `CHROMIUM=/usr/bin/chromium bash tests/server.sh browser` uit. Beide gebruiken een verse database en poort 18080. De tweede proef vereist Chromium.
 Zie [beheerproef](docs/beheer.md) voor de opdrachten backup en restore, meldingen en terugzetten.
 Gebruik `CHROMIUM=/usr/bin/chromium bash tests/server.sh acceptance` voor roosterbeheer, wascorrecties, tabbladconflicten en opslagweigering.
+
+## Telefoonemulatie in de PR-controle
+
+Na de webbuild kun je vanuit de projectmap per project een tijdelijke server starten.
+
+```bash
+web/node_modules/.bin/playwright install --with-deps chromium webkit
+bash tests/server.sh android
+bash tests/server.sh iphone
+```
+
+Elke proef gebruikt een eigen lege database met Ada en Bo. Draai lokale proeven na elkaar op poort 18080. GitHub gebruikt twee afzonderlijke runners met de vastgelegde Playwright-versie, één worker per project en geen automatische retries.
+
+- Android gebruikt het Pixel 7-profiel in Chromium.
+- iPhone 15 gebruikt WebKit op Linux voor Safari-achtige emulatie.
+
+Beide projecten bedienen de interface met aanrakingen, controleren de breedte, meten gedeelde wijzigingen via SSE en versturen gelijktijdige afrondingen met herhaling. Tijdens een geforceerde netwerkstoring moet de gezondheidscontrole onbereikbaar zijn en moet herladen twee wachtende acties behouden. De proef controleert ook een hoeveelheidconflict, opnieuw toevoegen, uitloggen en offline opnieuw openen als de tweede persoon. Daarna controleert Python de SQLite-boekingen en het aantal werkelijk geslaagde tests.
+
+Alleen bij fouten uploadt GitHub beschikbare rapporten, traces en schermafbeeldingen voor drie dagen. Deze kunnen tijdelijke proefcookies bevatten. Gebruik uitsluitend synthetische accounts. De bestaande gezamenlijke PR-controle vereist CI, Trivy en beide browserprojecten. Dit geldt ook voor beveiligingsupdates van Renovate. Bevestig de verplichte status in de repositoryregels voordat je op automatisch samenvoegen vertrouwt.
+
+De [handmatige telefoonproef](docs/voortgang.md) blijft nodig voor installatie, OS-rechten, Web Push, batterijbeheer, procesbeëindiging en opslagverlies. Zie de Playwright-documentatie over [apparaatprofielen](https://playwright.dev/docs/emulation) en [CI](https://playwright.dev/docs/ci).

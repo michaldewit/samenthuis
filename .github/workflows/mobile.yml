@@ -1,0 +1,46 @@
+name: Mobiele browserproef
+on:
+  workflow_call:
+    inputs:
+      project:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  mobile:
+    name: ${{ inputs.project == 'android' && 'Pixel 7 · Chromium' || 'iPhone 15 · WebKit (Safari-achtig)' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PROJECT: ${{ inputs.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+          cache: false
+      - name: Bouw de webapp en installeer één browser
+        run: |
+          npm --prefix web ci
+          npm --prefix web run build
+          case "$PROJECT" in
+            android) web/node_modules/.bin/playwright install --with-deps --only-shell chromium ;;
+            iphone) web/node_modules/.bin/playwright install --with-deps webkit ;;
+            *) exit 1 ;;
+          esac
+      - name: Test de app met twee proefaccounts en controleer SQLite
+        run: bash tests/server.sh "$PROJECT"
+      - name: Bewaar alleen foutdiagnostiek
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobiele-proef-${{ inputs.project }}
+          path: |
+            test-results/report.json
+            test-results/mobile/**/*.zip
+            test-results/mobile/**/*.png
+          retention-days: 3
+          if-no-files-found: ignore
