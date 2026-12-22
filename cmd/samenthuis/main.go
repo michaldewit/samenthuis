@@ -98,6 +98,23 @@ func run(args []string) error {
 		}
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
+		if e := home.Plan(d, time.Now()); e != nil {
+			return e
+		}
+		go func() {
+			tick := time.NewTicker(time.Minute)
+			defer tick.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case now := <-tick.C:
+					if home.Plan(d, now) != nil {
+						log.Print("planning mislukt")
+					}
+				}
+			}
+		}()
 		failed := make(chan error, 1)
 		go func() { failed <- srv.ListenAndServe() }()
 		select {

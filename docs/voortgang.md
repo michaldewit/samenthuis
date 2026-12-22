@@ -3,3 +3,4 @@ Het bouwplan §13 bepaalt de volgorde. Eén proces beheert SQLite en levert deze
 webversie aan beide telefoons. Bewaar afgeleide bestanden buiten Git.
 - ST-01 aanwezig. Werkwijzen toegevoegd en bestaande modelproef en uitrolsimulatie lokaal uitgevoerd.
 - 0.1 ST-02–04 lokaal getest met twee HTTP-sessies, SSE, replay, gelijktijdige afronding en rollback. SQLite via ncruces/go-sqlite3 wegens onbereikbare modernc-download. Go blijft zonder CGO bouwen. Het interne actieformaat in internal/home/actions.go wijkt af van het ontwerp in api. Apparaatproef open.
+- 0.2 ST-05 kalenderregels, klokwissels, herhaalde planner, tijdelijke overdracht en herstel getest. Vaste tijdvakken 08/18 uur. Geen instelbare klok of vooruitblik. Afwezigheid volgt bij 0.4.
