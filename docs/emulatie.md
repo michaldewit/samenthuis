@@ -11,7 +11,7 @@ Elke pull request gebruikt twee tijdelijke browserprofielen en twee virtuele tel
 
 ## Bewijs en grenzen
 
-Android opent eerst gewone HTML in Chrome met standaardinstellingen. Pas als JavaScript op die pagina werkt, start de app. De proef laat Chrome vijftien seconden op de achtergrond voordat Doze en de gedwongen stop volgen. Dit controleert herstel na achtergrondgebruik. Een onderbreking direct na de tik kan nog tot gegevensverlies leiden.
+Android opent eerst gewone HTML in Chrome met standaardinstellingen. Pas als JavaScript op die pagina werkt, start de app. De proef laat Chrome 35 seconden op de achtergrond voordat Doze en de gedwongen stop volgen. Dit controleert herstel na achtergrondgebruik. Een onderbreking direct na de tik kan nog tot gegevensverlies leiden.
 
 De OS-proeven starten de gewone Go-binary met een lege database en synthetische accounts. Een tijdelijke proxy op de loopback-interface voegt tests aan de geleverde JavaScript-bundel toe. De tests bedienen de echte formulieren via het DOM. Tijdens de storing sluit de proxy de gegevensverbinding en weigert ook de appbestanden. Alleen het proefkanaal blijft bereikbaar. Een mislukte snapshot, één wachtende actie na de processtop, een actieve service worker en precies één boeking van acht minuten na herstel zijn verplicht. Dit meet geen radiosignaal of batterijverbruik.
 

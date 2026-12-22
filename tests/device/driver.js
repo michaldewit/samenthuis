@@ -8,6 +8,14 @@
       if (predicate()) return;
       await new Promise((resolve) => setTimeout(resolve, 150));
     }
+    const status = {
+      visible: document.visibilityState,
+      session: !!document.querySelector(".avatar"),
+      task: !!task(),
+      pending: body().includes("wachtend"),
+      offline: body().includes("Offline"),
+    };
+    await report("timeout " + JSON.stringify(status));
     throw new Error(label);
   };
   const body = () => document.body.innerText;
