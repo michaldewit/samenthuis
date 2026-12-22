@@ -10,14 +10,19 @@ cleanup() {
 trap cleanup EXIT
 go build -o "$tmp/st" ./cmd/samenthuis
 export ST_DB="$tmp/live.db" ST_LISTEN=127.0.0.1:18080 ST_ORIGIN=http://127.0.0.1:18080
+if [[ ${1:-} == avd || ${1:-} == simulator ]]; then export ST_ORIGIN=http://127.0.0.1:18081; fi
 for name in Ada Bo; do printf 'synthetisch-%s!\n' "$name" | "$tmp/st" add "$name"; done
 "$tmp/st" serve &
 pid=$!
-curl -fsS --retry 5 --retry-connrefused "$ST_ORIGIN/readyz"
+curl -fsS --retry 5 --retry-connrefused "http://$ST_LISTEN/readyz"
 kill -0 "$pid"
-if [[ ${1:-} == android || ${1:-} == iphone ]]; then
+if [[ ${1:-} == avd || ${1:-} == simulator ]]; then
+  bash tests/device/run.sh "$1"
+elif [[ ${1:-} == android || ${1:-} == iphone ]]; then
   web/node_modules/.bin/playwright test --config web/mobile/playwright.config.mjs --project "$1"
   python3 tests/mobile.py "$1"
+elif [[ ${1:-} == standalone ]]; then
+  node tests/device/standalone.mjs
 elif [[ ${1:-} == acceptance ]]; then
   node tests/acceptance.mjs
 elif [[ ${1:-} == browser ]]; then

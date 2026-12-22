@@ -1,20 +1,87 @@
-import { chromium } from "../web/node_modules/playwright/index.mjs";
+import {
+  chromium,
+  webkit,
+  devices,
+} from "../web/node_modules/playwright/index.mjs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+const iphone = process.env.PROJECT === "iphone";
+const browser = await (iphone ? webkit : chromium).launch({
+  executablePath: !process.env.CI && !iphone ? process.env.CHROMIUM : undefined,
+});
 const url = process.env.ST_ORIGIN;
 try {
   const ctx = await browser.newContext({
-    viewport: { width: 360, height: 740 },
+    ...(process.env.PROJECT
+      ? devices[iphone ? "iPhone 15" : "Pixel 7"]
+      : { viewport: { width: 360, height: 740 } }),
   });
-  ctx.setDefaultTimeout(7000);
+  ctx.setDefaultTimeout(12000);
   const p = await ctx.newPage();
   p.on("dialog", (d) => d.accept());
   p.on("pageerror", (e) => console.error(e));
   const text = (t) => p.getByText(t, { exact: true });
+  // Exercise the UI without a push provider or an OS prompt.
+  await p.addInitScript(() => {
+    window.probe = { permission: "denied", calls: [], cleared: false };
+    Object.defineProperty(window, "Notification", {
+      value: { requestPermission: async () => window.probe.permission },
+    });
+    Object.defineProperty(window, "PushManager", { value: class {} });
+    const fake = {
+      endpoint: "https://example.invalid/test",
+      unsubscribe: async () => {
+        window.probe.cleared = true;
+        return true;
+      },
+    };
+    Object.defineProperty(ServiceWorkerRegistration.prototype, "pushManager", {
+      configurable: true,
+      value: {
+        getSubscription: async () => (window.probe.calls.length ? fake : null),
+        subscribe: async () => fake,
+      },
+    });
+    const original = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      if (input === "/api/v1/push") {
+        window.probe.calls.push(JSON.parse(init.body).Enabled);
+        return new Response(null, { status: 204 });
+      }
+      const r = await original(input, init);
+      if (input === "/api/v1/snapshot" && r.ok) {
+        const data = await r.json();
+        data.push = "mock";
+        return new Response(JSON.stringify(data));
+      }
+      return r;
+    };
+  });
   await p.goto(url);
   await p.getByLabel("Naam").fill("Ada");
   await p.getByLabel("Wachtwoord").fill("synthetisch-Ada!");
   await text("Aanmelden").click();
+  await text("Dagoverzicht om 08.00").click();
+  await text("Meldingen toestaan").click();
+  await p.getByText(/Meldingen niet beschikbaar/).waitFor();
+  assert.deepEqual(await p.evaluate(() => window.probe.calls), []);
+  await p.evaluate(() => {
+    window.probe.permission = "granted";
+  });
+  await text("Meldingen toestaan").click();
+  await p.waitForFunction(() => window.probe.calls.length === 1);
+  await text("Intrekken").first().click();
+  await p.waitForFunction(() => window.probe.cleared);
+  assert.deepEqual(await p.evaluate(() => window.probe.calls), [true, false]);
+  await text("Dagoverzicht om 08.00").click();
+  console.log("OK mocked notification opt-in, denial and revocation");
+  await text("Ik heb 15 minuten").click();
+  await text("Licht werk").click();
+  assert.equal(
+    await p.locator("article").filter({ hasText: "Katten voeren" }).count(),
+    2,
+  );
+  await text("Ik heb 15 minuten").click();
+  await text("Licht werk").click();
   await text("Planning en sjablonen").click();
   const row = p
     .locator("details details")
@@ -39,11 +106,27 @@ try {
       .fill(today);
   await text("Vervanging plannen").click();
   await text("Ada · " + today + " – " + today).click();
-  await text("Intrekken").click();
+  await p
+    .locator("details[open] > form")
+    .getByText("Intrekken", { exact: true })
+    .click();
   await text("Ada · " + today + " – " + today).waitFor({ state: "detached" });
   await text("Planning en sjablonen").click();
   console.log("OK dated schedule, open care, absence and cancellation");
   const card = (t) => p.locator("article").filter({ hasText: t });
+  const kitchen = card("Aanrecht en tafel afnemen");
+  await kitchen.getByText("Opties").click();
+  await kitchen.getByText("Overnemen").click();
+  await kitchen.getByText(/Ada ·/).waitFor();
+  await kitchen.getByText("Morgen").click();
+  await kitchen.getByText(/gepland/).waitFor();
+  await kitchen.getByText("Overslaan").click();
+  await kitchen.waitFor({ state: "detached" });
+  await text("Historie").click();
+  await kitchen.getByText("Ongedaan maken").click();
+  await kitchen.waitFor({ state: "detached" });
+  await text("Terug").click();
+  await kitchen.waitFor();
   await text("+ Waslading").click();
   for (const task of ["Was voorbereiden", "Was draaien"])
     await card(task).getByText("Afvinken").click();

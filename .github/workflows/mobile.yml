@@ -11,7 +11,7 @@ jobs:
   mobile:
     name: ${{ inputs.project == 'android' && 'Pixel 7 · Chromium' || 'iPhone 15 · WebKit (Safari-achtig)' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: ${{ inputs.project == 'iphone' && 15 || 10 }}
     env:
       PROJECT: ${{ inputs.project }}
     steps:
@@ -27,12 +27,17 @@ jobs:
           npm --prefix web ci
           npm --prefix web run build
           case "$PROJECT" in
-            android) web/node_modules/.bin/playwright install --with-deps --only-shell chromium ;;
+            android) web/node_modules/.bin/playwright install --with-deps chromium ;;
             iphone) web/node_modules/.bin/playwright install --with-deps webkit ;;
             *) exit 1 ;;
           esac
       - name: Test de app met twee proefaccounts en controleer SQLite
         run: bash tests/server.sh "$PROJECT"
+      - name: Controleer planning, correcties, opslag en meldingskeuzes
+        run: bash tests/server.sh acceptance
+      - name: Installeer en herstart Chromium-PWA op Linux
+        if: inputs.project == 'android'
+        run: bash tests/server.sh standalone
       - name: Bewaar alleen foutdiagnostiek
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

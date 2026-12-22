@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PROGRESS=$(mktemp)
+node tests/device/proxy.mjs &
+proxy=$!
+trap 'kill "$proxy" || true' EXIT
+wait_stage(){
+  for ((i=0;i<60;i++)); do
+    if grep -q '^error ' "$PROGRESS"; then cat "$PROGRESS"; exit 1; fi
+    if grep -Fxq "$1" "$PROGRESS"; then return; fi
+    sleep 1
+  done
+  echo "Geen bevestiging voor $1"; cat "$PROGRESS"; exit 1
+}
+curl -fsS --retry 5 --retry-connrefused "$ST_ORIGIN/readyz"
+if [[ "$1" == avd ]]; then
+  adb reverse tcp:18081 tcp:18081
+  adb shell pm path com.android.chrome | grep '^package:'
+  package=com.android.chrome
+  open_app(){ adb shell am start -W -a android.intent.action.VIEW -d "$1" -p "$package"; }
+  adb logcat -b crash -c
+  open_app "$ST_ORIGIN/__smoke" || true
+  for attempt in {1..14}; do
+    sleep 2
+    if grep -Fxq smoke "$PROGRESS"; then break; fi
+    if ! adb shell pidof "$package"; then break; fi
+    if timeout 12 adb shell uiautomator dump /sdcard/probe.xml | grep -F "dumped to:"; then
+      python3 tests/device/chrome-onboarding.py
+    fi
+  done
+  if ! grep -Fxq smoke "$PROGRESS"; then
+    adb logcat -d -s chromium:E AndroidRuntime:E libc:F | tail -30
+    exit 1
+  fi
+  echo "Android lifecycle engine: $package" | tee -a "$GITHUB_STEP_SUMMARY"
+else
+  open_app(){
+    # A cold Simulator may time out while dispatching the URL. Never restart
+    # the test if WebKit has already sent the expected handshake.
+    local url=$1 expected=form
+    if [[ "$url" == *restart ]]; then expected=reopened; fi
+    for attempt in 1 2 3; do
+      if xcrun simctl openurl "$UDID" "$url"; then return; fi
+      sleep 3
+      if grep -Fxq "$expected" "$PROGRESS"; then return; fi
+      if grep -q '^error ' "$PROGRESS"; then return 1; fi
+    done
+    return 1
+  }
+fi
+open_app "$ST_ORIGIN/"
+wait_stage queued
+if [[ "$1" == avd ]]; then
+  adb shell input keyevent KEYCODE_HOME
+  # Exercise background persistence before Doze. Chrome batches profile writes.
+  sleep 15
+  adb shell dumpsys battery unplug
+  adb shell dumpsys deviceidle force-idle
+  adb shell dumpsys deviceidle get deep | grep -w IDLE
+  adb shell am force-stop "$package"
+  if adb shell pidof "$package"; then exit 1; fi
+  adb shell dumpsys deviceidle unforce
+  adb shell dumpsys battery reset
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell wm dismiss-keyguard
+else
+  xcrun simctl terminate "$UDID" com.apple.mobilesafari
+fi
+open_app "$ST_ORIGIN/?restart"
+wait_stage verified
+python3 - <<'PY'
+import os, sqlite3
+db=sqlite3.connect("file:"+os.environ['ST_DB']+"?mode=ro",uri=True)
+assert db.execute("select count(*),sum(minutes) from completion c join effort e on e.completion_id=c.id where c.occurrence_id='start'").fetchone()==(1,8)
+print("OK OS restart, one completion, eight minutes")
+PY
