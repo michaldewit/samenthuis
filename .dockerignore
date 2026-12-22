@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!go.mod
+!cmd/
+!cmd/samenthuis/
+!cmd/samenthuis/*.go

@@ -1,0 +1,448 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SamenThuis • acties v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "kind": {
+          "const": "complete"
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "madeAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "parts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "person": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 96
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1440
+                  }
+                },
+                "required": [
+                  "person",
+                  "minutes"
+                ]
+              }
+            }
+          },
+          "required": []
+        }
+      },
+      "required": [
+        "epoch",
+        "actionId",
+        "kind",
+        "targetId",
+        "expectedVersion",
+        "madeAt",
+        "data"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "kind": {
+          "const": "skip"
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "madeAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150
+            }
+          },
+          "required": []
+        }
+      },
+      "required": [
+        "epoch",
+        "actionId",
+        "kind",
+        "targetId",
+        "expectedVersion",
+        "madeAt",
+        "data"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "kind": {
+          "const": "defer"
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "madeAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "until": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "until"
+          ]
+        }
+      },
+      "required": [
+        "epoch",
+        "actionId",
+        "kind",
+        "targetId",
+        "expectedVersion",
+        "madeAt",
+        "data"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "kind": {
+          "const": "take"
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "madeAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      },
+      "required": [
+        "epoch",
+        "actionId",
+        "kind",
+        "targetId",
+        "expectedVersion",
+        "madeAt",
+        "data"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "kind": {
+          "const": "undo"
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "madeAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "completionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          },
+          "required": [
+            "completionId"
+          ]
+        }
+      },
+      "required": [
+        "epoch",
+        "actionId",
+        "kind",
+        "targetId",
+        "expectedVersion",
+        "madeAt",
+        "data"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "kind": {
+          "const": "addItem"
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "expectedVersion": {
+          "const": 0
+        },
+        "madeAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "quantity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "required": [
+            "label",
+            "quantity"
+          ]
+        }
+      },
+      "required": [
+        "epoch",
+        "actionId",
+        "kind",
+        "targetId",
+        "expectedVersion",
+        "madeAt",
+        "data"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "kind": {
+          "const": "setBought"
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "madeAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "bought": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "bought"
+          ]
+        }
+      },
+      "required": [
+        "epoch",
+        "actionId",
+        "kind",
+        "targetId",
+        "expectedVersion",
+        "madeAt",
+        "data"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "kind": {
+          "const": "removeItem"
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "madeAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      },
+      "required": [
+        "epoch",
+        "actionId",
+        "kind",
+        "targetId",
+        "expectedVersion",
+        "madeAt",
+        "data"
+      ]
+    }
+  ]
+}

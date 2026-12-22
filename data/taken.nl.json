@@ -1,0 +1,1177 @@
+{
+  "version": 1,
+  "timezone": "Europe/Amsterdam",
+  "tasks": [
+    {
+      "id": "T01",
+      "title": "Vaatwasser uitruimen",
+      "category": "Keuken",
+      "checklist": [
+        "Controleer of alles schoon is",
+        "Berg schone vaat op",
+        "Zet vuile vaat apart"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 8,
+      "load": "laag",
+      "rotation": "alternate",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T02",
+      "title": "Afvoerputje gootsteen legen",
+      "category": "Keuken",
+      "checklist": [
+        "Verwijder etensresten als het zeefje vies is",
+        "Spoel het zeefje om"
+      ],
+      "rule": {
+        "kind": "manual"
+      },
+      "minutes": 2,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T03",
+      "title": "Producten opruimen",
+      "category": "Keuken",
+      "checklist": [
+        "Ruim de tafel af",
+        "Zet producten van het aanrecht terug"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 4,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T04",
+      "title": "Keukenpapier vervangen",
+      "category": "Keuken",
+      "checklist": [
+        "Vervang de rol",
+        "Zet bij de laatste rol keukenpapier op de lijst"
+      ],
+      "rule": {
+        "kind": "manual"
+      },
+      "minutes": 2,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T05",
+      "title": "Kattenbak uitscheppen",
+      "category": "Katten",
+      "checklist": [
+        "Schep uit",
+        "Maak de omgeving schoon",
+        "Voeg zo nodig een extra beurt toe"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 8,
+      "load": "gemiddeld",
+      "rotation": "alternate",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T06",
+      "title": "Afval wegbrengen",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Karton",
+        "Plastic",
+        "Restafval",
+        "Statiegeld bij AH of Dirk",
+        "Glas"
+      ],
+      "rule": {
+        "kind": "manual"
+      },
+      "minutes": 10,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T07",
+      "title": "Aanrecht en tafel afnemen",
+      "category": "Keuken",
+      "checklist": [
+        "Na het koken",
+        "Na het eten"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 7,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T08",
+      "title": "Lege potjes weggooien",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Sorteer lege potjes",
+        "Neem glas mee bij de glasronde"
+      ],
+      "rule": {
+        "kind": "manual"
+      },
+      "minutes": 2,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T09",
+      "title": "Was draaien",
+      "category": "Was",
+      "checklist": [
+        "Vul de machine",
+        "Start het programma",
+        "Markeer de was als klaar voor verwerking"
+      ],
+      "rule": {
+        "kind": "after_step",
+        "after": "T35"
+      },
+      "minutes": 5,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T10",
+      "title": "Boodschappenlijst bijhouden",
+      "category": "Keuken",
+      "checklist": [
+        "Ontbijt",
+        "Lunch",
+        "Keukenpapier",
+        "Overige tekorten"
+      ],
+      "rule": {
+        "kind": "manual"
+      },
+      "minutes": 3,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T11",
+      "title": "Planten verzorgen",
+      "category": "Woning",
+      "checklist": [
+        "Controleer de aarde",
+        "Geef waar nodig water",
+        "Plan zo nodig een extra beurt"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          6
+        ]
+      },
+      "minutes": 8,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T12",
+      "title": "Fornuis schoonmaken",
+      "category": "Keuken",
+      "checklist": [
+        "Verwijder etensresten",
+        "Neem het fornuis af"
+      ],
+      "rule": {
+        "kind": "manual"
+      },
+      "minutes": 7,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T13",
+      "title": "Wasmachine en droger onderhouden",
+      "category": "Was",
+      "checklist": [
+        "Reinig rubbers",
+        "Reinig lade",
+        "Controleer filters",
+        "Plan groot onderhoud per kwartaal"
+      ],
+      "rule": {
+        "kind": "monthly",
+        "day": 8,
+        "months": 3
+      },
+      "minutes": 25,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T14",
+      "title": "Waterkoker reinigen",
+      "category": "Keuken",
+      "checklist": [
+        "Ontkalk volgens handleiding",
+        "Spoel na"
+      ],
+      "rule": {
+        "kind": "monthly",
+        "day": 5,
+        "months": 1
+      },
+      "minutes": 7,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T15",
+      "title": "Plekken buiten bereik van Mopey stofzuigen",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Hoeken",
+        "Randen",
+        "Lastig bereikbare plekken"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          6
+        ]
+      },
+      "minutes": 15,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T16",
+      "title": "Handdoeken verschonen",
+      "category": "Was",
+      "checklist": [
+        "Verzamel gebruikte handdoeken",
+        "Hang schone op"
+      ],
+      "rule": {
+        "kind": "after_done",
+        "days": 3
+      },
+      "minutes": 4,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T17",
+      "title": "Tafel dekken",
+      "category": "Keuken",
+      "checklist": [
+        "Borden",
+        "Bestek",
+        "Glazen"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 4,
+      "load": "laag",
+      "rotation": "alternate",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T18",
+      "title": "Ontstoffen",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Kasten",
+        "Bijzettafel",
+        "Plinten",
+        "Bureau"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          6
+        ]
+      },
+      "minutes": 20,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T19",
+      "title": "WC schoonmaken",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Pot en bril",
+        "Spoelknop",
+        "Fontein",
+        "Vloer"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          3,
+          6
+        ]
+      },
+      "minutes": 12,
+      "load": "laag",
+      "rotation": "alternate",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T20",
+      "title": "Reparatie en onderhoud opvolgen",
+      "category": "Woning",
+      "checklist": [
+        "Meld probleem",
+        "Spreek opvolgdatum af",
+        "Controleer herstel"
+      ],
+      "rule": {
+        "kind": "manual"
+      },
+      "minutes": 20,
+      "load": "hoog",
+      "rotation": "fixed",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T21",
+      "title": "Vaatwasser inruimen",
+      "category": "Keuken",
+      "checklist": [
+        "Verzamel vaat",
+        "Doe handafwas",
+        "Vul middelen aan",
+        "Start indien vol",
+        "Controleer filter"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 12,
+      "load": "gemiddeld",
+      "rotation": "alternate",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T22",
+      "title": "Maaltijden plannen",
+      "category": "Keuken",
+      "checklist": [
+        "Kies gerechten",
+        "Controleer voorraad en dieetwensen",
+        "Plan voorbereiding"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          5
+        ]
+      },
+      "minutes": 25,
+      "load": "hoog",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T23",
+      "title": "Boodschappen doen",
+      "category": "Keuken",
+      "checklist": [
+        "Controleer lijst",
+        "Koop of bestel",
+        "Berg op"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          6
+        ]
+      },
+      "minutes": 50,
+      "load": "hoog",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T24",
+      "title": "Eten bereiden",
+      "category": "Keuken",
+      "checklist": [
+        "Bereid maaltijden voor",
+        "Kook",
+        "Bewaar restjes"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 45,
+      "load": "hoog",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T25",
+      "title": "Koelkast en vriezer bijhouden",
+      "category": "Keuken",
+      "checklist": [
+        "Controleer houdbaarheid",
+        "Gebruik restjes",
+        "Reinig waar nodig"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          5
+        ]
+      },
+      "minutes": 15,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T26",
+      "title": "Keukenapparatuur reinigen",
+      "category": "Keuken",
+      "checklist": [
+        "Oven",
+        "Magnetron",
+        "Airfryer",
+        "Afzuigkap",
+        "Koffiezetapparaat"
+      ],
+      "rule": {
+        "kind": "monthly",
+        "day": 12,
+        "months": 1
+      },
+      "minutes": 30,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T27",
+      "title": "Keukentextiel en middelen bijhouden",
+      "category": "Keuken",
+      "checklist": [
+        "Vervang doekjes",
+        "Controleer spons en borstel",
+        "Vul afwasmiddel aan"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 3,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T28",
+      "title": "Badkamer schoonmaken",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Douche",
+        "Wastafel",
+        "Spiegel",
+        "Kranen",
+        "Afvoer",
+        "Kitnaden"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          6
+        ]
+      },
+      "minutes": 35,
+      "load": "laag",
+      "rotation": "alternate",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T29",
+      "title": "Vloeren schoonmaken",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Zuig waar nodig",
+        "Dweil",
+        "Verwijder vlekken"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          7
+        ]
+      },
+      "minutes": 30,
+      "load": "laag",
+      "rotation": "alternate",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T30",
+      "title": "Robotstofzuiger onderhouden",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Reservoir",
+        "Borstels en wielen",
+        "Filters en sensoren",
+        "Dweilpads"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          3,
+          7
+        ]
+      },
+      "minutes": 8,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T31",
+      "title": "Algemene ruimtes opruimen",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Losse spullen",
+        "Schoenen en jassen",
+        "Bank"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 12,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T32",
+      "title": "Ramen en deuren reinigen",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Ramen",
+        "Kozijnen",
+        "Vensterbanken",
+        "Deurklinken",
+        "Schakelaars"
+      ],
+      "rule": {
+        "kind": "monthly",
+        "day": 19,
+        "months": 1
+      },
+      "minutes": 45,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T33",
+      "title": "Meubels en textiel reinigen",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Bank en kattenharen",
+        "Vloerkleden",
+        "Dekens en kussens"
+      ],
+      "rule": {
+        "kind": "after_done",
+        "days": 14
+      },
+      "minutes": 25,
+      "load": "laag",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T34",
+      "title": "Prullenbakken onderhouden",
+      "category": "Schoonmaak",
+      "checklist": [
+        "Vervang zakken",
+        "Reinig bakken",
+        "Controleer voorraad en ophaaldagen"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          7
+        ]
+      },
+      "minutes": 8,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T35",
+      "title": "Was voorbereiden",
+      "category": "Was",
+      "checklist": [
+        "Start een nieuwe lading bij volle mand",
+        "Sorteer",
+        "Controleer zakken",
+        "Behandel vlekken"
+      ],
+      "rule": {
+        "kind": "manual"
+      },
+      "minutes": 7,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T36",
+      "title": "Was verwerken",
+      "category": "Was",
+      "checklist": [
+        "Hang op of droog",
+        "Verwijder pluis na drogen",
+        "Vouw",
+        "Berg op"
+      ],
+      "rule": {
+        "kind": "after_step",
+        "after": "T09"
+      },
+      "minutes": 20,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T37",
+      "title": "Beddengoed verschonen",
+      "category": "Was",
+      "checklist": [
+        "Haal af",
+        "Verschoon",
+        "Lucht dekbed",
+        "Leg vuile was in de mand"
+      ],
+      "rule": {
+        "kind": "after_done",
+        "days": 7
+      },
+      "minutes": 20,
+      "load": "laag",
+      "rotation": "alternate",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T38",
+      "title": "Kleding en linnengoed beheren",
+      "category": "Was",
+      "checklist": [
+        "Herstel of vervang",
+        "Wissel seizoenskleding",
+        "Orden kasten"
+      ],
+      "rule": {
+        "kind": "monthly",
+        "day": 15,
+        "months": 3
+      },
+      "minutes": 40,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T39",
+      "title": "Katten voeren en water geven",
+      "category": "Katten",
+      "checklist": [
+        "Controleer de laatste bevestigde voeding",
+        "Geef voer",
+        "Ververs water",
+        "Reinig bakjes"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "ochtend",
+          "avond"
+        ]
+      },
+      "minutes": 7,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "review",
+      "enabled": false,
+      "owner": null,
+      "trial": true
+    },
+    {
+      "id": "T40",
+      "title": "Kattenbenodigdheden beheren",
+      "category": "Katten",
+      "checklist": [
+        "Controleer voer",
+        "Controleer vulling",
+        "Vul benodigdheden aan"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          5
+        ]
+      },
+      "minutes": 10,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T41",
+      "title": "Gezondheid katten bijhouden",
+      "category": "Katten",
+      "checklist": [
+        "Let op gedrag en eetlust",
+        "Controleer drinken en kattenbak",
+        "Noteer zo nodig een afspraak"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 5,
+      "load": "hoog",
+      "rotation": "fixed",
+      "missed": "review",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T42",
+      "title": "Overige kattenverzorging",
+      "category": "Katten",
+      "checklist": [
+        "Spelen",
+        "Borstelen indien nodig",
+        "Controleer mandjes",
+        "Regel zo nodig opvang"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 15,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T43",
+      "title": "Huishoudvoorraad beheren",
+      "category": "Woning",
+      "checklist": [
+        "Controleer toiletpapier en zeep",
+        "Schoonmaakmiddelen",
+        "Vuilniszakken",
+        "Batterijen en lampen"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          5
+        ]
+      },
+      "minutes": 10,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T44",
+      "title": "Verzorgingsproducten aanvullen",
+      "category": "Woning",
+      "checklist": [
+        "Tandpasta",
+        "Shampoo",
+        "Douchegel"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          5
+        ]
+      },
+      "minutes": 5,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T45",
+      "title": "Woning ventileren",
+      "category": "Woning",
+      "checklist": [
+        "Controleer ventilatie",
+        "Let op vocht en condens",
+        "Maak zo nodig roosters vrij"
+      ],
+      "rule": {
+        "kind": "daily",
+        "slots": [
+          "dag"
+        ]
+      },
+      "minutes": 4,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T46",
+      "title": "Periodiek woningonderhoud plannen",
+      "category": "Woning",
+      "checklist": [
+        "Controleer agenda voor cv en ventilatie",
+        "Melders",
+        "Leidingen",
+        "Maak benodigde afspraken"
+      ],
+      "rule": {
+        "kind": "monthly",
+        "day": 22,
+        "months": 3
+      },
+      "minutes": 30,
+      "load": "hoog",
+      "rotation": "fixed",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T47",
+      "title": "Buitenruimte onderhouden",
+      "category": "Woning",
+      "checklist": [
+        "Tuin of balkon",
+        "Planten",
+        "Meubels",
+        "Afvoer"
+      ],
+      "rule": {
+        "kind": "after_done",
+        "days": 14
+      },
+      "minutes": 30,
+      "load": "gemiddeld",
+      "rotation": "anyone",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T48",
+      "title": "Administratie verwerken",
+      "category": "Organisatie",
+      "checklist": [
+        "Post en facturen",
+        "Documenten",
+        "Retouren en garanties"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          7
+        ]
+      },
+      "minutes": 20,
+      "load": "gemiddeld",
+      "rotation": "fixed",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T49",
+      "title": "Gezamenlijke financiën bespreken",
+      "category": "Organisatie",
+      "checklist": [
+        "Controleer vaste lasten en budget",
+        "Contracten",
+        "Grote uitgaven"
+      ],
+      "rule": {
+        "kind": "monthly",
+        "day": 26,
+        "months": 1
+      },
+      "minutes": 30,
+      "load": "hoog",
+      "rotation": "fixed",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T50",
+      "title": "Gezamenlijke planning bijhouden",
+      "category": "Organisatie",
+      "checklist": [
+        "Afspraken",
+        "Bezoek",
+        "Verjaardagen",
+        "Uitjes"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          7
+        ]
+      },
+      "minutes": 20,
+      "load": "hoog",
+      "rotation": "fixed",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T51",
+      "title": "Huishouden coördineren",
+      "category": "Organisatie",
+      "checklist": [
+        "Bekijk open werk",
+        "Bespreek verdeling",
+        "Pas planning aan"
+      ],
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          7
+        ]
+      },
+      "minutes": 10,
+      "load": "hoog",
+      "rotation": "fixed",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    },
+    {
+      "id": "T52",
+      "title": "Onvoorziene zaken oplossen",
+      "category": "Organisatie",
+      "checklist": [
+        "Onderzoek probleem",
+        "Vergelijk opties",
+        "Regel afspraak",
+        "Controleer afronding"
+      ],
+      "rule": {
+        "kind": "manual"
+      },
+      "minutes": 30,
+      "load": "hoog",
+      "rotation": "fixed",
+      "missed": "carry_one",
+      "enabled": false,
+      "owner": null,
+      "trial": false
+    }
+  ]
+}

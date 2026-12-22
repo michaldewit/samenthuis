@@ -1,0 +1,38 @@
+# Beoogd contract. Het applicatie-image en de CLI moeten nog worden gebouwd.
+name: samenthuis
+services:
+  app:
+    image: ${ST_IMAGE:?Vul de goedgekeurde GHCR-digest in}
+    user: "10001:10001"
+    command: ["serve"]
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:8787:8080"
+    environment:
+      ST_ORIGIN: ${ST_ORIGIN:?Vul het HTTPS-adres van de app in}
+      ST_TIMEZONE: Europe/Amsterdam
+      ST_DB: /data/home.db
+      ST_LISTEN: "0.0.0.0:8080"
+      ST_PUSH: "off"
+    volumes:
+      - ./data:/data
+      - ./exports:/exports
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777,noexec,nosuid
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/samenthuis", "health"]
+      interval: 30s
+      timeout: 4s
+      retries: 3
+      start_period: 15s
+    stop_grace_period: 20s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
