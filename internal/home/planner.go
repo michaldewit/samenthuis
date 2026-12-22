@@ -1,0 +1,122 @@
+package home
+
+import (
+	"database/sql"
+	"encoding/json"
+	"slices"
+	"time"
+)
+
+type Rule struct {
+	Kind              string
+	Slots             []string
+	Weekdays          []int
+	Day, Months, Days int
+}
+
+func day(t time.Time) string { return t.In(zone).Format(time.DateOnly) }
+func matches(r Rule, start, last, t time.Time) bool {
+	switch r.Kind {
+	case "daily":
+		return true
+	case "weekly":
+		return slices.Contains(r.Weekdays, (int(t.Weekday())+6)%7+1)
+	case "monthly":
+		return r.Months > 0 && ((t.Year()-start.Year())*12+int(t.Month()-start.Month()))%r.Months == 0 && t.Day() == min(r.Day, time.Date(t.Year(), t.Month()+1, 0, 0, 0, 0, 0, zone).Day())
+	case "after_done":
+		return last.IsZero() || day(t) >= day(last.AddDate(0, 0, r.Days))
+	}
+	return false
+}
+func Plan(d *sql.DB, now time.Time) error {
+	tx, e := d.Begin()
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	rows, e := tx.Query(`select p.id,p.rule,p.starts,p.missed,coalesce(max(c.done_at),0),max(o.original_day),count(*) filter(where o.status='open')
+ from schedule p join task t on t.id=p.task_id left join occurrence o on o.schedule_id=p.id left join completion c on c.occurrence_id=o.id and undone_at is null
+ where t.enabled=1 and p.ends_exclusive is null group by p.id`)
+	if e != nil {
+		return e
+	}
+	defer rows.Close()
+	type schedule struct {
+		id, raw, start, missed string
+		last                   int64
+		previous               sql.NullString
+		open                   int
+	}
+	var list []schedule
+	for rows.Next() {
+		var s schedule
+		if e = rows.Scan(&s.id, &s.raw, &s.start, &s.missed, &s.last, &s.previous, &s.open); e != nil {
+			return e
+		}
+		list = append(list, s)
+	}
+	if e = rows.Err(); e != nil {
+		return e
+	}
+	changed := false
+	for _, s := range list {
+		var rule Rule
+		if e = json.Unmarshal([]byte(s.raw), &rule); e != nil {
+			return e
+		}
+		if s.open > 0 && s.missed != "review" || rule.Kind == "manual" || rule.Kind == "after_step" {
+			continue
+		}
+		start, e := time.ParseInLocation(time.DateOnly, s.start, zone)
+		if e != nil {
+			return e
+		}
+		var last time.Time
+		if s.last > 0 {
+			last = time.UnixMilli(s.last).In(zone)
+		}
+		from := start
+		if s.previous.Valid {
+			from, e = time.ParseInLocation(time.DateOnly, s.previous.String, zone)
+			if e != nil {
+				return e
+			}
+			from = from.AddDate(0, 0, 1)
+			if s.missed != "review" && day(from) <= day(last) {
+				from, _ = time.ParseInLocation(time.DateOnly, day(last), zone)
+				from = from.AddDate(0, 0, 1)
+			}
+		}
+		if len(rule.Slots) == 0 {
+			rule.Slots = []string{"dag"}
+		}
+		for t := from; day(t) <= day(now); t = t.AddDate(0, 0, 1) {
+			if !matches(rule, start, last, t) {
+				continue
+			}
+			for _, slot := range rule.Slots {
+				hour := 8
+				if slot == "avond" {
+					hour = 18
+				}
+				due := time.Date(t.Year(), t.Month(), t.Day(), hour, 0, 0, 0, zone)
+				_, e = tx.Exec(`insert into occurrence(id,schedule_id,original_day,slot,due_at,owner_at_plan,planned,assigned,snapshot)
+ select ?,p.id,?,?,?,t.owner,p.next_person,p.next_person,json_object('minutes',t.minutes,'title',t.title,'load',t.load,'checklist',json(t.checklist))
+ from schedule p join task t on t.id=p.task_id where p.id=?`, token(), day(t), slot, due.UnixMilli(), s.id)
+				if e != nil {
+					return e
+				}
+				changed = true
+			}
+			if s.missed != "review" {
+				break
+			}
+		}
+	}
+	if changed {
+		if _, e = tx.Exec("update home set rev=rev+1"); e != nil {
+			return e
+		}
+	}
+	return tx.Commit()
+}

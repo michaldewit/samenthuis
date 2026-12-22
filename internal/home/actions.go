@@ -63,7 +63,37 @@ func Apply(d *sql.DB, actor string, a Action) int {
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	if a.Kind != "done" {
-		return 400
+		var result sql.Result
+		var e error
+		switch a.Kind {
+		case "take":
+			result, e = tx.Exec("update occurrence set assigned=?,version=version+1 where id=? and version=? and status='open'", actor, a.Target, a.Version)
+		case "skip":
+			result, e = tx.Exec("update occurrence set status='skipped',version=version+1 where id=? and version=? and status='open'", a.Target, a.Version)
+		case "later":
+			result, e = tx.Exec("update occurrence set due_at=?,version=version+1 where id=? and version=? and status='open'", time.UnixMilli(now).In(zone).AddDate(0, 0, 1).UnixMilli(), a.Target, a.Version)
+		case "undo":
+			result, e = tx.Exec("update occurrence set status='open',version=version+1 where id=? and version=? and status in ('done','skipped') and not exists(select 1 from occurrence n where n.schedule_id=occurrence.schedule_id and n.original_day>occurrence.original_day)", a.Target, a.Version)
+			if e == nil {
+				if n, _ := result.RowsAffected(); n == 1 {
+					if _, e = tx.Exec("update schedule set next_person=(select previous_rotation from completion where occurrence_id=? and undone_at is null) where id=(select schedule_id from occurrence where id=?) and exists(select 1 from completion where occurrence_id=? and undone_at is null)", a.Target, a.Target, a.Target); e != nil {
+						return 503
+					}
+					if _, e = tx.Exec("update completion set undone_at=? where occurrence_id=? and undone_at is null", now, a.Target); e != nil {
+						return 503
+					}
+				}
+			}
+		default:
+			return 400
+		}
+		if e != nil {
+			return 503
+		}
+		if n, _ := result.RowsAffected(); n != 1 {
+			return 409
+		}
+		return 200
 	}
 	var mins int
 	e := tx.QueryRow("update occurrence set status='done',version=version+1 where id=? and version=? and status='open' returning json_extract(snapshot,'$.minutes')", a.Target, a.Version).Scan(&mins)
@@ -74,10 +104,13 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 		return 503
 	}
 	id := token()
-	if _, e = tx.Exec("insert into completion values(?,?,?,?,?,?,null,null)", id, a.Target, actor, actor, now, now); e != nil {
+	if _, e = tx.Exec("insert into completion values(?,?,?,?,?,?,null,(select next_person from schedule where id=(select schedule_id from occurrence where id=?)))", id, a.Target, actor, actor, now, now, a.Target); e != nil {
 		return 503
 	}
 	if _, e = tx.Exec("insert into effort values(?,?,?,1)", id, actor, mins); e != nil {
+		return 503
+	}
+	if _, e = tx.Exec("update schedule set next_person=(select id from member where id<>?) where rotation='alternate' and id=(select schedule_id from occurrence where id=?)", actor, a.Target); e != nil {
 		return 503
 	}
 	return 200
