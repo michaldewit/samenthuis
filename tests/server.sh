@@ -15,7 +15,10 @@ for name in Ada Bo; do printf 'synthetisch-%s!\n' "$name" | "$tmp/st" add "$name
 pid=$!
 curl -fsS --retry 5 --retry-connrefused "$ST_ORIGIN/readyz"
 kill -0 "$pid"
-if [[ ${1:-} == acceptance ]]; then
+if [[ ${1:-} == android || ${1:-} == iphone ]]; then
+  web/node_modules/.bin/playwright test --config web/mobile/playwright.config.mjs --project "$1"
+  python3 tests/mobile.py "$1"
+elif [[ ${1:-} == acceptance ]]; then
   node tests/acceptance.mjs
 elif [[ ${1:-} == browser ]]; then
   node tests/offline.mjs
