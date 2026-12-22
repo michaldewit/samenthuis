@@ -36,7 +36,7 @@ func TestTemporary(t *testing.T) {
 		}
 	}
 	var n int
-	if e := d.QueryRow("select count(*) from occurrence where planned<>?", actor).Scan(&n); e != nil || n != 2 {
+	if e := d.QueryRow("select count(*) from occurrence where schedule_id='T01' and planned<>?", actor).Scan(&n); e != nil || n != 2 {
 		t.Fatal(n, e)
 	}
 }

@@ -101,8 +101,8 @@ func Plan(d *sql.DB, now time.Time) error {
 				}
 				due := time.Date(t.Year(), t.Month(), t.Day(), hour, 0, 0, 0, zone)
 				_, e = tx.Exec(`insert into occurrence(id,schedule_id,original_day,slot,due_at,owner_at_plan,planned,assigned,snapshot)
- select ?,p.id,?,?,?,t.owner,p.next_person,p.next_person,json_object('minutes',t.minutes,'title',t.title,'load',t.load,'checklist',json(t.checklist))
- from schedule p join task t on t.id=p.task_id where p.id=?`, token(), day(t), slot, due.UnixMilli(), s.id)
+ select ?,p.id,?,?,?,t.owner,p.next_person,case when exists(select 1 from absence where member_id=p.next_person and ? between from_day and through_day) then (select id from member where id<>p.next_person) else p.next_person end,json_object('minutes',t.minutes,'title',t.title,'load',t.load,'checklist',json(t.checklist))
+ from schedule p join task t on t.id=p.task_id where p.id=?`, token(), day(t), slot, due.UnixMilli(), day(t), s.id)
 				if e != nil {
 					return e
 				}
