@@ -84,6 +84,15 @@ try {
       assert.ok(rect.width >= 44 && rect.height >= 44);
     }
   }
+  const shared = p
+    .locator(".taskmain .person span:last-child")
+    .filter({ hasText: /^Samen$/ })
+    .first();
+  assert.ok(
+    await shared.evaluate(
+      (el) => el.clientHeight <= parseFloat(getComputedStyle(el).fontSize) * 2,
+    ),
+  );
   await p.setViewportSize(original);
   await p
     .getByRole("button", { name: "Afvinken · Vaatwasser uitruimen" })

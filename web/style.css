@@ -445,7 +445,7 @@ aside {
   font-size: 0.835rem;
 }
 .person {
-  width: 73px;
+  width: 112px;
   gap: 8px;
   font-size: 0.93rem;
   font-weight: 550;
@@ -981,7 +981,7 @@ input[type="checkbox"] {
     gap: 11px;
   }
   .person {
-    width: 65px;
+    width: 112px;
   }
   .rows {
     padding: 2px 17px;
