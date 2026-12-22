@@ -44,3 +44,32 @@ func TestConcurrent(t *testing.T) {
 		t.Fatal("hergebruik")
 	}
 }
+func TestShopping(t *testing.T) {
+	d := fixture(t)
+	var actor, epoch string
+	d.QueryRow("select member.id,epoch from member,home").Scan(&actor, &epoch)
+	add := Action{ID: token(), Kind: "add", Epoch: epoch, Target: "Melk", Quantity: "1"}
+	if Apply(d, actor, add) != 200 {
+		t.Fatal("add")
+	}
+	other := add
+	other.Quantity = "2"
+	other.ID = token()
+	if Apply(d, actor, other) != 409 {
+		t.Fatal("hoeveelheid")
+	}
+	buy := Action{ID: token(), Kind: "buy", Version: 1, Epoch: epoch}
+	d.QueryRow("select id from grocery").Scan(&buy.Target)
+	if Apply(d, actor, buy) != 200 {
+		t.Fatal("buy")
+	}
+	other.ID = token()
+	buy.ID = token()
+	if Apply(d, actor, other) != 200 || Apply(d, actor, buy) != 409 {
+		t.Fatal("oude aankoop")
+	}
+	other.Epoch = "oud"
+	if Apply(d, actor, other) != 409 {
+		t.Fatal("epoch")
+	}
+}
