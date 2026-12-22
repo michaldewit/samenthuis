@@ -1,0 +1,125 @@
+package home
+
+import (
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+)
+
+type Session struct {
+	Actor, Name, CSRF, Epoch string
+	Rev                      int
+}
+
+func API(m *http.ServeMux, d *sql.DB, origin string) {
+	secure := strings.HasPrefix(origin, "https://")
+	name := "__Host-st"
+	if !secure {
+		name = "local-st"
+	}
+	var mu sync.Mutex
+	var last time.Time
+	m.HandleFunc("POST /api/v1/session", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Origin") != origin {
+			w.WriteHeader(403)
+			return
+		}
+		var p struct{ Name, Password string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048)).Decode(&p) != nil {
+			w.WriteHeader(400)
+			return
+		}
+		mu.Lock()
+		if time.Since(last) < time.Second {
+			mu.Unlock()
+			w.WriteHeader(429)
+			return
+		}
+		last = time.Now()
+		mu.Unlock()
+		t, e := login(d, p.Name, p.Password)
+		if e != nil {
+			w.WriteHeader(401)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: name, Value: t, HttpOnly: true, Secure: secure, Path: "/", SameSite: http.SameSiteLaxMode, MaxAge: 30 * 86400})
+	})
+	auth := func(h func(http.ResponseWriter, *http.Request, Session, string)) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			c, e := r.Cookie(name)
+			if e != nil {
+				w.WriteHeader(401)
+				return
+			}
+			k := digest(c.Value)
+			var s Session
+			e = d.QueryRow("select actor,name,csrf,epoch,rev from session join member on member.id=actor cross join home where token=? and disabled=0 and expires>unixepoch() and touched>unixepoch()-1209600", k).Scan(&s.Actor, &s.Name, &s.CSRF, &s.Epoch, &s.Rev)
+			if e != nil {
+				w.WriteHeader(401)
+				return
+			}
+			if r.Method == "POST" && (r.Header.Get("Origin") != origin || r.Header.Get("X-CSRF") != s.CSRF) {
+				w.WriteHeader(403)
+				return
+			}
+			d.Exec("update session set touched=unixepoch() where token=? and touched<unixepoch()-3600", k)
+			h(w, r, s, k)
+		}
+	}
+	m.HandleFunc("POST /api/v1/logout", auth(func(w http.ResponseWriter, r *http.Request, s Session, k string) {
+		if _, e := d.Exec("delete from session where token=?", k); e != nil {
+			w.WriteHeader(503)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: name, Path: "/", Secure: secure, HttpOnly: true, MaxAge: -1})
+	}))
+	m.HandleFunc("GET /api/v1/session", auth(func(w http.ResponseWriter, r *http.Request, s Session, k string) { json.NewEncoder(w).Encode(s) }))
+	m.HandleFunc("GET /api/v1/events", auth(func(w http.ResponseWriter, r *http.Request, s Session, k string) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("X-Accel-Buffering", "no")
+		tick := time.NewTicker(500 * time.Millisecond)
+		defer tick.Stop()
+		rev := -1
+		for i := 0; i < 80; i++ {
+			if d.QueryRow("select rev from home,session where token=? and expires>unixepoch()", k).Scan(&s.Rev) != nil {
+				return
+			}
+			if rev != s.Rev || i%30 == 0 {
+				rev = s.Rev
+				http.NewResponseController(w).SetWriteDeadline(time.Now().Add(20 * time.Second))
+				fmt.Fprintf(w, "retry: 500\ndata: %d\n\n", rev)
+				http.NewResponseController(w).Flush()
+			}
+			select {
+			case <-r.Context().Done():
+				return
+			case <-tick.C:
+			}
+		}
+	}))
+	m.HandleFunc("POST /api/v1/actions", auth(func(w http.ResponseWriter, r *http.Request, s Session, k string) {
+		var a Action
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384)).Decode(&a) != nil {
+			w.WriteHeader(400)
+			return
+		}
+		w.WriteHeader(Apply(d, s.Actor, a))
+	}))
+	m.HandleFunc("GET /api/v1/snapshot", auth(snapshot(d)))
+}
+func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, string) {
+	return func(w http.ResponseWriter, r *http.Request, s Session, k string) {
+		var tasks string
+		e := d.QueryRow(`select json_group_array(json_object('id',o.id,'title',t.title,'status',o.status,'version',o.version,'who',m.name,'minutes',json_extract(o.snapshot,'$.minutes'))) from occurrence o join schedule p on o.schedule_id=p.id join task t on t.id=p.task_id left join completion c on c.occurrence_id=o.id and undone_at is null left join member m on m.id=coalesce(c.performer,o.assigned)`).Scan(&tasks)
+		if e != nil {
+			w.WriteHeader(503)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"session": s, "tasks": json.RawMessage(tasks)})
+	}
+}

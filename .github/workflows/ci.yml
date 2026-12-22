@@ -22,6 +22,8 @@ jobs:
         run: python3 tests/controle.py
       - name: Test lokale update met simulaties
         run: bash tests/update-proef.sh
+      - name: Webinterface
+        run: npm --prefix web ci && npm --prefix web run build
       - name: Server testen
         run: |
           go vet ./...
@@ -33,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build --tag samenthuis:test .
-          docker run -d --name proef --read-only --cap-drop=ALL -p 127.0.0.1:17877:8080 samenthuis:test
+          docker run -d --name proef --read-only --tmpfs /data:uid=10001,gid=10001 --cap-drop=ALL -p 127.0.0.1:17877:8080 samenthuis:test
           trap 'docker rm -f proef' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:17877/readyz | grep -Fx ok
           docker exec proef /samenthuis health

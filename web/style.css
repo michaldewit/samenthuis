@@ -1,0 +1,10 @@
+body{background:#f5f5ee;color:#153932;font:17px/1.5 system-ui;margin:0}
+main{max-width:36rem;margin:auto;padding:24px 16px calc(36px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+h1{font: bold 2.2rem Georgia;margin-bottom:0}
+article,form{padding:20px;margin:12px 0;background:white;border-radius:20px;box-shadow:0 3px 14px #14382909;overflow-wrap:anywhere}
+button,input,select{font:inherit;min-height:46px;min-width:46px;box-sizing:border-box;padding:8px 14px;border:1px solid #8da49e;border-radius:12px}
+button{color:white;background:#126456;cursor:pointer;margin:3px}
+header button{background:transparent;color:inherit}
+input{display:block;width:100%;margin:6px 0 16px}
+strong{color:#126456}
