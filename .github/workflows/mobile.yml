@@ -11,7 +11,7 @@ jobs:
   mobile:
     name: ${{ inputs.project == 'android' && 'Pixel 7 · Chromium' || 'iPhone 15 · WebKit (Safari-achtig)' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: ${{ inputs.project == 'iphone' && 15 || 10 }}
     env:
       PROJECT: ${{ inputs.project }}
     steps:

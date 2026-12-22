@@ -1,6 +1,6 @@
 # Telefoonproeven
 
-Elke pull request gebruikt twee tijdelijke browserprofielen en twee virtuele telefoons. De gezamenlijke controle vereist zes geslaagde jobs, inclusief CI en Trivy. De twee browserjobs hebben elk maximaal tien minuten, de Android-emulator tien en de iOS-simulator zes. De jobs werken parallel zonder automatische testreruns. GitHub kan runnergebruik voor een privérepository in rekening brengen. De proeven gebruiken geen externe apparaatdienst, productiesleutels of echte huishoudgegevens.
+Elke pull request gebruikt twee tijdelijke browserprofielen en twee virtuele telefoons. De gezamenlijke controle vereist zes geslaagde jobs, inclusief CI en Trivy. De Chromium-job heeft maximaal tien minuten, WebKit vijftien, de Android-emulator tien en de iOS-simulator zes. De jobs werken parallel zonder automatische testreruns. GitHub kan runnergebruik voor een privérepository in rekening brengen. De proeven gebruiken geen externe apparaatdienst, productiesleutels of echte huishoudgegevens.
 
 | Omgeving | Wat de controle aantoont |
 |---|---|
