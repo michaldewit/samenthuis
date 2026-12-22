@@ -19,3 +19,4 @@ De [telefoonproeven](emulatie.md) omvatten twee virtuele telefoons en een zelfst
 - ST-12 vraagt een proefweek door beide bewoners. Bespreek ontbrekende taken, meldingen, tijden en verdeling. Houd RELEASE_ENABLED uit tot afzonderlijke goedkeuring.
 
 [Schermontwerp](ontwerp.md) · tests/acceptance.mjs controleert navigatie, toetsenbordfocus, aanraakdoelen en breedte op 360, 400 en 900 px.
+De mobiele proef controleert ook dialoogfocus en herstel na bevestiging. De OS-proef gebruikt de afvinkcirkel en controleert het account via de profielknop.

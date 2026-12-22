@@ -5,4 +5,4 @@ description: Wijzig de Nederlandstalige mobiele schermen.
 
 Lees §3. Controleer op 360px, met toetsenbord en lange titels. Toon voorlopig en bevestigd apart. Noteer welke echte telefoons getest zijn.
 
-Lees docs/ontwerp.md. Hergebruik Dock, Heading en WeekPreview uit web/ui.tsx en de variabelen uit web/style.css. Houd open zorg zichtbaar. Controleer de ronde knoppen op een beschrijvende naam, navigatie met Enter en behoud van invoer. Draai de acceptatieproef op beide engines en bekijk telefoon en tablet met proefgegevens.
+Lees docs/ontwerp.md. Het eigen SamenThuis-prototype is leidend. Hergebruik Hero, Dock, Tile, Circle, Week en Sheet. Controleer op 360, 400 en 900 px. Test Escape, focusherstel, lange namen en afvinken zonder dubbele boeking. Behoud voorlopige roosters, zichtbare zorg en echte sessiegrenzen. Kopieer nooit voorbeeldaccounts of resetknoppen naar de app.
