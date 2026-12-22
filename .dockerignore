@@ -4,3 +4,12 @@
 !cmd/
 !cmd/samenthuis/
 !cmd/samenthuis/*.go
+!go.sum
+!internal/**
+!db/*.go
+!db/*.sql
+!web/*.go
+!web/*.json
+!web/*.tsx
+!web/*.css
+!web/index.html

@@ -1,9 +1,13 @@
 package main
 
 import (
+	"bufio"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/michaldewit/samenthuis/internal/home"
+	"github.com/michaldewit/samenthuis/web"
 	"log"
 	"net/http"
 	"os"
@@ -12,7 +16,7 @@ import (
 	"time"
 )
 
-func routes() http.Handler {
+func routes(d *sql.DB, origin string) http.Handler {
 	mux := http.NewServeMux()
 	ok := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -20,17 +24,42 @@ func routes() http.Handler {
 		fmt.Fprintln(w, "ok")
 	}
 	mux.HandleFunc("GET /healthz", ok)
-	mux.HandleFunc("GET /readyz", ok)
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
-		w.Header().Set("Cache-Control", "no-store")
-		fmt.Fprint(w, "<!doctype html><html lang=nl><meta charset=utf-8><meta name=viewport content=\"width=device-width, initial-scale=1\"><title>SamenThuis</title><main><h1>SamenThuis</h1><p>De server is bereikbaar.</p><p>Technische proef. Accounts en huishoudtaken zijn nog niet beschikbaar.</p></main></html>")
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		if home.Ready(d) != nil {
+			w.WriteHeader(503)
+			return
+		}
+		ok(w, r)
 	})
-	return mux
+	home.API(mux, d, origin)
+	ui := web.Handler()
+	mux.Handle("GET /{$}", ui)
+	mux.Handle("GET /assets/", ui)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+		mux.ServeHTTP(w, r)
+	})
 }
 
 func run(args []string) error {
+	path := os.Getenv("ST_DB")
+	if path == "" {
+		path = "home.db"
+	}
+	if len(args) == 2 && args[0] == "add" {
+		d, e := home.Open(path)
+		if e != nil {
+			return e
+		}
+		defer d.Close()
+		sc := bufio.NewScanner(os.Stdin)
+		if !sc.Scan() {
+			return errors.New("wachtwoord via stdin vereist")
+		}
+		return home.Add(d, args[1], sc.Text())
+	}
 	if len(args) != 1 {
 		return errors.New("kies serve of health")
 	}
@@ -51,9 +80,18 @@ func run(args []string) error {
 		if addr == "" {
 			addr = "127.0.0.1:8080"
 		}
+		d, e := home.Open(path)
+		if e != nil {
+			return e
+		}
+		defer d.Close()
+		origin := os.Getenv("ST_ORIGIN")
+		if origin == "" {
+			origin = "http://127.0.0.1:8080"
+		}
 		srv := &http.Server{
 			Addr:              addr,
-			Handler:           routes(),
+			Handler:           routes(d, origin),
 			ReadHeaderTimeout: 5 * time.Second,
 			WriteTimeout:      10 * time.Second,
 			IdleTimeout:       60 * time.Second,
