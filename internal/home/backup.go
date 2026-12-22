@@ -1,0 +1,78 @@
+package home
+
+import (
+	"database/sql"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// Copy publishes a checked standalone database without replacing existing files.
+// Restore accepts only a standalone backup, never a live database with a WAL.
+func Copy(source, target string, restore bool) error {
+	for _, path := range []string{source, target} {
+		if strings.ContainsAny(path, "?#%") {
+			return errors.New("ongeldig pad")
+		}
+	}
+	for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
+		if _, e := os.Lstat(target + suffix); !os.IsNotExist(e) {
+			return errors.New("doel niet leeg")
+		}
+		if restore && suffix != "" {
+			if _, e := os.Lstat(source + suffix); !os.IsNotExist(e) {
+				return errors.New("gebruik een losse back-up")
+			}
+		}
+	}
+	mode := "ro"
+	if restore {
+		mode += "&immutable=1"
+	}
+	src, e := sql.Open("sqlite3", "file:"+source+"?mode="+mode)
+	if e != nil {
+		return e
+	}
+	defer src.Close()
+	if e = Ready(src); e != nil {
+		return e
+	}
+	tmp, e := os.MkdirTemp(filepath.Dir(target), ".controle-")
+	if e != nil {
+		return e
+	}
+	defer os.RemoveAll(tmp)
+	file := filepath.Join(tmp, "kopie.db")
+	if _, e = src.Exec("VACUUM INTO ?", file); e != nil {
+		return e
+	}
+	if e = os.Chmod(file, 0600); e != nil {
+		return e
+	}
+	check, e := sql.Open("sqlite3", "file:"+file+"?mode=rw")
+	if e != nil {
+		return e
+	}
+	defer check.Close()
+	if restore {
+		if _, e = check.Exec(`begin immediate;delete from session;delete from subscription;update home set epoch=lower(hex(randomblob(16))),rev=rev+1;commit`); e != nil {
+			return e
+		}
+	}
+	var status string
+	if e = check.QueryRow("pragma integrity_check").Scan(&status); e != nil || status != "ok" {
+		return errors.New("integriteit mislukt")
+	}
+	var n int
+	if e = check.QueryRow("select count(*) from pragma_foreign_key_check").Scan(&n); e != nil || n != 0 {
+		return errors.New("verwijzingen ongeldig")
+	}
+	if e = Ready(check); e != nil {
+		return e
+	}
+	if e = check.Close(); e != nil {
+		return e
+	}
+	return os.Link(file, target)
+}

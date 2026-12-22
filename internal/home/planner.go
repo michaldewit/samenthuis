@@ -34,8 +34,8 @@ func Plan(d *sql.DB, now time.Time) error {
 		return e
 	}
 	defer tx.Rollback()
-	rows, e := tx.Query(`select p.id,p.rule,p.starts,p.missed,coalesce(max(c.done_at),0),max(o.original_day),count(*) filter(where o.status='open')
- from schedule p join task t on t.id=p.task_id left join occurrence o on o.schedule_id=p.id left join completion c on c.occurrence_id=o.id and undone_at is null
+	rows, e := tx.Query(`select p.id,p.rule,p.starts,p.missed,coalesce(max(case when o.status='skipped' and json_extract(p.rule,'$.kind')='after_done' then o.due_at else c.done_at end),0),max(o.original_day),count(*) filter(where o.status='open')
+ from schedule p join task t on t.id=p.task_id left join occurrence o on o.schedule_id=p.id and o.chain is null left join completion c on c.occurrence_id=o.id and undone_at is null
  where t.enabled=1 and p.ends_exclusive is null group by p.id`)
 	if e != nil {
 		return e
@@ -58,7 +58,12 @@ func Plan(d *sql.DB, now time.Time) error {
 	if e = rows.Err(); e != nil {
 		return e
 	}
-	changed := false
+	res, e := tx.Exec(`update occurrence set status='review',version=version+1 where status='open' and original_day<? and schedule_id in (select id from schedule where missed='review')`, day(now))
+	if e != nil {
+		return e
+	}
+	n, _ := res.RowsAffected()
+	changed := n > 0
 	for _, s := range list {
 		var rule Rule
 		if e = json.Unmarshal([]byte(s.raw), &rule); e != nil {
@@ -100,9 +105,9 @@ func Plan(d *sql.DB, now time.Time) error {
 					hour = 18
 				}
 				due := time.Date(t.Year(), t.Month(), t.Day(), hour, 0, 0, 0, zone)
-				_, e = tx.Exec(`insert into occurrence(id,schedule_id,original_day,slot,due_at,owner_at_plan,planned,assigned,snapshot)
- select ?,p.id,?,?,?,t.owner,p.next_person,case when exists(select 1 from absence where member_id=p.next_person and ? between from_day and through_day) then (select id from member where id<>p.next_person) else p.next_person end,json_object('minutes',t.minutes,'title',t.title,'load',t.load,'checklist',json(t.checklist))
- from schedule p join task t on t.id=p.task_id where p.id=?`, token(), day(t), slot, due.UnixMilli(), day(t), s.id)
+				_, e = tx.Exec(`insert into occurrence(id,schedule_id,original_day,slot,due_at,owner_at_plan,planned,assigned,snapshot,status)
+ select ?,p.id,?,?,?,t.owner,p.next_person,case when exists(select 1 from absence where member_id=p.next_person and ? between from_day and through_day) then (select id from member where id<>p.next_person) else p.next_person end,json_object('minutes',t.minutes,'title',t.title,'load',t.load,'checklist',json(t.checklist)),case when p.missed='review' and ?<? then 'review' else 'open' end
+ from schedule p join task t on t.id=p.task_id where p.id=?`, token(), day(t), slot, due.UnixMilli(), day(t), day(t), day(now), s.id)
 				if e != nil {
 					return e
 				}

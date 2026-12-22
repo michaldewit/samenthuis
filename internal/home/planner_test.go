@@ -40,3 +40,34 @@ func TestTemporary(t *testing.T) {
 		t.Fatal(n, e)
 	}
 }
+
+func TestAbsenceAndReview(t *testing.T) {
+	d := fixture(t)
+	var epoch, actor, other string
+	d.QueryRow("select epoch,member.id from member,home where seat=1").Scan(&epoch, &actor)
+	d.QueryRow("select id from member where seat=2").Scan(&other)
+	today := time.Now().In(zone)
+	if Apply(d, actor, Action{Kind: "absence", ID: token(), Target: actor, Epoch: epoch, From: day(today), Through: day(today)}) != 200 {
+		t.Fatal("absence")
+	}
+	var planned, assigned string
+	if e := d.QueryRow("select planned,assigned from occurrence where id='start'").Scan(&planned, &assigned); e != nil || planned != actor || assigned != other {
+		t.Fatal("vervanging", e)
+	}
+	if Apply(d, other, Action{Kind: "done", ID: token(), Target: "start", Epoch: epoch, Version: 2}) != 200 {
+		t.Fatal("afronding")
+	}
+	if e := Plan(d, today); e != nil {
+		t.Fatal(e)
+	}
+	if e := Plan(d, today.AddDate(0, 0, 1)); e != nil {
+		t.Fatal(e)
+	}
+	if e := d.QueryRow("select planned,assigned from occurrence where schedule_id='T01' and status='open'").Scan(&planned, &assigned); e != nil || planned != actor || assigned != actor {
+		t.Fatal("rotatie", e)
+	}
+	var n int
+	if e := d.QueryRow("select count(*) from occurrence where schedule_id='T39' and status='review' and version=2").Scan(&n); e != nil || n != 2 {
+		t.Fatal(n, e)
+	}
+}

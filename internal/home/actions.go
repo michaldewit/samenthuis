@@ -8,6 +8,7 @@ import (
 )
 
 type Action struct {
+	At                                int64
 	Title, Load, From, Through        string
 	Minutes, Other                    *int
 	Enabled                           bool
@@ -132,7 +133,7 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 		case "take":
 			result, e = tx.Exec("update occurrence set assigned=?,version=version+1 where id=? and version=? and status='open'", actor, a.Target, a.Version)
 		case "skip":
-			result, e = tx.Exec("update occurrence set status='skipped',version=version+1 where id=? and version=? and status='open'", a.Target, a.Version)
+			result, e = tx.Exec("update occurrence set status='skipped',version=version+1 where id=? and version=? and status in ('open','review')", a.Target, a.Version)
 		case "later":
 			result, e = tx.Exec("update occurrence set due_at=?,version=version+1 where id=? and version=? and status='open'", time.UnixMilli(now).In(zone).AddDate(0, 0, 1).UnixMilli(), a.Target, a.Version)
 		case "undo":
@@ -168,8 +169,15 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	if a.Minutes != nil && (*a.Minutes < 0 || *a.Minutes > 1440) || a.Other != nil && (*a.Other < 0 || *a.Other > 1440) {
 		return 400
 	}
+	done := now
+	if a.At != 0 {
+		if a.At > now+5*60000 || a.At < now-30*86400000 {
+			return 409
+		}
+		done = a.At
+	}
 	var mins int
-	e := tx.QueryRow("update occurrence set status='done',version=version+1 where id=? and version=? and status='open' returning json_extract(snapshot,'$.minutes')", a.Target, a.Version).Scan(&mins)
+	e := tx.QueryRow("update occurrence set status='done',version=version+1 where id=? and version=? and status in ('open','review') returning json_extract(snapshot,'$.minutes')", a.Target, a.Version).Scan(&mins)
 	if e == sql.ErrNoRows {
 		return 409
 	}
@@ -177,7 +185,7 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 		return 503
 	}
 	id := token()
-	if _, e = tx.Exec("insert into completion values(?,?,?,?,?,?,null,(select next_person from schedule where id=(select schedule_id from occurrence where id=?)))", id, a.Target, actor, actor, now, now, a.Target); e != nil {
+	if _, e = tx.Exec("insert into completion values(?,?,?,?,?,?,null,(select next_person from schedule where id=(select schedule_id from occurrence where id=?)))", id, a.Target, actor, actor, done, now, a.Target); e != nil {
 		return 503
 	}
 	if a.Minutes != nil {
@@ -191,7 +199,7 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	if _, e = tx.Exec("insert into effort values(?,?,?,?)", id, actor, mins, a.Minutes == nil); e != nil {
 		return 503
 	}
-	if _, e = tx.Exec("update schedule set next_person=(select id from member where id<>?) where rotation='alternate' and id=(select schedule_id from occurrence where id=?)", actor, a.Target); e != nil {
+	if _, e = tx.Exec("update schedule set next_person=(select id from member where id<>?) where rotation='alternate' and id=(select schedule_id from occurrence where id=?) and not exists(select 1 from absence where member_id=next_person and ? between from_day and through_day)", actor, a.Target, day(time.UnixMilli(done))); e != nil {
 		return 503
 	}
 	return follow(tx, a.Target)

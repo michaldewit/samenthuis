@@ -10,13 +10,18 @@ import (
 	"github.com/michaldewit/samenthuis/web"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
 
 func routes(d *sql.DB, origin string) http.Handler {
+	return serverRoutes(d, origin, new(atomic.Bool))
+}
+func serverRoutes(d *sql.DB, origin string, failedPlan *atomic.Bool) http.Handler {
 	mux := http.NewServeMux()
 	ok := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -25,7 +30,7 @@ func routes(d *sql.DB, origin string) http.Handler {
 	}
 	mux.HandleFunc("GET /healthz", ok)
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
-		if home.Ready(d) != nil {
+		if failedPlan.Load() || home.Ready(d) != nil {
 			w.WriteHeader(503)
 			return
 		}
@@ -50,6 +55,14 @@ func run(args []string) error {
 	path := os.Getenv("ST_DB")
 	if path == "" {
 		path = "home.db"
+	}
+	if len(args) == 2 {
+		switch args[0] {
+		case "backup":
+			return home.Copy(path, args[1], false)
+		case "restore":
+			return home.Copy(args[1], path, true)
+		}
 	}
 	if len(args) == 2 && args[0] == "add" {
 		d, e := home.Open(path)
@@ -92,9 +105,14 @@ func run(args []string) error {
 		if origin == "" {
 			origin = "http://127.0.0.1:8080"
 		}
+		u, err := url.Parse(origin)
+		if err != nil || u.Host == "" || u.User != nil || u.Path != "" || u.Fragment != "" || u.RawQuery != "" || (u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1"))) {
+			return errors.New("ST_ORIGIN moet een HTTPS-origin of lokaal proefadres zijn")
+		}
+		var failedPlan atomic.Bool
 		srv := &http.Server{
 			Addr:              addr,
-			Handler:           routes(d, origin),
+			Handler:           serverRoutes(d, origin, &failedPlan),
 			ReadHeaderTimeout: 5 * time.Second,
 			WriteTimeout:      10 * time.Second,
 			IdleTimeout:       60 * time.Second,
@@ -112,8 +130,11 @@ func run(args []string) error {
 				case <-ctx.Done():
 					return
 				case now := <-tick.C:
-					if home.Plan(d, now) != nil {
+					failedPlan.Store(home.Plan(d, now) != nil)
+					if failedPlan.Load() {
 						log.Print("planning mislukt")
+					} else {
+						home.Remind(d, now)
 					}
 				}
 			}

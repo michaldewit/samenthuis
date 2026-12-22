@@ -21,13 +21,14 @@ jobs:
       - name: Catalogus, SQLite, back-up en tijdzone
         run: python3 tests/controle.py
       - name: Test lokale update met simulaties
-        run: bash tests/update-proef.sh
+        run: bash tests/update-proef.sh && bash tests/stateful.sh && python3 tests/gate.py
       - name: Webinterface
         run: npm --prefix web ci && npm --prefix web run build
       - name: Server testen
         run: |
           go vet ./...
           go test -race ./...
+          bash tests/server.sh
       - name: Compose-configuratie
         run: docker compose --env-file ops/env.example -f ops/compose.example.yaml config --quiet
       - name: Afgeschermde container testen
