@@ -11,16 +11,21 @@ assert config["vulnerabilityAlerts"]["automerge"] is True
 assert config["vulnerabilityAlerts"]["automergeType"] == "pr"
 assert all("automerge" not in rule for rule in config["packageRules"])
 gate = Path(".github/workflows/pr.yml").read_text()
-assert "needs: [ci, security, android, iphone]" in gate
+assert "needs: [ci, security, android, iphone, avd, simulator]" in gate
 assert "uses: ./.github/workflows/security.yml" in gate
 security = Path(".github/workflows/security.yml").read_text()
 assert security.count("aquasecurity/trivy-action@") == security.count("exit-code: '1'") == 2
 for project in ("android", "iphone"):
     assert f"project: {project}" in gate
     assert f"needs.{project}.result" in gate
-for ci, scan, android, iphone in itertools.product(("success", "failure", "cancelled", "skipped"), repeat=4):
-    run = subprocess.run(["bash", "-ec", gate.split("run: |")[-1]],
-                         env={"CI_RESULT": ci, "SECURITY_RESULT": scan, "ANDROID_RESULT":android,"IPHONE_RESULT":iphone},
-                         stdout=subprocess.DEVNULL)
-    assert (run.returncode == 0) == (ci == scan == android == iphone == "success")
-print("OK security-only config and 256 gate outcomes")
+names = ("CI", "SECURITY", "ANDROID", "IPHONE", "AVD", "SIMULATOR")
+for name in names:
+    assert f"needs.{name.lower()}.result" in gate
+cases = list(itertools.product(("success", "failure", "cancelled", "skipped"), repeat=len(names)))
+script = gate.split("run: |")[-1]
+# One shell, so checking every combination stays inexpensive.
+assign = " ".join(f"{name}_RESULT" for name in names)
+out = subprocess.run(["bash","-c", f"while read -r {assign}; do if ( {script} ) >/dev/null; then echo yes; else echo no; fi; done"],
+                     input="".join(" ".join(case)+"\n" for case in cases), text=True, capture_output=True, check=True)
+assert out.stdout.splitlines() == ["yes" if set(case)=={"success"} else "no" for case in cases]
+print("OK security-only config and 4096 gate outcomes")
