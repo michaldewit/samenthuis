@@ -47,3 +47,44 @@ func TestCatalog(t *testing.T) {
 		t.Fatal(n, e)
 	}
 }
+func TestChainCorrection(t *testing.T) {
+	d := fixture(t)
+	var actor, epoch, parent, child string
+	d.QueryRow("select id,epoch from member cross join (select epoch from home)").Scan(&actor, &epoch)
+	act := func(kind, target string) {
+		t.Helper()
+		if Apply(d, actor, Action{ID: token(), Epoch: epoch, Kind: kind, Target: target, Version: 1}) != 200 {
+			t.Fatal(kind)
+		}
+	}
+	act("extra", "T35")
+	d.QueryRow("select id from occurrence where schedule_id='T35'").Scan(&parent)
+	act("done", parent)
+	d.QueryRow("select id from occurrence where parent_id=?", parent).Scan(&child)
+	act("done", child)
+	a := Action{ID: token(), Epoch: epoch, Kind: "undo", Target: parent, Version: 2}
+	if Apply(d, actor, a) != 409 {
+		t.Fatal("unsafe undo")
+	}
+	me, other := 3, 7
+	a.ID = token()
+	a.Kind = "correct"
+	a.Minutes = &me
+	a.Other = &other
+	for range 2 {
+		if Apply(d, actor, a) != 200 {
+			t.Fatal("correct")
+		}
+	}
+	a.ID = token()
+	if Apply(d, actor, a) != 409 {
+		t.Fatal("stale")
+	}
+	var old, active, steps int
+	d.QueryRow("select count(*) from completion where occurrence_id=? and undone_at is not null", parent).Scan(&old)
+	d.QueryRow("select sum(minutes) from completion join effort on completion.id=completion_id where occurrence_id=? and undone_at is null", parent).Scan(&active)
+	d.QueryRow("select count(*) from occurrence where chain is not null and (status='done' or parent_id=?)", child).Scan(&steps)
+	if old != 1 || active != 10 || steps != 3 {
+		t.Fatal(old, active, steps)
+	}
+}

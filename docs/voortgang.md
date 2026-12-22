@@ -11,3 +11,4 @@ webversie aan beide telefoons. Bewaar afgeleide bestanden buiten Git.
 - Nacontrole 0.5 met tijdelijke server. De HTTP-proef test SSE en de beheer-CLI. De Chromium-proef heropent twee offline acties, koopt een product, voegt het opnieuw toe en wisselt van account. Go-tests controleren cookie, Origin, CSRF, afwezigheid en gemiste zorg.
 - Vervolg ST-05. Roosterwijzigingen vanaf morgen met maximaal vier tijden, één geplande wijziging per taak en zeven dagen indicatieve vooruitblik. TestDatedCare en TestSlotClock bewaken open zorg en beide klokwissels.
 - ST-05 afwezigheid. Beide personen zien de kalender, met wijzigen of intrekken voor de eigenaar. TestCalendarChanges controleert overlap, gelijktijdige afwezigheid en verouderde wijzigingen.
+- ST-09. Historie toont bij een vervolgbeurt de eerdere boekingen en laat alleen de minuten vervangen. TestChainCorrection toetst herhaling, versieconflicten en behoud van alle stappen.

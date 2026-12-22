@@ -68,6 +68,9 @@ func Apply(d *sql.DB, actor string, a Action) int {
 	return code
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
+	if a.Kind == "correct" {
+		return correct(tx, actor, a, now)
+	}
 	if a.Kind == "schedule" {
 		return reschedule(tx, a, time.UnixMilli(now))
 	}

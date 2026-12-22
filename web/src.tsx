@@ -18,6 +18,14 @@ function run(fn: () => Promise<void>) {
   return serial;
 }
 type Task = {
+  child?: { title: string; status: string };
+  records: {
+    at: number;
+    name: string;
+    actor: string;
+    minutes: number;
+    old: number;
+  }[];
   review: boolean;
   care: number;
   load: string;
@@ -716,9 +724,85 @@ function App() {
                     <strong>
                       {t.status === "done" ? "✓ Klaar" : "Overgeslagen"}
                     </strong>{" "}
-                    <button onClick={() => act(t, "undo")}>
-                      Ongedaan maken
-                    </button>
+                    {t.child ? (
+                      <details>
+                        <summary>Minuten corrigeren</summary>
+                        <p>
+                          De volgende stap ‘{t.child.title}’ is{" "}
+                          {t.child.status === "done"
+                            ? "afgerond"
+                            : t.child.status === "skipped"
+                              ? "overgeslagen"
+                              : "al aangemaakt"}
+                          . Die stap blijft behouden.
+                        </p>
+                        {t.records.map((v, i) => (
+                          <p key={i}>
+                            {v.old ? "Vervallen" : "Geldig"} · {v.name} ·{" "}
+                            {v.minutes} min ·{" "}
+                            {new Date(v.at).toLocaleString("nl-NL")}
+                          </p>
+                        ))}
+                        <form
+                          key={t.version}
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const f = new FormData(e.currentTarget);
+                            if (
+                              confirm(
+                                "Alleen de minuten van deze stap vervangen?",
+                              )
+                            )
+                              void manage("correct", t, {
+                                Minutes: Number(f.get("me")),
+                                Other: Number(f.get("other")),
+                              });
+                          }}
+                        >
+                          <p>
+                            Vul de juiste totale minuten per persoon in. Gebruik
+                            tweemaal nul om de tijd volledig te schrappen.
+                          </p>
+                          <label>
+                            Mijn minuten
+                            <input
+                              type="number"
+                              min="0"
+                              max="1440"
+                              name="me"
+                              required
+                              defaultValue={
+                                t.records.find(
+                                  (v) =>
+                                    !v.old && v.actor === state.session.Actor,
+                                )?.minutes || 0
+                              }
+                            />
+                          </label>
+                          <label>
+                            Minuten van de ander
+                            <input
+                              type="number"
+                              min="0"
+                              max="1440"
+                              name="other"
+                              required
+                              defaultValue={
+                                t.records.find(
+                                  (v) =>
+                                    !v.old && v.actor !== state.session.Actor,
+                                )?.minutes || 0
+                              }
+                            />
+                          </label>
+                          <button>Minuten vervangen</button>
+                        </form>
+                      </details>
+                    ) : (
+                      <button onClick={() => act(t, "undo")}>
+                        Ongedaan maken
+                      </button>
+                    )}
                   </>
                 )}
               </article>
