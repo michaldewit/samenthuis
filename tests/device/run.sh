@@ -17,8 +17,8 @@ if [[ "$1" == avd ]]; then
   adb reverse tcp:18081 tcp:18081
   adb shell pm path com.android.chrome | grep '^package:'
   adb shell am set-debug-app --persistent com.android.chrome
-  adb shell 'echo "chrome --no-first-run --disable-fre --no-default-browser-check --disable-sync" >/data/local/tmp/chrome-command-line'
-  open_app(){ adb shell am start -a android.intent.action.VIEW -d "$1" -p com.android.chrome; }
+  adb shell 'echo "chrome --no-first-run --disable-fre --no-default-browser-check --disable-sync --disable-gpu --disable-features=Vulkan" >/data/local/tmp/chrome-command-line'
+  open_app(){ adb shell am start -W -a android.intent.action.VIEW -d "$1" -p com.android.chrome; }
 else
   open_app(){
     # A cold Simulator may time out while dispatching the URL. Never restart

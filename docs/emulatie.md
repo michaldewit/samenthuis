@@ -5,7 +5,7 @@ Elke pull request gebruikt twee tijdelijke browserprofielen en twee virtuele tel
 | Omgeving | Wat de controle aantoont |
 |---|---|
 | Pixel 7 in Chromium en iPhone 15 in Linux-WebKit | Aanraakbediening, twee accounts, SSE, gelijktijdige afrondingen, offline herladen en herstel, boodschappenconflict, uitloggen en opnieuw openen. SQLite controleert aantallen. Ook filters, overname, uitstel, overslaan, herstel, roosterbeheer, afwezigheid, wascorrecties, twee tabbladen en gesimuleerde opslagweigering draaien in beide engines. |
-| Android Emulator op Ubuntu met KVM | Chrome op een Android 34-image. Verplaats Chrome naar de achtergrond, simuleer een losgekoppelde accu, dwing Doze af, controleer IDLE, stop Chrome en start hem opnieuw. |
+| Android Emulator op Ubuntu met KVM | Chrome op een Android 35-image. Verplaats Chrome naar de achtergrond, simuleer een losgekoppelde accu, dwing Doze af, controleer IDLE, stop Chrome en start hem opnieuw. |
 | iOS Simulator op macOS | Kies een geïnstalleerde iPhone-runtime, open de URL in Safari, beëindig Safari en open de URL opnieuw. Het gekozen model en de versie staan in de joblog. |
 | Volledig Chromium op Linux | Installeer met het DevTools-protocol, controleer standalone-weergave, sluit de browser, herstart dezelfde profielmap offline en controleer synchronisatie. Verwijder vervolgens IndexedDB en lokale opslag met een tweede niet-verzonden actie en controleer dat die geen tweede afronding oplevert. |
 

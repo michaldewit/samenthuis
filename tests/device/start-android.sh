@@ -6,12 +6,14 @@ export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/c
 # Keep adb and the emulator on the runner's same disposable Android home.
 export ANDROID_USER_HOME="$HOME/.android" ANDROID_EMULATOR_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
+# Compile before starting the emulator to avoid competing for runner memory.
+go build -o "$RUNNER_TEMP/st" ./cmd/samenthuis
 adb start-server
-image="system-images;android-34;google_apis_playstore;x86_64"
+image="system-images;android-35;google_apis_playstore;x86_64"
 sdkmanager "$image" >/dev/null
 echo no | avdmanager create avd -n samen -k "$image" -d pixel_6
 emulator -list-avds | grep -Fx samen
-emulator -avd samen -accel on -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -camera-back none -camera-front none >"$RUNNER_TEMP/avd.log" 2>&1 &
+emulator -avd samen -accel on -no-window -gpu swiftshader -feature -Vulkan -memory 3072 -cores 2 -no-audio -no-boot-anim -no-snapshot -camera-back none -camera-front none >"$RUNNER_TEMP/avd.log" 2>&1 &
 avd=$!
 trap 'adb emu kill || true' EXIT
 for i in {1..120}; do
@@ -31,6 +33,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell dumpsys package com.android.chrome | grep versionName
 if ! bash tests/server.sh avd; then
+  adb logcat -b crash -d -t 80 || true
   adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' || true
   adb shell uiautomator dump /sdcard/probe.xml >/dev/null || true
   adb shell cat /sdcard/probe.xml | grep -o 'resource-id="[^"]*"' | sort -u | head -40 || true
