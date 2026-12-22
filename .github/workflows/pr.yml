@@ -8,17 +8,27 @@ jobs:
     uses: ./.github/workflows/ci.yml
   security:
     uses: ./.github/workflows/security.yml
+  android:
+    uses: ./.github/workflows/mobile.yml
+    with:
+      project: android
+  iphone:
+    uses: ./.github/workflows/mobile.yml
+    with:
+      project: iphone
   gate:
     name: Tests en beveiliging
-    needs: [ci, security]
+    needs: [ci, security, android, iphone]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Beide controles moeten geslaagd zijn
+      - name: Alle vier controles moeten geslaagd zijn
         env:
           CI_RESULT: ${{ needs.ci.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+          IPHONE_RESULT: ${{ needs.iphone.result }}
           SECURITY_RESULT: ${{ needs.security.result }}
         run: |
-          echo "CI=$CI_RESULT Security=$SECURITY_RESULT"
-          [[ "$CI_RESULT" == success && "$SECURITY_RESULT" == success ]]
+          echo "CI=$CI_RESULT Security=$SECURITY_RESULT Android=$ANDROID_RESULT iPhone=$IPHONE_RESULT"
+          [[ "$CI_RESULT" == success && "$SECURITY_RESULT" == success && "$ANDROID_RESULT" == success && "$IPHONE_RESULT" == success ]]

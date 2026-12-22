@@ -1,0 +1,169 @@
+import { test, expect, devices } from "@playwright/test";
+const url = process.env.ST_ORIGIN;
+const card = (page, title) =>
+  page.locator("article").filter({ hasText: title });
+const snapshot = (page) =>
+  page.evaluate(async () => (await fetch("/api/v1/snapshot")).json());
+async function login(page, name) {
+  await page.getByLabel("Naam", { exact: true }).fill(name);
+  await page.getByLabel("Wachtwoord").fill("synthetisch-" + name + "!");
+  await page.getByText("Aanmelden", { exact: true }).tap();
+  await expect(page.getByText("Welkom, " + name)).toBeVisible();
+  await page.waitForFunction(() => localStorage.getItem("active"));
+}
+async function item(page, qty) {
+  await page.getByText(/Boodschappen ·/).tap();
+  await page.getByLabel("Product", { exact: true }).fill("Proefmelk");
+  await page.getByLabel("Hoeveelheid").fill(qty);
+  await page.getByText("Toevoegen", { exact: true }).tap();
+}
+async function race(page, task) {
+  return page.evaluate(async ({ id, version }) => {
+    const { session } = await (await fetch("/api/v1/snapshot")).json();
+    const action = {
+      ID: crypto.randomUUID(),
+      Kind: "done",
+      Target: id,
+      Version: version,
+      Epoch: session.Epoch,
+    };
+    const request = () =>
+      fetch("/api/v1/actions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF": session.CSRF },
+        body: JSON.stringify(action),
+      });
+    const first = await request(),
+      second = await request();
+    return [first.status, second.status];
+  }, task);
+}
+test("twee bewoners delen, herstellen en wisselen veilig", async ({
+  page,
+  context,
+  browser,
+  browserName,
+}, info) => {
+  const android = info.project.name === "android";
+  const device = devices[android ? "Pixel 7" : "iPhone 15"];
+  expect(browserName).toBe(android ? "chromium" : "webkit");
+  const partner = await browser.newContext({
+    ...device,
+    locale: "nl-NL",
+    timezoneId: "Europe/Amsterdam",
+  });
+  const bo = await partner.newPage();
+  await bo.addInitScript(() => {
+    window.events = [];
+    const Stream = window.EventSource;
+    window.EventSource = class extends Stream {
+      constructor(...args) {
+        super(...args);
+        this.addEventListener("message", (e) =>
+          window.events.push(Number(e.data)),
+        );
+      }
+    };
+  });
+  await Promise.all([page.goto(url), bo.goto(url)]);
+  await login(page, "Ada");
+  await page.waitForTimeout(1100); // server-wide login throttle
+  await login(bo, "Bo");
+  expect(page.viewportSize()).toEqual(device.viewport);
+  // Linux WebKit can report zero hardware touch points under emulation.
+  // Locator.tap requires hasTouch. Verify the actual control and its effects.
+  expect(info.project.use.hasTouch).toBe(true);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(device.viewport.width);
+  const first = "Vaatwasser uitruimen";
+  await expect(card(bo, first)).toBeVisible();
+  await bo.waitForFunction(() => window.events.length > 0);
+  const button = card(page, first).getByText("Afvinken");
+  const size = await button.boundingBox();
+  expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
+  const before = await snapshot(page);
+  await button.tap();
+  await expect(card(page, first)).toHaveCount(0);
+  await expect
+    .poll(() => bo.evaluate(() => Math.max(...window.events)), {
+      timeout: 5000,
+    })
+    .toBeGreaterThan(before.session.Rev);
+  await expect(card(bo, first)).toHaveCount(0);
+  const task = before.tasks.find(
+    (t) => t.title === "Aanrecht en tafel afnemen",
+  );
+  const outcomes = await Promise.all([race(page, task), race(bo, task)]);
+  expect(outcomes.sort()).toEqual([
+    [200, 200],
+    [409, 409],
+  ]);
+  await expect(card(page, task.title)).toHaveCount(0);
+  await page
+    .waitForFunction(
+      () =>
+        navigator.serviceWorker?.controller !== null &&
+        !!navigator.serviceWorker?.controller,
+      null,
+      { timeout: 3000 },
+    )
+    .catch(async () => {
+      await page.reload();
+    });
+  await page.waitForFunction(
+    () => !!navigator.serviceWorker?.controller,
+    null,
+    { timeout: 8000 },
+  );
+  const third = "Vaatwasser inruimen";
+  await expect(card(page, third)).toBeVisible();
+  await context.setOffline(true);
+  const disconnected = () =>
+    page.evaluate(async () => {
+      try {
+        await fetch("/healthz", { cache: "no-store" });
+        return false;
+      } catch {
+        return true;
+      }
+    });
+  await expect.poll(disconnected).toBe(true);
+  await card(page, third).getByText("Afvinken").tap();
+  await expect(page.getByText(/1 wachtend/)).toBeVisible();
+  await item(page, "2");
+  await expect(page.getByText(/2 wachtend/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/2 wachtend/)).toBeVisible();
+  await expect(page.getByText(/Offline ·/)).toBeVisible();
+  expect(await disconnected()).toBe(true);
+  await expect(card(bo, third)).toBeVisible();
+  await item(bo, "1");
+  await expect(bo.getByText(/Proefmelk · 1/)).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(disconnected).toBe(false);
+  await expect(card(bo, third)).toHaveCount(0);
+  await expect(page.getByText(/Conflict controleren/)).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await page.getByText(/Conflict controleren/).tap();
+  await expect(page.getByText(/wachtend/)).toHaveCount(0);
+  await page.getByText(/Boodschappen ·/).tap();
+  await expect(page.getByText(/Proefmelk · 1/)).toBeVisible();
+  await page.getByText("Gekocht", { exact: true }).tap();
+  await page.getByText("+ Proefmelk 1", { exact: true }).tap();
+  await expect(page.getByText(/Proefmelk · 1/)).toBeVisible();
+  await expect(page.getByText(/wachtend/)).toHaveCount(0);
+  await page.getByText("Uitloggen").tap();
+  await expect(page.getByText("Aanmelden")).toBeVisible();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText(/Offline ·/)).toBeVisible();
+  await expect(page.getByText(/Welkom, Ada|Proefmelk/)).toHaveCount(0);
+  await context.setOffline(false);
+  await login(page, "Bo");
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText("Welkom, Bo")).toBeVisible();
+  await expect(page.getByText(/Welkom, Ada|wachtend/)).toHaveCount(0);
+  await partner.close();
+});

@@ -38,7 +38,10 @@ jobs:
           docker build --tag samenthuis:test .
           docker run -d --name proef --read-only --tmpfs /data:uid=10001,gid=10001 --cap-drop=ALL -p 127.0.0.1:17877:8080 samenthuis:test
           trap 'docker rm -f proef' EXIT
-          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:17877/readyz | grep -Fx ok
+          if ! curl -fsS --retry 10 --retry-delay 1 --retry-all-errors --max-time 3 http://127.0.0.1:17877/readyz | grep -Fx ok; then
+            docker logs proef
+            exit 1
+          fi
           docker exec proef /samenthuis health
       - name: Renovate-configuratie valideren
         run: |
