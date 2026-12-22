@@ -113,6 +113,11 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 }
 func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, string) {
 	return func(w http.ResponseWriter, r *http.Request, s Session, k string) {
+		var items string
+		if d.QueryRow(`select json_group_array(json_object('id',id,'label',label,'quantity',quantity,'version',version,'state',state)) from (select *,row_number() over(partition by normalized order by state='open' desc,changed_at desc,rowid desc) as n from grocery) where n=1`).Scan(&items) != nil {
+			w.WriteHeader(503)
+			return
+		}
 		var tasks string
 		e := d.QueryRow(`select json_group_array(json_object('id',o.id,'day',o.original_day,'slot',o.slot,'due',o.due_at,'title',t.title,'status',o.status,'version',o.version,'who',m.name,'minutes',json_extract(o.snapshot,'$.minutes'))) from occurrence o join schedule p on o.schedule_id=p.id join task t on t.id=p.task_id left join completion c on c.occurrence_id=o.id and undone_at is null left join member m on m.id=coalesce(c.performer,o.assigned)`).Scan(&tasks)
 		if e != nil {
@@ -120,6 +125,6 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"session": s, "tasks": json.RawMessage(tasks)})
+		json.NewEncoder(w).Encode(map[string]any{"items": json.RawMessage(items), "session": s, "tasks": json.RawMessage(tasks)})
 	}
 }

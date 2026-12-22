@@ -3,12 +3,13 @@ package home
 import (
 	"database/sql"
 	"encoding/json"
+	"strings"
 	"time"
 )
 
 type Action struct {
-	ID, Epoch, Kind, Target string
-	Version                 int
+	ID, Epoch, Kind, Target, Quantity string
+	Version                           int
 }
 
 func Apply(d *sql.DB, actor string, a Action) int {
@@ -62,10 +63,34 @@ func Apply(d *sql.DB, actor string, a Action) int {
 	return code
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
+	if a.Kind == "add" {
+		label := strings.Join(strings.Fields(a.Target), " ")
+		if label == "" || len(label) > 128 || len(a.Quantity) > 64 {
+			return 400
+		}
+		key := strings.ToLower(label)
+		var qty string
+		e := tx.QueryRow("select quantity from grocery where normalized=? and state='open'", key).Scan(&qty)
+		if e == nil {
+			if qty == a.Quantity {
+				return 200
+			}
+			return 409
+		}
+		if e != sql.ErrNoRows {
+			return 503
+		}
+		if _, e = tx.Exec("insert into grocery values(?,?,?,?,'open',1,?,?)", token(), label, key, a.Quantity, actor, now); e != nil {
+			return 503
+		}
+		return 200
+	}
 	if a.Kind != "done" {
 		var result sql.Result
 		var e error
 		switch a.Kind {
+		case "buy":
+			result, e = tx.Exec("update grocery set state='bought',version=version+1,changed_by=?,changed_at=? where id=? and version=? and state='open'", actor, now, a.Target, a.Version)
 		case "take":
 			result, e = tx.Exec("update occurrence set assigned=?,version=version+1 where id=? and version=? and status='open'", actor, a.Target, a.Version)
 		case "skip":

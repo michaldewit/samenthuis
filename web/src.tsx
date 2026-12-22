@@ -7,7 +7,7 @@ if('serviceWorker' in navigator)void navigator.serviceWorker.register('/sw.js')
 let serial=Promise.resolve()
 function run(fn:()=>Promise<void>){serial=serial.then(fn).catch(()=>alert('Opslag mislukt. Controleer de laatste stand.'));return serial}
 type Task={day:string,slot:string,due:number,id:string,title:string,minutes:number,status:string,who:string|null,version:number}
-type State={session:{Actor:string,Name:string,Epoch:string,CSRF:string},tasks:Task[]}
+type State={items:{id:string,label:string,quantity:string,version:number,state:string}[],session:{Actor:string,Name:string,Epoch:string,CSRF:string},tasks:Task[]}
 const api='/api/v1/'
 function App(){
  const [state,set]=useState<State>(),[message,notify]=useState('')
@@ -65,7 +65,12 @@ function App(){
  <h1>Welkom thuis</h1><label>Naam<input name="Name" autoComplete="username" required/></label><label>Wachtwoord<input name="Password" type="password" autoComplete="current-password" required/></label><button>Aanmelden</button></form>:
  <>{queue.length>0&&<aside>{queue.length} wachtend · {queue.map(a=>a.Kind==='add'?a.Target:a.Kind==='buy'?'Aankoop':'Afronding').join(', ')}
  {conflict&&<button onClick={async()=>{if(confirm('Deze actie definitief verwijderen?')){await remove(state.session.Actor,queue[0].ID);void refresh()}}}>Conflict controleren · eerste actie verwerpen</button>}</aside>}
- <h1>Vandaag</h1><p>Welkom, {state.session.Name}</p>
+ <details><summary>Boodschappen · {state.items.filter(x=>x.state==='open').length}</summary>
+ <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void act({id:String(f.get('label')),version:0},'add',String(f.get('qty')));e.currentTarget.reset()}}>
+ <input aria-label="Product" placeholder="Product" name="label" required maxLength={80}/><input aria-label="Hoeveelheid" name="qty" placeholder="Hoeveelheid" maxLength={32}/><button>Toevoegen</button></form>
+ {state.items.filter(x=>x.state==='open').map(x=><p key={x.id}><button onClick={()=>act(x,'buy')}>Gekocht</button> {x.label} · {x.quantity}</p>)}
+ <h3>Opnieuw toevoegen</h3>{state.items.filter(x=>x.state==='bought').map(x=><button key={x.id} onClick={()=>act({id:x.label,version:0},'add',x.quantity)}>+ {x.label} {x.quantity}</button>)}
+ </details><h1>Vandaag</h1><p>Welkom, {state.session.Name}</p>
  {state.tasks.map(t=><article key={t.id}><b>{t.title}</b><p>{t.who||'Samen'} · {t.minutes} min</p>
  <small>{t.day} · {t.slot} {t.due>Date.now()?' · gepland '+new Date(t.due).toLocaleString('nl-NL'):''}</small><br/>
  {t.status==='open'?<><button disabled={queue.some(a=>a.Target===t.id)} onClick={()=>act(t,'done')}>Afvinken</button><details><summary>Opties</summary>
