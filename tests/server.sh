@@ -15,7 +15,9 @@ for name in Ada Bo; do printf 'synthetisch-%s!\n' "$name" | "$tmp/st" add "$name
 pid=$!
 curl -fsS --retry 5 --retry-connrefused "$ST_ORIGIN/readyz"
 kill -0 "$pid"
-if [[ ${1:-} == browser ]]; then
+if [[ ${1:-} == acceptance ]]; then
+  node tests/acceptance.mjs
+elif [[ ${1:-} == browser ]]; then
   node tests/offline.mjs
 else
   python3 tests/shared.py

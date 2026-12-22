@@ -1,11 +1,17 @@
 # Besluiten en acceptatie
-Het bouwplan §13 bepaalt de volgorde. Eén proces beheert SQLite en levert dezelfde
-webversie aan beide telefoons. Bewaar afgeleide bestanden buiten Git.
-- ST-01 aanwezig. Werkwijzen toegevoegd en bestaande modelproef en uitrolsimulatie lokaal uitgevoerd.
-- 0.1 ST-02–04 lokaal getest met twee HTTP-sessies, SSE, replay, gelijktijdige afronding en rollback. SQLite via ncruces/go-sqlite3 wegens onbereikbare modernc-download. Go blijft zonder CGO bouwen. Het interne actieformaat in internal/home/actions.go wijkt af van het ontwerp in api. Apparaatproef open.
-- 0.2 ST-05 kalenderregels, klokwissels, herhaalde planner, tijdelijke overdracht en herstel getest. Vaste tijdvakken 08/18 uur. Geen instelbare klok of vooruitblik. Afwezigheid volgt bij 0.4.
-- 0.3 ST-06–07 Chromium 360px met afgesloten tab, offline heropening, replay en uitloggen geslaagd. Go-test weigert oude aankoop en afwijkende hoeveelheid. Echte telefoons, opslagweigering en meer tabbladen nog te toetsen.
-- 0.4 ST-08–09 dubbele import, twee ketens, 40/70 minuten en offline Chromium opnieuw getest. Titel, tijd, inspanning en activatie zijn bewerkbaar. Nog geen roostereditor, correcties na vervolgbeurt of volledige afwezigheidskalender.
-- 0.5 ST-10–11 gesimuleerde Push, herstel in lege map, oude epoch en gesimuleerde uitrol getest. Zie beheer.md. Configuratie en 16 uitkomsten van de PR-controle getest. Geen live Renovate-schrijfactie, echte push, hostwijziging of publicatie.
-- ST-12 open voor beide telefoons en de proefweek. Houd RELEASE_ENABLED uit.
-- Nacontrole 0.5 met tijdelijke server. De HTTP-proef test SSE en de beheer-CLI. De Chromium-proef heropent twee offline acties, koopt een product, voegt het opnieuw toe en wisselt van account. Go-tests controleren cookie, Origin, CSRF, afwezigheid en gemiste zorg.
+Eén Go-proces beheert SQLite in WAL en levert de ingebedde Nederlandstalige webapp aan twee personen. De driver is ncruces/go-sqlite3 omdat de modernc-download niet beschikbaar was. Gebruik README voor de bouwvolgorde en docs/beheer.md voor herstel.
+
+| Stap | Geautomatiseerd bewijs |
+|---|---|
+| ST-01–04 | tests/server.sh gebruikt twee sessies, het ingebedde API-schema, herhaalde ontvangstbewijzen, SSE en de CLI. Go-tests controleren CSRF, cookies, rollback en gelijktijdige afronding. |
+| ST-05 | TestDatedCare, TestSlotClock en TestCalendarChanges controleren zomertijd, herstart, open zorg, inclusieve datums en tijdelijke vervanging. Eén toekomstige roosterwijziging per sjabloon, maximaal vier tijden en zeven dagen indicatieve vooruitblik. |
+| ST-06–07 | tests/offline.mjs heropent twee offline acties, synchroniseert, koopt opnieuw en wisselt van account. tests/acceptance.mjs controleert twee tabbladen, afwijkende hoeveelheden, geweigerde opslag en expliciet online opnieuw proberen. |
+| ST-08–09 | Go-tests voor 52 sjablonen, twee wasketens en 40/70 minuten. tests/acceptance.mjs bewerkt het rooster, trekt afwezigheid in en corrigeert een eerdere wasstap met behoud van het vervolg. |
+| ST-10–11 | Gesimuleerde Push, herstel in een lege map, verouderde epoch, gesimuleerde uitrol en de uitkomsten van de PR-controle. Geen live Renovate-schrijfactie of installatie. |
+
+## Nog handmatig controleren
+- Gebruik uitsluitend proefgegevens. Open de private HTTPS-origin op beide telefoons en installeer via de browser op het beginscherm. Start opnieuw via het pictogram en controleer de ingelogde persoon.
+- Zet één toestel offline, vink een beurt af en voeg boodschappen toe. Sluit de app volledig, activeer batterijbesparing en heropen zonder verbinding. Controleer de twee wachtende acties en na herstel van de verbinding één boeking op beide toestellen. Test lokale opslag verwijderen alleen met wegwerpgegevens. Controleer dat de app opnieuw synchroniseert en geen verloren wachtrij als bevestigd presenteert.
+- Weiger, verleen en trek de OS-meldingsrechten per telefoon in. Controleer na opt-in maximaal één generieke melding per apparaat in de ochtend. Controleer zonder toestemming dat de app bruikbaar blijft.
+- Controleer met een geautoriseerde GitHub App bij de eerstvolgende echte beveiligingsupdate dat Renovate wacht op alle verplichte controles. Een gewone update vereist handmatige beoordeling. Gebruik geen testgeheimen in de repository.
+- ST-12 vraagt een proefweek door beide bewoners. Bespreek ontbrekende taken, meldingen, tijden en verdeling. Houd RELEASE_ENABLED uit tot afzonderlijke goedkeuring.

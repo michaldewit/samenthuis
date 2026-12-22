@@ -1,22 +1,43 @@
+import { Editor, type Plan } from "./schedule";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
-import { get, set as save, del } from "idb-keyval";
-import { pending, enqueue, remove, type Action } from "./queue";
+import { get, del } from "idb-keyval";
+import {
+  exclusive,
+  cache,
+  pending,
+  enqueue,
+  remove,
+  type Action,
+} from "./queue";
 if ("serviceWorker" in navigator)
   void navigator.serviceWorker.register("/sw.js");
 let serial = Promise.resolve();
 let generation = 0;
 function remember(actor: string) {
-  return localStorage.getItem("private:" + actor) !== "off";
+  try {
+    return localStorage.getItem("private:" + actor) !== "off";
+  } catch {
+    return false;
+  }
 }
-function run(fn: () => Promise<void>) {
-  serial = serial
-    .then(fn)
-    .catch(() => alert("Opslag mislukt. Controleer de laatste stand."));
-  return serial;
+const channel =
+  typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel("samenthuis-queue")
+    : null;
+async function request(path: string, init: RequestInit = {}) {
+  return fetch(api + path, { ...init, signal: AbortSignal.timeout(10000) });
 }
 type Task = {
+  child?: { title: string; status: string };
+  records: {
+    at: number;
+    name: string;
+    actor: string;
+    minutes: number;
+    old: number;
+  }[];
   review: boolean;
   care: number;
   load: string;
@@ -43,6 +64,15 @@ type Template = {
   version: number;
 };
 type State = {
+  absences: {
+    id: string;
+    actor: string;
+    name: string;
+    start: string;
+    end: string;
+  }[];
+  today: string;
+  plans: Plan[];
   push: string;
   templates: Template[];
   balance: {
@@ -58,7 +88,13 @@ type State = {
     version: number;
     state: string;
   }[];
-  session: { Actor: string; Name: string; Epoch: string; CSRF: string };
+  session: {
+    Rev: number;
+    Actor: string;
+    Name: string;
+    Epoch: string;
+    CSRF: string;
+  };
   tasks: Task[];
 };
 const api = "/api/v1/";
@@ -70,27 +106,47 @@ function App() {
     [message, notify] = useState("");
   const [queue, show] = useState<Action[]>([]),
     [conflict, check] = useState(false);
+  const [storage, setStorage] = useState(true);
+  const [failed, retry] = useState<{ actor: string; action: Action }>();
+  function run(fn: () => Promise<void>) {
+    const stamp = generation;
+    serial = serial
+      .then(() =>
+        exclusive(async () => {
+          if (stamp === generation) await fn();
+        }),
+      )
+      .catch(() => {
+        setStorage(false);
+        notify("Lokale opslag niet beschikbaar. Controleer de laatste stand.");
+      });
+    return serial;
+  }
   function refresh() {
     return run(async () => {
       const start = generation;
       let r: Response;
       try {
-        r = await fetch(api + "snapshot");
+        r = await request("snapshot");
       } catch {
         if (start !== generation) return;
         const actor = localStorage.getItem("active");
-        if (actor) {
-          set(await get("state:" + actor));
-          show(await pending(actor));
+        if (actor && remember(actor)) {
+          const saved = await get<State>("state:" + actor);
+          if (saved?.session.Actor === actor) {
+            set(saved);
+            show(await pending(actor));
+          }
         }
         notify("Offline · laatste bevestigde stand");
         return;
       }
       if (start !== generation) return;
       if (r.status === 401) {
-        localStorage.removeItem("active");
         set(undefined);
         show([]);
+        retry(undefined);
+        localStorage.removeItem("active");
         return;
       }
       if (!r.ok) {
@@ -107,42 +163,68 @@ function App() {
         show([]);
         return;
       }
-      await save("state:" + actor, {
-        ...data,
-        session: { ...data.session, CSRF: "" },
-      });
-      if (start !== generation) return;
-      localStorage.setItem("active", actor);
-      const q = await pending(actor);
-      show(q);
-      for (const a of q) {
-        if (a.Epoch !== data.session.Epoch) {
-          check(true);
-          return;
-        }
-        let result: Response;
+      try {
+        const q = await pending(actor);
+        show(q);
         try {
-          result = await fetch(api + "actions", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRF": data.session.CSRF,
-            },
-            body: JSON.stringify(a),
-          });
+          await cache(data);
+          if (start !== generation) return;
+          localStorage.setItem("active", actor);
+          setStorage(true);
         } catch {
-          notify("Offline");
-          return;
+          setStorage(false);
         }
-        if (!result.ok) {
-          check([400, 409].includes(result.status));
-          notify("Controleer de laatste stand.");
-          return;
+        for (const a of q) {
+          if (a.Epoch !== data.session.Epoch) {
+            check(true);
+            notify("Herstelde database. Controleer de oude actie.");
+            return;
+          }
+          let result: Response;
+          try {
+            result = await request("actions", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRF": data.session.CSRF,
+              },
+              body: JSON.stringify(a),
+            });
+          } catch {
+            notify("Offline");
+            return;
+          }
+          if (!result.ok) {
+            check([400, 409].includes(result.status));
+            notify("Controleer de laatste stand.");
+            return;
+          }
+          const receipt = await result.json();
+          let latest: State;
+          try {
+            const response = await request("snapshot");
+            if (!response.ok) return;
+            latest = await response.json();
+          } catch {
+            notify("Wacht op bevestigde stand");
+            return;
+          }
+          if (
+            start !== generation ||
+            latest.session.Actor !== actor ||
+            latest.session.Epoch !== a.Epoch ||
+            latest.session.Rev < (receipt.Rev ?? 0)
+          )
+            return;
+          set(latest);
+          await cache(latest);
+          await remove(actor, a.ID);
+          show(await pending(actor));
+          channel?.postMessage(actor);
         }
-        await remove(actor, a.ID);
-        show(await pending(actor));
+      } catch {
+        setStorage(false);
       }
-      if (q.length) void refresh();
     });
   }
   useEffect(() => {
@@ -155,6 +237,7 @@ function App() {
       set(undefined);
       location.reload();
     });
+    if (channel) channel.onmessage = () => void refresh();
     const timer = setInterval(reload, 30000);
     return () => clearInterval(timer);
   }, []);
@@ -167,19 +250,40 @@ function App() {
   async function send(path: string, body: object) {
     if (path === "logout") {
       const actor = state!.session.Actor;
-      if ((await pending(actor)).length) {
-        notify("Synchroniseer eerst de wachtrij.");
-        return;
-      }
-      generation++;
-      await serial;
-      await del("state:" + actor);
-      set(undefined);
-      show([]);
-      localStorage.removeItem("active");
+      return run(async () => {
+        try {
+          if ((await pending(actor)).length) {
+            notify("Synchroniseer eerst de wachtrij.");
+            return;
+          }
+        } catch {
+          if (
+            !confirm(
+              "Wachtrij niet leesbaar. Uitloggen zonder lokale acties te wissen?",
+            )
+          )
+            return;
+        }
+        try {
+          const r = await request("logout", {
+            method: "POST",
+            headers: { "X-CSRF": state!.session.CSRF },
+          });
+          if (!r.ok && r.status !== 401) throw Error();
+        } catch {
+          notify("Uitloggen niet bevestigd. Controleer de verbinding.");
+          return;
+        }
+        generation++;
+        set(undefined);
+        show([]);
+        retry(undefined);
+        localStorage.removeItem("active");
+        await del("state:" + actor);
+      });
     }
     try {
-      const r = await fetch(api + path, {
+      const r = await request(path, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -197,6 +301,7 @@ function App() {
         );
         return;
       }
+      retry(undefined);
       notify("");
       await refresh();
     } catch {
@@ -217,6 +322,10 @@ function App() {
       Quantity,
       At: Date.now(),
     };
+    if (failed) {
+      notify("Controleer eerst de niet opgeslagen actie.");
+      return;
+    }
     if (
       !remember(state!.session.Actor) ||
       !["done", "buy", "add"].includes(Kind)
@@ -224,7 +333,18 @@ function App() {
       return send("actions", a);
     const actor = state!.session.Actor;
     return run(async () => {
-      await enqueue(actor, a);
+      if (!storage) {
+        retry({ actor, action: a });
+        return;
+      }
+      try {
+        await enqueue(actor, a);
+      } catch {
+        setStorage(false);
+        retry({ actor, action: a });
+        return;
+      }
+      channel?.postMessage(actor);
       show(await pending(actor));
       void refresh();
     });
@@ -279,6 +399,25 @@ function App() {
         )}
       </header>
       <p role="status">{message}</p>
+      {!storage && (
+        <aside>
+          Offline opslag niet beschikbaar. Controleer de verbinding en vrije
+          ruimte.
+        </aside>
+      )}
+      {failed && state && failed.actor === state.session.Actor && (
+        <aside>
+          Niet opgeslagen ·{" "}
+          {failed.action.Kind === "add"
+            ? failed.action.Target
+            : state.tasks.find((t) => t.id === failed.action.Target)?.title ||
+              "aankoop"}
+          <button onClick={() => void send("actions", failed.action)}>
+            Online opnieuw proberen
+          </button>
+          <button onClick={() => retry(undefined)}>Verwerpen</button>
+        </aside>
+      )}
       {!state ? (
         <form
           onSubmit={(e) => {
@@ -327,8 +466,11 @@ function App() {
                 <button
                   onClick={async () => {
                     if (confirm("Deze actie definitief verwijderen?")) {
-                      await remove(state.session.Actor, queue[0].ID);
-                      void refresh();
+                      void run(async () => {
+                        await remove(state.session.Actor, queue[0].ID);
+                        channel?.postMessage(state.session.Actor);
+                        void refresh();
+                      });
                     }
                   }}
                 >
@@ -453,26 +595,97 @@ function App() {
                 ? "Offline opslag uitschakelen"
                 : "Offline opslag inschakelen"}
             </button>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void manage(
-                  "absence",
-                  { id: state.session.Actor, version: 0 },
-                  Object.fromEntries(new FormData(e.currentTarget)),
-                );
-              }}
-            >
-              <label>
-                Ik ben weg van
-                <input type="date" name="From" required />
-              </label>
-              <label>
-                Tot en met
-                <input type="date" name="Through" required />
-              </label>
-              <button>Vervanging plannen</button>
-            </form>
+            <details>
+              <summary>Afwezigheid</summary>
+              <p>
+                Beide datums tellen mee. Als jullie allebei weg zijn, blijft de
+                taak zichtbaar zonder vervanger. Handmatige overnames blijven
+                staan.
+              </p>
+              {(state.absences || []).map((a) => (
+                <details key={a.id}>
+                  <summary>
+                    {a.name} · {a.start} – {a.end}
+                  </summary>
+                  {a.actor === state.session.Actor && a.end >= state.today ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void manage(
+                          "editAbsence",
+                          { id: a.id, version: 0 },
+                          Object.fromEntries(new FormData(e.currentTarget)),
+                        );
+                      }}
+                    >
+                      <label>
+                        Vanaf
+                        <input
+                          name="From"
+                          type="date"
+                          required
+                          defaultValue={a.start}
+                        />
+                      </label>
+                      <label>
+                        Tot en met
+                        <input
+                          name="Through"
+                          type="date"
+                          required
+                          min={state.today}
+                          defaultValue={a.end}
+                        />
+                      </label>
+                      <button>Periode aanpassen</button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm("Resterende afwezigheid intrekken?"))
+                            void manage("cancelAbsence", {
+                              id: a.id,
+                              version: 0,
+                            });
+                        }}
+                      >
+                        Intrekken
+                      </button>
+                    </form>
+                  ) : (
+                    <p>
+                      {a.end < state.today
+                        ? "Afgelopen"
+                        : "Alleen de eigenaar kan dit wijzigen."}
+                    </p>
+                  )}
+                </details>
+              ))}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void manage(
+                    "absence",
+                    { id: state.session.Actor, version: 0 },
+                    Object.fromEntries(new FormData(e.currentTarget)),
+                  );
+                }}
+              >
+                <label>
+                  Ik ben weg van
+                  <input type="date" min={state.today} name="From" required />
+                </label>
+                <label>
+                  Tot en met
+                  <input
+                    type="date"
+                    min={state.today}
+                    name="Through"
+                    required
+                  />
+                </label>
+                <button>Vervanging plannen</button>
+              </form>
+            </details>
             {state.templates.map((t) => (
               <details key={t.id + t.version}>
                 <summary>
@@ -523,6 +736,14 @@ function App() {
                   </label>
                   <button>Opslaan voor volgende beurten</button>
                 </form>
+                {!["T09", "T35", "T36"].includes(t.id) &&
+                  state.plans?.some((p) => p.Task === t.id) && (
+                    <Editor
+                      today={state.today}
+                      plans={state.plans.filter((p) => p.Task === t.id)}
+                      save={(fields) => void manage("schedule", t, fields)}
+                    />
+                  )}
                 {!!t.enabled && !["T09", "T36"].includes(t.id) && (
                   <button onClick={() => manage("extra", t)}>
                     Extra beurt
@@ -566,7 +787,7 @@ function App() {
                   {t.who || "Samen"} · {t.minutes} min
                 </p>
                 <small>
-                  {t.day} · {t.slot.length < 12 ? t.slot : "extra"}{" "}
+                  {t.day} · {t.slot.length <= 12 ? t.slot : "extra"}{" "}
                   {t.due > Date.now()
                     ? " · gepland " + new Date(t.due).toLocaleString("nl-NL")
                     : ""}
@@ -627,9 +848,85 @@ function App() {
                     <strong>
                       {t.status === "done" ? "✓ Klaar" : "Overgeslagen"}
                     </strong>{" "}
-                    <button onClick={() => act(t, "undo")}>
-                      Ongedaan maken
-                    </button>
+                    {t.child ? (
+                      <details>
+                        <summary>Minuten corrigeren</summary>
+                        <p>
+                          De volgende stap ‘{t.child.title}’ is{" "}
+                          {t.child.status === "done"
+                            ? "afgerond"
+                            : t.child.status === "skipped"
+                              ? "overgeslagen"
+                              : "al aangemaakt"}
+                          . Die stap blijft behouden.
+                        </p>
+                        {t.records.map((v, i) => (
+                          <p key={i}>
+                            {v.old ? "Vervallen" : "Geldig"} · {v.name} ·{" "}
+                            {v.minutes} min ·{" "}
+                            {new Date(v.at).toLocaleString("nl-NL")}
+                          </p>
+                        ))}
+                        <form
+                          key={t.version}
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const f = new FormData(e.currentTarget);
+                            if (
+                              confirm(
+                                "Alleen de minuten van deze stap vervangen?",
+                              )
+                            )
+                              void manage("correct", t, {
+                                Minutes: Number(f.get("me")),
+                                Other: Number(f.get("other")),
+                              });
+                          }}
+                        >
+                          <p>
+                            Vul de juiste totale minuten per persoon in. Gebruik
+                            tweemaal nul om de tijd volledig te schrappen.
+                          </p>
+                          <label>
+                            Mijn minuten
+                            <input
+                              type="number"
+                              min="0"
+                              max="1440"
+                              name="me"
+                              required
+                              defaultValue={
+                                t.records.find(
+                                  (v) =>
+                                    !v.old && v.actor === state.session.Actor,
+                                )?.minutes || 0
+                              }
+                            />
+                          </label>
+                          <label>
+                            Minuten van de ander
+                            <input
+                              type="number"
+                              min="0"
+                              max="1440"
+                              name="other"
+                              required
+                              defaultValue={
+                                t.records.find(
+                                  (v) =>
+                                    !v.old && v.actor !== state.session.Actor,
+                                )?.minutes || 0
+                              }
+                            />
+                          </label>
+                          <button>Minuten vervangen</button>
+                        </form>
+                      </details>
+                    ) : (
+                      <button onClick={() => act(t, "undo")}>
+                        Ongedaan maken
+                      </button>
+                    )}
                   </>
                 )}
               </article>

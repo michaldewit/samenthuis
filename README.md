@@ -17,3 +17,4 @@ for name in Ada Bo; do printf 'synthetisch-%s!\n' "$name" | ./samenthuis add "$n
 Open http://127.0.0.1:8080 of voer in een tweede terminal op de verse proefdatabase eenmalig `python3 tests/shared.py` uit. Stop met Ctrl+C. Gebruik buiten de lokale proef uitsluitend een private HTTPS-proxy en zet ST_ORIGIN op het exacte HTTPS-adres zonder eindslash. De opdracht add leest één regel van stdin, gebruik geen echte wachtwoorden in de shellgeschiedenis.
 Voer na de webbuild `bash tests/server.sh` en daarna `CHROMIUM=/usr/bin/chromium bash tests/server.sh browser` uit. Beide gebruiken een verse database en poort 18080. De tweede proef vereist Chromium.
 Zie [beheerproef](docs/beheer.md) voor de opdrachten backup en restore, meldingen en terugzetten.
+Gebruik `CHROMIUM=/usr/bin/chromium bash tests/server.sh acceptance` voor roosterbeheer, wascorrecties, tabbladconflicten en opslagweigering.
