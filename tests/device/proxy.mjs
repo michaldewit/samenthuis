@@ -17,6 +17,11 @@ const server = http.createServer((req, res) => {
     res.end("ok");
     return;
   }
+  if (!offline && req.url === "/__smoke") {
+    res.setHeader("content-type", "text/html");
+    res.end(`<script>fetch("/__test/smoke",{method:"POST"})</script>`);
+    return;
+  }
   if (offline) {
     res.destroy();
     return;

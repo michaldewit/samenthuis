@@ -5,11 +5,13 @@ Elke pull request gebruikt twee tijdelijke browserprofielen en twee virtuele tel
 | Omgeving | Wat de controle aantoont |
 |---|---|
 | Pixel 7 in Chromium en iPhone 15 in Linux-WebKit | Aanraakbediening, twee accounts, SSE, gelijktijdige afrondingen, offline herladen en herstel, boodschappenconflict, uitloggen en opnieuw openen. SQLite controleert aantallen. Ook filters, overname, uitstel, overslaan, herstel, roosterbeheer, afwezigheid, wascorrecties, twee tabbladen en gesimuleerde opslagweigering draaien in beide engines. |
-| Android Emulator op Ubuntu met KVM | Chrome op een Android 35-image. Verplaats Chrome naar de achtergrond, simuleer een losgekoppelde accu, dwing Doze af, controleer IDLE, stop Chrome en start hem opnieuw. |
+| Android Emulator op Ubuntu met KVM | Android 35. Verplaats de browser naar de achtergrond, simuleer een losgekoppelde accu, dwing Doze af, controleer IDLE, stop de browser en start hem opnieuw. |
 | iOS Simulator op macOS | Kies een geïnstalleerde iPhone-runtime, open de URL in Safari, beëindig Safari en open de URL opnieuw. Het gekozen model en de versie staan in de joblog. |
 | Volledig Chromium op Linux | Installeer met het DevTools-protocol, controleer standalone-weergave, sluit de browser, herstart dezelfde profielmap offline en controleer synchronisatie. Verwijder vervolgens IndexedDB en lokale opslag met een tweede niet-verzonden actie en controleer dat die geen tweede afronding oplevert. |
 
 ## Bewijs en grenzen
+
+Android opent eerst gewone HTML zonder SamenThuis in Chrome met standaardinstellingen. Alleen bij een native Chrome-crash in het Android-crashlog tijdens deze stap gebruikt de proef Android System WebView in een tijdelijke testapp. Die moet dezelfde HTML en alle herstelcontroles doorlopen. De jobsamenvatting vermeldt het pakket (com.android.chrome of nl.samenthuis.probe). WebView bewijst geen Chrome-ondersteuning. Na de start van SamenThuis is er geen terugval.
 
 De OS-proeven starten de gewone Go-binary met een lege database en synthetische accounts. Een tijdelijke proxy op de loopback-interface voegt tests aan de geleverde JavaScript-bundel toe. De tests bedienen de echte formulieren via het DOM. Tijdens de storing sluit de proxy de gegevensverbinding en weigert ook de appbestanden. Alleen het proefkanaal blijft bereikbaar. Een mislukte snapshot, één wachtende actie na de processtop, een actieve service worker en precies één boeking van acht minuten na herstel zijn verplicht. Dit meet geen radiosignaal of batterijverbruik.
 

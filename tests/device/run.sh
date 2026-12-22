@@ -16,9 +16,36 @@ curl -fsS --retry 5 --retry-connrefused "$ST_ORIGIN/readyz"
 if [[ "$1" == avd ]]; then
   adb reverse tcp:18081 tcp:18081
   adb shell pm path com.android.chrome | grep '^package:'
-  adb shell am set-debug-app --persistent com.android.chrome
-  adb shell 'echo "chrome --no-first-run --disable-fre --no-default-browser-check --disable-sync --disable-gpu --disable-features=Vulkan" >/data/local/tmp/chrome-command-line'
-  open_app(){ adb shell am start -W -a android.intent.action.VIEW -d "$1" -p com.android.chrome; }
+  package=com.android.chrome
+  open_app(){ adb shell am start -W -a android.intent.action.VIEW -d "$1" -p "$package"; }
+  adb logcat -b crash -c
+  open_app "$ST_ORIGIN/__smoke" || true
+  for attempt in {1..8}; do
+    sleep 2
+    if grep -Fxq smoke "$PROGRESS"; then break; fi
+    if ! adb shell pidof "$package"; then break; fi
+    if timeout 8 adb shell uiautomator dump /sdcard/probe.xml; then
+      python3 tests/device/chrome-onboarding.py
+    fi
+  done
+  if ! grep -Fxq smoke "$PROGRESS"; then
+    adb logcat -d -s chromium:E AndroidRuntime:E libc:F | tail -30
+    # Only switch engines for an OS-reported native Chrome startup crash.
+    adb logcat -b crash -d | grep -E 'Fatal signal .*android.chrome'
+    echo "::warning::Chrome crashed on plain HTML. Testing Android System WebView."
+    bash tests/device/webview/install.sh
+    package=nl.samenthuis.probe
+    open_app(){
+      local mode=app
+      if [[ "$1" == *restart ]]; then mode=restart; fi
+      if [[ "$1" == *__smoke ]]; then mode=smoke; fi
+      adb shell am start -W -n "$package/.MainActivity" --ez "$mode" true
+    }
+    open_app "$ST_ORIGIN/__smoke"
+    wait_stage smoke
+    adb shell am force-stop "$package"
+  fi
+  echo "Android lifecycle engine: $package" | tee -a "$GITHUB_STEP_SUMMARY"
 else
   open_app(){
     # A cold Simulator may time out while dispatching the URL. Never restart
@@ -41,8 +68,8 @@ if [[ "$1" == avd ]]; then
   adb shell dumpsys battery unplug
   adb shell dumpsys deviceidle force-idle
   adb shell dumpsys deviceidle get deep | grep -w IDLE
-  adb shell am force-stop com.android.chrome
-  if adb shell pidof com.android.chrome; then exit 1; fi
+  adb shell am force-stop "$package"
+  if adb shell pidof "$package"; then exit 1; fi
   adb shell dumpsys deviceidle unforce
   adb shell dumpsys battery reset
   adb shell input keyevent KEYCODE_WAKEUP

@@ -17,14 +17,20 @@ const launch = () =>
   });
 let context = await launch();
 async function open(cdp) {
-  const opened = context.waitForEvent("page", { timeout: 10000 });
+  const before = new Set(context.pages());
   await cdp.send("PWA.launch", { manifestId });
-  const app = await opened;
-  await app.waitForLoadState("domcontentloaded");
+  let app;
   await expect
-    .poll(() =>
-      app.evaluate(() => matchMedia("(display-mode: standalone)").matches),
-    )
+    .poll(async () => {
+      for (const page of context.pages()) {
+        if (before.has(page) || page.url() !== manifestId) continue;
+        if (await page.evaluate(() => matchMedia("(display-mode: standalone)").matches).catch(() => false)) {
+          app = page;
+          return true;
+        }
+      }
+      return false;
+    }, { timeout: 15000 })
     .toBe(true);
   return app;
 }
@@ -82,6 +88,8 @@ try {
     manifestId,
     displayMode: "standalone",
   });
+  await tab.close();
+  cdp = await context.newCDPSession(context.pages()[0]);
   let app = await open(cdp);
   await app.getByLabel("Naam").fill("Ada");
   await app.getByLabel("Wachtwoord").fill("synthetisch-Ada!");
@@ -93,7 +101,6 @@ try {
   console.log(
     "OK Chromium install, standalone, deny/grant/revoke, generic notification",
   );
-  await tab.goto("about:blank");
   await context.setOffline(true);
   const complete = async () => {
     await app.getByText("Afvinken", { exact: true }).first().click();
