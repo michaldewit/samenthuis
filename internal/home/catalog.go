@@ -42,7 +42,7 @@ func follow(tx *sql.Tx, id string) int {
 	}
 	return 200
 }
-func balance(d *sql.DB, now time.Time) (string, error) {
+func balance(d reader, now time.Time) (string, error) {
 	t := now.In(zone)
 	start := time.Date(t.Year(), t.Month(), t.Day()-(int(t.Weekday())+6)%7, 0, 0, 0, 0, zone)
 	end := start.AddDate(0, 0, 7)

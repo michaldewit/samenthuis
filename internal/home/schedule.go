@@ -102,7 +102,12 @@ type ScheduleView struct {
 	Preview          []string
 }
 
-func schedules(d *sql.DB, now time.Time) ([]ScheduleView, error) {
+type reader interface {
+	Query(string, ...any) (*sql.Rows, error)
+	QueryRow(string, ...any) *sql.Row
+}
+
+func schedules(d reader, now time.Time) ([]ScheduleView, error) {
 	today, _ := time.ParseInLocation(time.DateOnly, day(now), zone)
 	rows, e := d.Query(`select p.task_id,p.starts,coalesce(p.ends_exclusive,''),p.rule,t.enabled,
  coalesce((select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id where o.schedule_id=p.id and c.undone_at is null),0)

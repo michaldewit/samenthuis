@@ -208,47 +208,30 @@ Configureer WAL op een lokale schijf. Stel per verbinding foreign_keys=ON, busy_
 
 ## 8. API van de eerste versie
 
-Dezelfde HTTPS-origin levert interface en API. Gebruik JSON, RFC 3339 voor tijden op de draad, gehele milliseconden in SQLite en lokale dagen als YYYY-MM-DD. Tijdstempels bepalen de boekingsdatum. Versies en revisies bepalen welke wijziging geldig is.
+Dezelfde origin levert interface en API. Gebruik HTTPS buiten de lokale proef. Kloktijden zijn Amsterdamse HH:MM, kalenderdagen YYYY-MM-DD en tijdstempels gehele Unix-milliseconden.
 
 | Methode en pad | Contract |
 |---|---|
-| GET /healthz | Proces reageert. Geen gegevens of versienummers in het antwoord. |
-| GET /readyz | Database bereikbaar, verwacht schema actief en planner gestart. |
-| POST /api/v1/session | Inloggen met gebruikersnaam en wachtwoord. Verstrek een sessiecookie en CSRF-token. |
-| GET /api/v1/session | Actieve persoon, epoch, protocolversie, servertijd en vers CSRF-token. |
-| DELETE /api/v1/session | Trek sessie in, ontkoppel apparaat en wis lokale accountgegevens na besluit over niet-verstuurde acties. |
-| GET /api/v1/snapshot | Consistente leestransactie met epoch, rev, gebruikers zonder geheimen, actieve sjablonen, open beurten, laatste bevestigingen, zeven dagen planning, boodschappen en weektotalen. |
-| GET /api/v1/events | SSE-stroom. Stuur alleen epoch en revisie, geen taakdetails. |
-| POST /api/v1/actions | Eén wijziging volgens api/action.schema.json. Geef actionId, uitkomst, actuele versie en revisie terug. |
-| GET /api/v1/history | Blader per week en cursor. Maximaal 100 regels per pagina. |
-| PUT /api/v1/tasks/{id} | Online configureren, archiveren of activeren met If-Match en Idempotency-Key. Nieuwe eigen sjablonen via POST /api/v1/tasks. |
-| POST /api/v1/tasks/{id}/occurrences | Maak online een handmatige of extra beurt. Gebruik een stabiele Idempotency-Key als volgnummer. |
-| PUT /api/v1/absence/{id} | Online periode wijzigen. Alleen de eigen afwezigheid. |
-| PUT of DELETE /api/v1/devices/{id}/push | Abonnement per eigen apparaat bijwerken of intrekken. |
+| GET /healthz en /readyz | Procescontrole en gereedheid van schema en planner. |
+| POST /api/v1/session | JSON met Name en Password. De server zet een sessiecookie. |
+| GET /api/v1/session | Actor, Name, Epoch, Rev en CSRF voor de actieve sessie. |
+| POST /api/v1/logout | Sessie intrekken. Handel de lokale wachtrij eerst af. Intrekken van push is apart. |
+| GET /api/v1/snapshot | Eén leestransactie met sessie, sjablonen, kalender, roosterverwachting, beurten inclusief historie, boodschappen en weektotalen. |
+| GET /api/v1/events | SSE met revisienummer. Lees bij een signaal de snapshot opnieuw. |
+| POST /api/v1/actions | Eén JSON-object volgens [het ingebedde schema](../api/action.schema.json). Maximaal 16 KiB. |
+| POST /api/v1/push | Enabled en Subscription voor dit apparaat. |
 
-### Voorbeeld van een offline afronding
+Stuur bij POST de ingestelde Origin en behalve bij aanmelden de sessiewaarde in X-CSRF. Gebruik de exacte hoofdletters uit [het uitvoerbare voorbeeld](../api/voorbeeld.json). Vervang Epoch, Target en Version door actuele waarden en geef elke nieuwe actie een eigen ID. Bij herhaling blijven ID en inhoud identiek. Dezelfde persoon ontvangt opnieuw de oorspronkelijke bevestiging met ID en Rev. Oude ontvangstbewijzen van vóór deze wijziging kunnen nog een leeg object teruggeven.
 
-```json
-{
-  "epoch": "home-7",
-  "actionId": "5683da09-d829-475e-a56a-3ca80265dfe6",
-  "targetId": "occ-T39-20261222-am",
-  "madeAt": "2026-12-22T07:02:00Z",
-  "expectedVersion": 1,
-  "kind": "complete",
-  "data": {}
-}
-```
+| Kind | Betekenis |
+|---|---|
+| done, buy, add | Offline toegestaan. At is het optionele uitvoertijdstip. Zonder Minutes gebruikt done de bewaarde schatting. Other is de tijd van de tweede persoon. Voor add is Target de productnaam en Version nul. |
+| take, later, skip, undo | Overnemen, tot morgen uitstellen, overslaan of terugdraaien met de actuele beurtversie. |
+| correct | Vervang Minutes en Other van een afgeronde wasstap met vervolg. De keten blijft bestaan. |
+| edit, schedule, extra | Sjabloon aanpassen, rooster wijzigen vanaf From of een extra beurt maken. Tijden en weekdagen staan oplopend. De nieuwe periode begint vanaf morgen en uiterlijk over één jaar. |
+| absence, editAbsence, cancelAbsence | Eigen afwezigheid. Target is bij aanmaak de eigen Actor, daarna de periode-ID. Na wijziging krijgt de periode een nieuwe ID. |
 
-Een bevestiging bevat bijvoorbeeld de volgende velden.
-
-```json
-{"actionId":"5683da09-d829-475e-a56a-3ca80265dfe6","result":"applied","version":2,"rev":48}
-```
-
-Bij **complete** zonder minuten gebruikt de server de sjabloonschatting voor de ingelogde persoon. Bij **parts** moet de hoofduitvoerder zelf voorkomen, iedere persoon hoogstens eenmaal. Controleer dit naast de structuurvalidatie. Bij **addItem** kiest de telefoon alvast de nieuwe product-ID. Bij **setBought** is de gewenste toestand expliciet. De opdrachten **skip**, **defer**, **take**, **undo** en **removeItem** vereisen in deze versie een werkende verbinding.
-
-Het meegeleverde actieschema is het contract voor deze acht actietypen. Het beschrijft geen volledige OpenAPI-specificatie. Valideer ook veldlengtes, tijd, bestaand lidmaatschap, status en actiebevoegdheid op de server.
+400 betekent ongeldige inhoud, 401 een verlopen sessie, 403 onvoldoende bevoegdheid of mislukte herkomstcontrole, 409 een conflict en 503 een tijdelijke fout. Lees na een conflict de laatste stand. Pas een oude actie nooit automatisch op een andere beurt toe.
 
 ## 9. Synchronisatie van telefoon tot telefoon
 

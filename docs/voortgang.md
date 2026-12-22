@@ -12,3 +12,4 @@ webversie aan beide telefoons. Bewaar afgeleide bestanden buiten Git.
 - Vervolg ST-05. Roosterwijzigingen vanaf morgen met maximaal vier tijden, één geplande wijziging per taak en zeven dagen indicatieve vooruitblik. TestDatedCare en TestSlotClock bewaken open zorg en beide klokwissels.
 - ST-05 afwezigheid. Beide personen zien de kalender, met wijzigen of intrekken voor de eigenaar. TestCalendarChanges controleert overlap, gelijktijdige afwezigheid en verouderde wijzigingen.
 - ST-09. Historie toont bij een vervolgbeurt de eerdere boekingen en laat alleen de minuten vervangen. TestChainCorrection toetst herhaling, versieconflicten en behoud van alle stappen.
+- ST-04. Het ingebedde actieschema vervangt het eerdere ontwerp. De HTTP-proef verstuurt api/voorbeeld.json, weigert drie ongeldige varianten en vergelijkt herhaalde ontvangstbewijzen.

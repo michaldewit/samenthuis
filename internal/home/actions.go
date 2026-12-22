@@ -59,7 +59,7 @@ func Apply(d *sql.DB, actor string, a Action) int {
 			return 503
 		}
 	}
-	if _, e = tx.Exec("insert into receipt values(?,?,?,'{}',?,?)", actor, a.ID, key, code, now); e != nil {
+	if _, e = tx.Exec("insert into receipt select ?,?,?,json_object('ID',?,'Rev',rev),?,? from home", actor, a.ID, key, a.ID, code, now); e != nil {
 		return 503
 	}
 	if tx.Commit() != nil {

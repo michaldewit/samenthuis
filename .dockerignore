@@ -18,3 +18,5 @@
 !web/*.ts
 !data/catalog.go
 !data/taken.nl.json
+!api/*.go
+!api/action.schema.json

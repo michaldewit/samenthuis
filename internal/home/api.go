@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/michaldewit/samenthuis/api"
 	"net/http"
 	"strings"
 	"sync"
@@ -104,39 +105,56 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 	}))
 	m.HandleFunc("POST /api/v1/actions", auth(func(w http.ResponseWriter, r *http.Request, s Session, k string) {
 		var a Action
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384)).Decode(&a) != nil {
+		if !api.Decode(http.MaxBytesReader(w, r.Body, 16384), &a) {
 			w.WriteHeader(400)
 			return
 		}
-		w.WriteHeader(Apply(d, s.Actor, a))
+		code := Apply(d, s.Actor, a)
+		var result string
+		if code == 200 && d.QueryRow("select result from receipt where actor=? and action_id=?", s.Actor, a.ID).Scan(&result) == nil {
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprint(w, result)
+			return
+		}
+		w.WriteHeader(code)
 	}))
 	m.HandleFunc("GET /api/v1/snapshot", auth(snapshot(d)))
 }
 func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, string) {
 	return func(w http.ResponseWriter, r *http.Request, s Session, k string) {
-		plans, err := schedules(d, time.Now())
+		tx, err := d.BeginTx(r.Context(), &sql.TxOptions{ReadOnly: true})
+		if err != nil {
+			w.WriteHeader(503)
+			return
+		}
+		defer tx.Rollback()
+		if tx.QueryRow("select epoch,rev from home").Scan(&s.Epoch, &s.Rev) != nil {
+			w.WriteHeader(503)
+			return
+		}
+		plans, err := schedules(tx, time.Now())
 		if err != nil {
 			w.WriteHeader(503)
 			return
 		}
 		var absences string
-		if d.QueryRow(`select json_group_array(json_object('id',id,'actor',member_id,'name',name,'start',from_day,'end',through_day)) from (select a.*,m.name from absence a join member m on m.id=member_id order by from_day desc)`).Scan(&absences) != nil {
+		if tx.QueryRow(`select json_group_array(json_object('id',id,'actor',member_id,'name',name,'start',from_day,'end',through_day)) from (select a.*,m.name from absence a join member m on m.id=member_id order by from_day desc)`).Scan(&absences) != nil {
 			w.WriteHeader(503)
 			return
 		}
 		var items string
-		if d.QueryRow(`select json_group_array(json_object('id',id,'label',label,'quantity',quantity,'version',version,'state',state)) from (select *,row_number() over(partition by normalized order by state='open' desc,changed_at desc,rowid desc) as n from grocery) where n=1`).Scan(&items) != nil {
+		if tx.QueryRow(`select json_group_array(json_object('id',id,'label',label,'quantity',quantity,'version',version,'state',state)) from (select *,row_number() over(partition by normalized order by state='open' desc,changed_at desc,rowid desc) as n from grocery) where n=1`).Scan(&items) != nil {
 			w.WriteHeader(503)
 			return
 		}
 		var templates string
-		totals, err := balance(d, time.Now())
-		if err != nil || d.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'enabled',enabled,'care',category='Katten','by',(select m.name from completion c join occurrence o on o.id=c.occurrence_id join member m on m.id=c.performer join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null order by c.done_at desc limit 1),'last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
+		totals, err := balance(tx, time.Now())
+		if err != nil || tx.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'enabled',enabled,'care',category='Katten','by',(select m.name from completion c join occurrence o on o.id=c.occurrence_id join member m on m.id=c.performer join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null order by c.done_at desc limit 1),'last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
 			w.WriteHeader(503)
 			return
 		}
 		var tasks string
-		e := d.QueryRow(`select json_group_array(json_object('id',o.id,'day',o.original_day,'review',o.status='review',
+		e := tx.QueryRow(`select json_group_array(json_object('id',o.id,'day',o.original_day,'review',o.status='review',
  'child',(select json_object('title',child.snapshot->>'title','status',child.status) from occurrence child where child.parent_id=o.id and child.status!='cancelled'),
  'records',(select json_group_array(json_object('name',person.name,'actor',person.id,'minutes',e.minutes,'old',h.undone_at is not null,'at',h.received_at)) from completion h join effort e on e.completion_id=h.id join member person on person.id=e.person where h.occurrence_id=o.id and o.chain is not null),'slot',o.slot,'due',o.due_at,'care',t.category='Katten','load',coalesce(o.snapshot->>'load',t.load),'title',coalesce(o.snapshot->>'title',t.title),'steps',json(coalesce(o.snapshot->'checklist',t.checklist)),'status',o.status,'version',o.version,'who',case when o.assigned is null and o.planned is not null then 'Geen vervanger' else m.name end,'minutes',json_extract(o.snapshot,'$.minutes'))) from occurrence o join schedule p on o.schedule_id=p.id join task t on t.id=p.task_id left join completion c on c.occurrence_id=o.id and undone_at is null left join member m on m.id=coalesce(c.performer,o.assigned)`).Scan(&tasks)
 		if e != nil {

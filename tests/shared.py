@@ -1,3 +1,5 @@
+import urllib.error
+from pathlib import Path
 import os, http.cookiejar, json, urllib.request, time
 url=os.getenv('ST_ORIGIN','http://127.0.0.1:8080')
 def user(name):
@@ -15,9 +17,17 @@ def event():
     while line:=stream.readline():
         if line.startswith(b'data:'):return int(line.split()[1])
 assert event()==s['Rev']
-action=dict(ID='one',Kind='done',Target='start',Version=1,Epoch=s['Epoch'])
+action=json.loads(Path("api/voorbeeld.json").read_text())
+action["Epoch"]=s["Epoch"]
+for bad in (dict(action,Kind="complete"),dict(action,Minutes=1441),dict(action,User="Bo")):
+    try:
+        a("actions",bad,s["CSRF"])
+        raise AssertionError("schema")
+    except urllib.error.HTTPError as e:
+        assert e.code==400
 start=time.monotonic()
-for _ in range(2):assert a('actions',action,s['CSRF']).status==200
+for _ in range(2):
+    assert json.load(a("actions",action,s["CSRF"]))=={"ID":action["ID"],"Rev":s["Rev"]+1}
 assert event()==s['Rev']+1
 assert any(t['id']=='start' and t['status']=='done' for t in json.load(b('snapshot'))['tasks'])
 elapsed=time.monotonic()-start
