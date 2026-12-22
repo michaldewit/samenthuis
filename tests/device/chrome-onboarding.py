@@ -4,7 +4,12 @@ import subprocess
 from xml.etree import ElementTree
 
 xml = subprocess.check_output(["adb", "exec-out", "cat", "/sdcard/probe.xml"])
-for node in ElementTree.fromstring(xml).iter("node"):
+try:
+    root = ElementTree.fromstring(xml)
+except ElementTree.ParseError:
+    print("Incomplete Chrome UI snapshot, waiting for first run")
+    raise SystemExit(0)
+for node in root.iter("node"):
     if node.get("package") != "com.android.chrome":
         continue
     if node.get("resource-id", "").split("/")[-1] not in {

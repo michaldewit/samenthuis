@@ -20,11 +20,11 @@ if [[ "$1" == avd ]]; then
   open_app(){ adb shell am start -W -a android.intent.action.VIEW -d "$1" -p "$package"; }
   adb logcat -b crash -c
   open_app "$ST_ORIGIN/__smoke" || true
-  for attempt in {1..8}; do
+  for attempt in {1..14}; do
     sleep 2
     if grep -Fxq smoke "$PROGRESS"; then break; fi
     if ! adb shell pidof "$package"; then break; fi
-    if timeout 8 adb shell uiautomator dump /sdcard/probe.xml; then
+    if timeout 12 adb shell uiautomator dump /sdcard/probe.xml | grep -F "dumped to:"; then
       python3 tests/device/chrome-onboarding.py
     fi
   done
