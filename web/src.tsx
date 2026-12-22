@@ -44,6 +44,13 @@ type Template = {
   version: number;
 };
 type State = {
+  absences: {
+    id: string;
+    actor: string;
+    name: string;
+    start: string;
+    end: string;
+  }[];
   today: string;
   plans: Plan[];
   push: string;
@@ -456,26 +463,97 @@ function App() {
                 ? "Offline opslag uitschakelen"
                 : "Offline opslag inschakelen"}
             </button>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void manage(
-                  "absence",
-                  { id: state.session.Actor, version: 0 },
-                  Object.fromEntries(new FormData(e.currentTarget)),
-                );
-              }}
-            >
-              <label>
-                Ik ben weg van
-                <input type="date" name="From" required />
-              </label>
-              <label>
-                Tot en met
-                <input type="date" name="Through" required />
-              </label>
-              <button>Vervanging plannen</button>
-            </form>
+            <details>
+              <summary>Afwezigheid</summary>
+              <p>
+                Beide datums tellen mee. Als jullie allebei weg zijn, blijft de
+                taak zichtbaar zonder vervanger. Handmatige overnames blijven
+                staan.
+              </p>
+              {(state.absences || []).map((a) => (
+                <details key={a.id}>
+                  <summary>
+                    {a.name} · {a.start} – {a.end}
+                  </summary>
+                  {a.actor === state.session.Actor && a.end >= state.today ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void manage(
+                          "editAbsence",
+                          { id: a.id, version: 0 },
+                          Object.fromEntries(new FormData(e.currentTarget)),
+                        );
+                      }}
+                    >
+                      <label>
+                        Vanaf
+                        <input
+                          name="From"
+                          type="date"
+                          required
+                          defaultValue={a.start}
+                        />
+                      </label>
+                      <label>
+                        Tot en met
+                        <input
+                          name="Through"
+                          type="date"
+                          required
+                          min={state.today}
+                          defaultValue={a.end}
+                        />
+                      </label>
+                      <button>Periode aanpassen</button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm("Resterende afwezigheid intrekken?"))
+                            void manage("cancelAbsence", {
+                              id: a.id,
+                              version: 0,
+                            });
+                        }}
+                      >
+                        Intrekken
+                      </button>
+                    </form>
+                  ) : (
+                    <p>
+                      {a.end < state.today
+                        ? "Afgelopen"
+                        : "Alleen de eigenaar kan dit wijzigen."}
+                    </p>
+                  )}
+                </details>
+              ))}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void manage(
+                    "absence",
+                    { id: state.session.Actor, version: 0 },
+                    Object.fromEntries(new FormData(e.currentTarget)),
+                  );
+                }}
+              >
+                <label>
+                  Ik ben weg van
+                  <input type="date" min={state.today} name="From" required />
+                </label>
+                <label>
+                  Tot en met
+                  <input
+                    type="date"
+                    min={state.today}
+                    name="Through"
+                    required
+                  />
+                </label>
+                <button>Vervanging plannen</button>
+              </form>
+            </details>
             {state.templates.map((t) => (
               <details key={t.id + t.version}>
                 <summary>
