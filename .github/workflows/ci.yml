@@ -1,6 +1,5 @@
 name: CI
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -38,3 +37,9 @@ jobs:
           trap 'docker rm -f proef' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:17877/readyz | grep -Fx ok
           docker exec proef /samenthuis health
+      - name: Renovate-configuratie valideren
+        run: |
+          version=$(awk -F"'" '/^ +renovate-version: / {print $2}' .github/workflows/renovate.yml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          docker run --rm --volume "$PWD/renovate.json:/tmp/renovate.json:ro" \
+            --entrypoint renovate-config-validator "ghcr.io/renovatebot/renovate:$version" /tmp/renovate.json

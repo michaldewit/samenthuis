@@ -457,7 +457,7 @@ Open voor ST-01 op beide telefoons de HTTPS-URL. De volgende installatieprocedur
 
 ## 13. GitHub, Codex en bouwvolgorde
 
-Gebruik per regel een afzonderlijk issue met de genoemde acceptatieproef. Gebruik pull requests en controleer de resultaten vóór de merge. Voor private repositories vereist afgedwongen branchbescherming een passend betaald GitHub-plan. Het gratis traject gebruikt een afgesproken reviewstap en een aparte releasecontrole. Bewaar de architectuur in docs en leg in AGENTS.md vast hoe te starten, testen en migreren. Laat een agent altijd met een wegwerpdatabase en fictieve accounts werken.
+Gebruik per regel een afzonderlijk issue met de genoemde acceptatieproef. Gebruik pull requests en controleer de resultaten vóór de merge. Voor private repositories vereist afgedwongen branchbescherming een passend betaald GitHub-plan. Het gratis traject gebruikt handmatige review voor gewone wijzigingen, automatische controles voor beveiligingsupdates en een aparte releasecontrole. Bewaar de architectuur in docs en leg in AGENTS.md vast hoe te starten, testen en migreren. Laat een agent altijd met een wegwerpdatabase en fictieve accounts werken.
 
 | Issue | Op te leveren | Gereed wanneer |
 |---|---|---|
@@ -478,9 +478,10 @@ Gebruik per regel een afzonderlijk issue met de genoemde acceptatieproef. Gebrui
 
 | Workflow | Wanneer | Doel en grens |
 |---|---|---|
-| ci.yml | Pull requests, main, handmatig en vóór publicatie | Python-modelproef met SQLite en back-up, Go vet, racecontrole, Compose-validatie, container starten en readiness controleren. Alleen leesrechten. |
-| security.yml | Pull requests, dinsdag 05.39 UTC, handmatig en vóór publicatie | Trivy scant bestanden en een lokaal gebouwd image. HIGH en CRITICAL blokkeren de betreffende job. |
-| renovate.yml | Maandag 05.17 UTC en handmatig op main | Tijdelijk GitHub App-token voor deze repository. Maximaal drie open wijzigingsvoorstellen. Geen automatische merges. |
+| pr.yml | Elke pull request | Start CI en Security. De gezamenlijke controle ‘Tests en beveiliging’ vereist twee geslaagde resultaten. |
+| ci.yml | Via pr.yml, main, handmatig en vóór publicatie | Python-modelproef met SQLite en back-up, Go vet, racecontrole, Compose-validatie, container starten en readiness controleren en de Renovate-configuratie valideren. Alleen leesrechten. |
+| security.yml | Via pr.yml, dagelijks 05.39 UTC, handmatig en vóór publicatie | Trivy scant bestanden en een lokaal gebouwd image. HIGH en CRITICAL blokkeren de betreffende job. |
+| renovate.yml | Eigen bot om 05.17, 11.17, 17.17 en 23.17 UTC en handmatig op main | Een push met gewijzigde Renovate-configuratie controleert alleen de inrichting. De geplande runs werken met een tijdelijk token. |
 | release.yml | Tag vX.Y.Z uit de geschiedenis van main | Herhaal CI en Security. Bouw beide platformen, scan de twee concrete archieven, genereer SPDX per platform en publiceer een getekende index met digest en release notes. |
 
 De database- en herstelproef zit in CI. Voeg na de bouw van de webapp TypeScript-controle, Vitest en Playwright voor Chromium en WebKit toe. De huidige workflows bewijzen nog geen mobiele werking. De workflows refereren aan de gebruikte externe Actions via volledige commit-SHA’s. Hercontroleer voorstellen om die versies te wijzigen.
@@ -489,10 +490,20 @@ De database- en herstelproef zit in CI. Voeg na de bouw van de webapp TypeScript
 
 - Houd de repository privé en beperk schrijftoegang. Gebruik GitHub-hosted Linux-runners. Start met alleen-lezen als standaard voor GITHUB_TOKEN en bekijk het Actions-verbruik per account. Zonder betaalmethode kunnen runs stoppen zodra het inbegrepen budget is verbruikt.
 - Controleer vóór de eerste push naar GHCR of een package met dezelfde naam al bestaat en privé is. Nieuwe packages zijn standaard privé. Controleer na publicatie apart de zichtbaarheid en Actions-toegang. Houd de releasevariabele uit bij twijfel. Het image mag nooit echte data bevatten.
-- Renovate gebruikt een eigen GitHub App, geïnstalleerd op alleen deze repository, met schrijfrechten voor Contents, Pull requests en Workflows. Gebruik de Actions-variabele RENOVATE_CLIENT_ID en het geheim RENOVATE_PRIVATE_KEY. De bot heeft workflowrechten voor het wijzigen van gepinde Actions. Controleer deze wijzigingen afzonderlijk. Zonder client-ID wordt de job overgeslagen.
 - Maak buiten de repository een afzonderlijk Cosign-sleutelpaar via cosign generate-key-pair. Bewaar het versleutelde sleutelbestand en wachtwoord veilig. Zet de inhoud van cosign.key in het Actions-geheim COSIGN_PRIVATE_KEY en het wachtwoord in COSIGN_PASSWORD. Zet de inhoud van cosign.pub in de Actions-variabele COSIGN_PUBLIC_KEY. Plaats de oorspronkelijke publieke sleutel rechtstreeks op de mini-pc. Deel nooit de privésleutel met de mini-pc.
 - Deze private opzet gebruikt eigen sleutelverificatie zonder publicatie in een openbaar transparantielog. De host controleert de handtekening met de lokale vertrouwde sleutel. Een extern log levert hier dus geen extra bewijs. Houd schrijfrechten voor workflows beperkt en roteer sleutels bij verlies.
 - Zet RELEASE_ENABLED pas na bovenstaande controles op true. De releasejob gebruikt alleen tijdens publicatie schrijfbevoegdheid voor packages en repository-inhoud. Zonder deze variabele kan een tag tests starten zonder image. Controleer altijd de publicatiejob en image.txt. Maak een volgende versie met een nieuwe tag, hergebruik geen tag.
+
+### Automatische beveiligingsupdates
+
+1. Zet in [GitHub Code security](https://github.com/michaldewit/samenthuis/settings/security_analysis) Dependency graph en Dependabot alerts aan. Laat Dependabot security updates uit om dubbele voorstellen te voorkomen. Renovate gebruikt ook OSV voor ondersteunde directe afhankelijkheden.
+2. Kies één bot. Installeer voor de eenvoudigste route de [gehoste Renovate-app](https://github.com/apps/renovate) met **Only select repositories** en uitsluitend **michaldewit/samenthuis**. De externe dienst krijgt toegang tot de privécode en bepaalt de uitvoertijden. Laat RENOVATE_CLIENT_ID in deze variant leeg. De melding over een uitgeschakelde eigen bot is dan normaal.
+3. Als je Renovate zelf via Actions wilt draaien, gebruik dan in plaats daarvan een eigen GitHub App voor alleen deze repository. Geef Contents, Pull requests en Workflows schrijftoegang en Checks, Commit statuses en Dependabot alerts leestoegang. Sla de privésleutel op als [Actions-geheim](https://github.com/michaldewit/samenthuis/settings/secrets/actions) RENOVATE_PRIVATE_KEY en de client-ID als [Actions-variabele](https://github.com/michaldewit/samenthuis/settings/variables/actions) RENOVATE_CLIENT_ID. Start daarna [Renovate](https://github.com/michaldewit/samenthuis/actions/workflows/renovate.yml) handmatig op main. Controleer de log op meldingen over rechten en het ophalen van alerts.
+4. Controleer bij de eerste beveiligings-PR of beide jobs en ‘Tests en beveiliging’ groen zijn. Als branchbescherming beschikbaar is, stel deze laatste controle ook als verplicht in op main. De configuratie op zichzelf dwingt geen beperkingen af voor andere schrijvers.
+
+Gewone updates worden op maandag (UTC) voorgesteld en blijven handmatig. Een herkende kwetsbaarheid met een beschikbare oplossing krijgt voorrang, een eigen PR met [SECURITY] en de laagste passende herstelde versie. Ook een noodzakelijke grote versieovergang kan zo worden samengevoegd. Renovate controleert zelf de teststatus bij een volgende run. Bij een achterstand op main moet de branch eerst worden bijgewerkt en opnieuw getest. Zonder geslaagde controles of bij conflicten blijft de PR open.
+
+Trivy blokkeert bij HIGH en CRITICAL. Bevindingen die alleen Trivy ziet, een kwetsbare compiler of een ontbrekende gepatchte versie kunnen handmatig werk vereisen. Controleer de scanlog bij een rode run. Als meerdere blokkades elkaar tegenhouden, beoordeel en test de oplossingen samen. Een merge op main maakt geen tag en verandert niets op de mini-pc.
 
 ### Versiebeheer en toekomstige automatisering
 

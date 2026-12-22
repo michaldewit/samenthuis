@@ -1,8 +1,7 @@
 name: Security
 on:
-  pull_request:
   schedule:
-    - cron: '39 5 * * 2'
+    - cron: '39 5 * * *'
   workflow_dispatch:
   workflow_call:
 permissions:
