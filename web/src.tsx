@@ -1,3 +1,4 @@
+import { Editor, type Plan } from "./schedule";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -43,6 +44,8 @@ type Template = {
   version: number;
 };
 type State = {
+  today: string;
+  plans: Plan[];
   push: string;
   templates: Template[];
   balance: {
@@ -523,6 +526,14 @@ function App() {
                   </label>
                   <button>Opslaan voor volgende beurten</button>
                 </form>
+                {!["T09", "T35", "T36"].includes(t.id) &&
+                  state.plans?.some((p) => p.Task === t.id) && (
+                    <Editor
+                      today={state.today}
+                      plans={state.plans.filter((p) => p.Task === t.id)}
+                      save={(fields) => void manage("schedule", t, fields)}
+                    />
+                  )}
                 {!!t.enabled && !["T09", "T36"].includes(t.id) && (
                   <button onClick={() => manage("extra", t)}>
                     Extra beurt
@@ -566,7 +577,7 @@ function App() {
                   {t.who || "Samen"} · {t.minutes} min
                 </p>
                 <small>
-                  {t.day} · {t.slot.length < 12 ? t.slot : "extra"}{" "}
+                  {t.day} · {t.slot.length <= 12 ? t.slot : "extra"}{" "}
                   {t.due > Date.now()
                     ? " · gepland " + new Date(t.due).toLocaleString("nl-NL")
                     : ""}

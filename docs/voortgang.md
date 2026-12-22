@@ -9,3 +9,4 @@ webversie aan beide telefoons. Bewaar afgeleide bestanden buiten Git.
 - 0.5 ST-10–11 gesimuleerde Push, herstel in lege map, oude epoch en gesimuleerde uitrol getest. Zie beheer.md. Configuratie en 16 uitkomsten van de PR-controle getest. Geen live Renovate-schrijfactie, echte push, hostwijziging of publicatie.
 - ST-12 open voor beide telefoons en de proefweek. Houd RELEASE_ENABLED uit.
 - Nacontrole 0.5 met tijdelijke server. De HTTP-proef test SSE en de beheer-CLI. De Chromium-proef heropent twee offline acties, koopt een product, voegt het opnieuw toe en wisselt van account. Go-tests controleren cookie, Origin, CSRF, afwezigheid en gemiste zorg.
+- Vervolg ST-05. Roosterwijzigingen vanaf morgen met maximaal vier tijden, één geplande wijziging per taak en zeven dagen indicatieve vooruitblik. TestDatedCare en TestSlotClock bewaken open zorg en beide klokwissels.

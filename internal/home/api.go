@@ -114,6 +114,11 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 }
 func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, string) {
 	return func(w http.ResponseWriter, r *http.Request, s Session, k string) {
+		plans, err := schedules(d, time.Now())
+		if err != nil {
+			w.WriteHeader(503)
+			return
+		}
 		var items string
 		if d.QueryRow(`select json_group_array(json_object('id',id,'label',label,'quantity',quantity,'version',version,'state',state)) from (select *,row_number() over(partition by normalized order by state='open' desc,changed_at desc,rowid desc) as n from grocery) where n=1`).Scan(&items) != nil {
 			w.WriteHeader(503)
@@ -121,7 +126,7 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 		}
 		var templates string
 		totals, err := balance(d, time.Now())
-		if err != nil || d.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'enabled',enabled,'care',category='Katten','by',(select m.name from completion c join occurrence o on o.id=c.occurrence_id join member m on m.id=c.performer where o.schedule_id=t.id and c.undone_at is null order by c.done_at desc limit 1),'last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id where o.schedule_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
+		if err != nil || d.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'enabled',enabled,'care',category='Katten','by',(select m.name from completion c join occurrence o on o.id=c.occurrence_id join member m on m.id=c.performer join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null order by c.done_at desc limit 1),'last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
 			w.WriteHeader(503)
 			return
 		}
@@ -132,6 +137,6 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"push": publicKey(), "templates": json.RawMessage(templates), "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": json.RawMessage(tasks)})
+		json.NewEncoder(w).Encode(map[string]any{"today": day(time.Now()), "plans": plans, "push": publicKey(), "templates": json.RawMessage(templates), "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": json.RawMessage(tasks)})
 	}
 }

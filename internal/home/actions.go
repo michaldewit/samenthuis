@@ -8,6 +8,7 @@ import (
 )
 
 type Action struct {
+	Rule                              *Rule `json:",omitempty"`
 	At                                int64
 	Title, Load, From, Through        string
 	Minutes, Other                    *int
@@ -67,6 +68,9 @@ func Apply(d *sql.DB, actor string, a Action) int {
 	return code
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
+	if a.Kind == "schedule" {
+		return reschedule(tx, a, time.UnixMilli(now))
+	}
 	if a.Kind == "extra" {
 		return extra(tx, a.Target, nil, token())
 	}
@@ -199,7 +203,7 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	if _, e = tx.Exec("insert into effort values(?,?,?,?)", id, actor, mins, a.Minutes == nil); e != nil {
 		return 503
 	}
-	if _, e = tx.Exec("update schedule set next_person=(select id from member where id<>?) where rotation='alternate' and id=(select schedule_id from occurrence where id=?) and not exists(select 1 from absence where member_id=next_person and ? between from_day and through_day)", actor, a.Target, day(time.UnixMilli(done))); e != nil {
+	if _, e = tx.Exec("update schedule set next_person=(select id from member where id<>?) where rotation='alternate' and task_id=(select p.task_id from occurrence o join schedule p on p.id=o.schedule_id where o.id=?) and (ends_exclusive is null or ends_exclusive>date('now')) and not exists(select 1 from absence where member_id=next_person and ? between from_day and through_day)", actor, a.Target, day(time.UnixMilli(done))); e != nil {
 		return 503
 	}
 	return follow(tx, a.Target)
