@@ -21,6 +21,8 @@ if [[ ${1:-} == avd || ${1:-} == simulator ]]; then
 elif [[ ${1:-} == android || ${1:-} == iphone ]]; then
   web/node_modules/.bin/playwright test --config web/mobile/playwright.config.mjs --project "$1"
   python3 tests/mobile.py "$1"
+elif [[ ${1:-} == standalone ]]; then
+  node tests/device/standalone.mjs
 elif [[ ${1:-} == acceptance ]]; then
   node tests/acceptance.mjs
 elif [[ ${1:-} == browser ]]; then
