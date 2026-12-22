@@ -121,12 +121,12 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 		}
 		var templates string
 		totals, err := balance(d, time.Now())
-		if err != nil || d.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'enabled',enabled,'care',category='Katten','last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id where o.schedule_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
+		if err != nil || d.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'enabled',enabled,'care',category='Katten','by',(select m.name from completion c join occurrence o on o.id=c.occurrence_id join member m on m.id=c.performer where o.schedule_id=t.id and c.undone_at is null order by c.done_at desc limit 1),'last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id where o.schedule_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
 			w.WriteHeader(503)
 			return
 		}
 		var tasks string
-		e := d.QueryRow(`select json_group_array(json_object('id',o.id,'day',o.original_day,'slot',o.slot,'due',o.due_at,'care',t.category='Katten','load',coalesce(o.snapshot->>'load',t.load),'title',coalesce(o.snapshot->>'title',t.title),'steps',json(coalesce(o.snapshot->'checklist',t.checklist)),'status',o.status,'version',o.version,'who',m.name,'minutes',json_extract(o.snapshot,'$.minutes'))) from occurrence o join schedule p on o.schedule_id=p.id join task t on t.id=p.task_id left join completion c on c.occurrence_id=o.id and undone_at is null left join member m on m.id=coalesce(c.performer,o.assigned)`).Scan(&tasks)
+		e := d.QueryRow(`select json_group_array(json_object('id',o.id,'day',o.original_day,'review',o.status='review','slot',o.slot,'due',o.due_at,'care',t.category='Katten','load',coalesce(o.snapshot->>'load',t.load),'title',coalesce(o.snapshot->>'title',t.title),'steps',json(coalesce(o.snapshot->'checklist',t.checklist)),'status',o.status,'version',o.version,'who',m.name,'minutes',json_extract(o.snapshot,'$.minutes'))) from occurrence o join schedule p on o.schedule_id=p.id join task t on t.id=p.task_id left join completion c on c.occurrence_id=o.id and undone_at is null left join member m on m.id=coalesce(c.performer,o.assigned)`).Scan(&tasks)
 		if e != nil {
 			w.WriteHeader(503)
 			return
