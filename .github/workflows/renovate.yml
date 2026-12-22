@@ -1,13 +1,39 @@
-name: Wekelijkse Renovate
+name: Renovate
 on:
   schedule:
-    - cron: '17 5 * * 1'
+    - cron: '17 5,11,17,23 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [renovate.json, .github/workflows/renovate.yml]
 permissions:
   contents: read
+concurrency:
+  group: renovate-samenthuis
+  cancel-in-progress: false
 jobs:
+  setup:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private && (github.event_name != 'schedule' || vars.RENOVATE_CLIENT_ID != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Eigen GitHub App niet ingesteld
+        if: vars.RENOVATE_CLIENT_ID == ''
+        run: |
+          echo "::warning::Geen RENOVATE_CLIENT_ID. De eigen bot is uitgeschakeld. Zie hoofdstuk 13 voor de gehoste app of eigen installatie."
+          echo 'Eigen bot uitgeschakeld. Controleer of de gehoste Renovate-app is geïnstalleerd.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Controleer sleutelpaar voor eigen bot
+        if: vars.RENOVATE_CLIENT_ID != ''
+        env:
+          HAS_KEY: ${{ secrets.RENOVATE_PRIVATE_KEY != '' }}
+        run: |
+          if [[ "$HAS_KEY" != true ]]; then
+            echo "::error::RENOVATE_PRIVATE_KEY ontbreekt."
+            exit 1
+          fi
   renovate:
-    if: github.ref == 'refs/heads/main' && github.event.repository.private && vars.RENOVATE_CLIENT_ID != ''
+    needs: setup
+    if: vars.RENOVATE_CLIENT_ID != '' && github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -19,6 +45,9 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-workflows: write
+          permission-checks: read
+          permission-statuses: read
+          permission-vulnerability-alerts: read
       - uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
         with:
           token: ${{ steps.app.outputs.token }}

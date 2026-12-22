@@ -30,7 +30,7 @@ De eerste proef heeft SQLite met JSON-ondersteuning en de tijdzone Europe/Amster
 ## Na de eerste push
 
 1. Controleer de CI-run op main. Start Security handmatig of open een pull request. CI gebruikt een tijdelijke database. Gebruik geen productiegeheimen in testjobs.
-2. Configureer optioneel Renovate volgens hoofdstuk 13. De wekelijkse run wacht op een eigen GitHub App. De bot voegt geen wijzigingen automatisch samen.
+2. Activeer één Renovate-bot volgens [hoofdstuk 13](docs/SamenThuis-architectuur.md#automatische-beveiligingsupdates). Alleen beveiligingsupdates gaan na geslaagde tests en scans automatisch naar main. Gewone updates komen op maandag ter beoordeling.
 3. Volg hoofdstuk 13 om de eigen ondertekeningssleutel en private registry te configureren. Laat RELEASE_ENABLED uit tot deze controles klaar zijn. Maak daarna een vaste versietag op een geteste commit van main.
 4. Gebruik hoofdstuk 11 voor de eerste thuisinstallatie met de goedgekeurde image.txt. De mini-pc krijgt alleen leesrechten. Het updatescript is uitsluitend voor de stateless proefserver.
 
