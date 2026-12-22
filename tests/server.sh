@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Draai na npm --prefix web run build.
+set -euo pipefail
+tmp=$(mktemp -d)
+pid=
+cleanup() {
+  if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+go build -o "$tmp/st" ./cmd/samenthuis
+export ST_DB="$tmp/live.db" ST_LISTEN=127.0.0.1:18080 ST_ORIGIN=http://127.0.0.1:18080
+for name in Ada Bo; do printf 'synthetisch-%s!\n' "$name" | "$tmp/st" add "$name"; done
+"$tmp/st" serve &
+pid=$!
+curl -fsS --retry 5 --retry-connrefused "$ST_ORIGIN/readyz"
+kill -0 "$pid"
+if [[ ${1:-} == browser ]]; then
+  node tests/offline.mjs
+else
+  python3 tests/shared.py
+fi
+"$tmp/st" backup "$tmp/export.db"
+ST_DB="$tmp/restore.db" "$tmp/st" restore "$tmp/export.db"
+test -s "$tmp/restore.db"
+echo 'OK CLI backup/restore'

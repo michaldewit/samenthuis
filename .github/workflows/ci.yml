@@ -28,6 +28,7 @@ jobs:
         run: |
           go vet ./...
           go test -race ./...
+          bash tests/server.sh
       - name: Compose-configuratie
         run: docker compose --env-file ops/env.example -f ops/compose.example.yaml config --quiet
       - name: Afgeschermde container testen
