@@ -70,6 +70,7 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 			h(w, r, s, k)
 		}
 	}
+	m.HandleFunc("POST /api/v1/push", auth(subscribe(d)))
 	m.HandleFunc("POST /api/v1/logout", auth(func(w http.ResponseWriter, r *http.Request, s Session, k string) {
 		if _, e := d.Exec("delete from session where token=?", k); e != nil {
 			w.WriteHeader(503)
@@ -131,6 +132,6 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"templates": json.RawMessage(templates), "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": json.RawMessage(tasks)})
+		json.NewEncoder(w).Encode(map[string]any{"push": publicKey(), "templates": json.RawMessage(templates), "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": json.RawMessage(tasks)})
 	}
 }

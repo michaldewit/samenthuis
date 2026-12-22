@@ -7,3 +7,6 @@ var Core string
 
 //go:embed 002_sessions.sql
 var Sessions string
+
+//go:embed 003_push.sql
+var Push string

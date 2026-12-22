@@ -8,7 +8,7 @@ let serial=Promise.resolve()
 function run(fn:()=>Promise<void>){serial=serial.then(fn).catch(()=>alert('Opslag mislukt. Controleer de laatste stand.'));return serial}
 type Task={care:number,load:string,steps:string[],day:string,slot:string,due:number,id:string,title:string,minutes:number,status:string,who:string|null,version:number}
 type Template={id:string,title:string,minutes:number,load:string,enabled:number,care:number,last:number|null,version:number}
-type State={templates:Template[],balance:{name:string,planned:number,assigned:number,actual:number}[],items:{id:string,label:string,quantity:string,version:number,state:string}[],session:{Actor:string,Name:string,Epoch:string,CSRF:string},tasks:Task[]}
+type State={push:string,templates:Template[],balance:{name:string,planned:number,assigned:number,actual:number}[],items:{id:string,label:string,quantity:string,version:number,state:string}[],session:{Actor:string,Name:string,Epoch:string,CSRF:string},tasks:Task[]}
 const api='/api/v1/'
 function App(){
  const [quick,toggle]=useState(false),[light,limit]=useState(false),[history,showHistory]=useState(false)
@@ -61,6 +61,15 @@ function App(){
  const actor=state!.session.Actor
  return run(async()=>{await enqueue(actor,a);show(await pending(actor));void refresh()})
  }
+ async function reminder(Enabled:boolean){
+ try{
+ if(!state||!('PushManager' in window))throw Error()
+ if(Enabled&&await Notification.requestPermission()!=='granted')throw Error()
+ const manager=(await navigator.serviceWorker.ready).pushManager
+ const subscription=await manager.getSubscription()||(Enabled?await manager.subscribe({userVisibleOnly:true,applicationServerKey:state.push}):null)
+ if(subscription){await send('push',{Enabled,Subscription:subscription});if(!Enabled)await subscription.unsubscribe()}
+ }catch{notify('Meldingen niet beschikbaar. Je kunt doorgaan zonder meldingen.')}
+ }
  function manage(Kind:string,t:{id:string,version:number},fields:object={}){
  return send('actions',{Kind,Target:t.id,Version:t.version,Epoch:state!.session.Epoch,ID:crypto.randomUUID(),...fields})
  }
@@ -80,6 +89,7 @@ function App(){
  <p>Controleer bij twijfel samen. De andere telefoon kan nog offline zijn.</p>
  {state.templates.filter(t=>t.enabled&&t.care).map(t=><p key={t.id}>{t.title} · {t.last?new Date(t.last).toLocaleString('nl-NL'):'nog onbekend'}</p>)}</details>
  <details><summary>Deze week · minuten</summary>{state.balance.map(b=><p key={b.name}><b>{b.name}</b><br/>Gepland {b.planned} · toegewezen {b.assigned} · uitgevoerd {b.actual} (inclusief schattingen)</p>)}</details>
+ {state.push&&<details><summary>Dagoverzicht om 08.00</summary><button onClick={()=>reminder(true)}>Meldingen toestaan</button><button onClick={()=>reminder(false)}>Intrekken</button></details>}
  <details><summary>Planning en sjablonen</summary>
  <form onSubmit={e=>{e.preventDefault();void manage('absence',{id:state.session.Actor,version:0},Object.fromEntries(new FormData(e.currentTarget)))}}>
  <label>Ik ben weg van<input type="date" name="From" required/></label><label>Tot en met<input type="date" name="Through" required/></label><button>Vervanging plannen</button></form>

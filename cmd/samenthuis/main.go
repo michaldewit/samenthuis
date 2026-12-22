@@ -112,6 +112,7 @@ func run(args []string) error {
 				case <-ctx.Done():
 					return
 				case now := <-tick.C:
+					home.Remind(d, now)
 					if home.Plan(d, now) != nil {
 						log.Print("planning mislukt")
 					}
