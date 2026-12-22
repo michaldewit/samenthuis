@@ -16,3 +16,5 @@
 !web/*.mjs
 !web/public/**
 !web/*.ts
+!data/catalog.go
+!data/taken.nl.json

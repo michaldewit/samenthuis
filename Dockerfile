@@ -7,7 +7,6 @@ FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 WORKDIR /src
 COPY . .
 COPY --from=browser /web/dist ./web/dist
-COPY --from=browser /web/dist ./web/dist
 ARG TARGETOS
 ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -mod=readonly -trimpath -ldflags="-s -w" -o /out/samenthuis ./cmd/samenthuis

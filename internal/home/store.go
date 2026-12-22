@@ -45,6 +45,17 @@ func Open(path string) (*sql.DB, error) {
 	}
 	if e == nil {
 		e = Ready(d)
+		if e == nil {
+			var tx *sql.Tx
+			tx, e = d.Begin()
+			if e == nil {
+				defer tx.Rollback()
+				e = catalog(tx)
+				if e == nil {
+					e = tx.Commit()
+				}
+			}
+		}
 	}
 	if e != nil {
 		d.Close()
@@ -69,9 +80,10 @@ func Add(d *sql.DB, name, password string) error {
 	if e != nil {
 		return e
 	}
-	_, e = tx.Exec(`insert or ignore into task values('T01','Vaatwasser uitruimen','Keuken','[]',null,8,'laag',1,1);
- insert or ignore into schedule select 'T01','T01',date('now'),null,'{"kind":"daily"}','alternate','carry_one',id from member where seat=1;
- insert or ignore into occurrence(id,schedule_id,original_day,slot,due_at,planned,assigned,snapshot) select 'start','T01',date('now'),'dag',0,id,id,'{"minutes":8}' from member where seat=1`)
+	if e = catalog(tx); e != nil {
+		return e
+	}
+	_, e = tx.Exec(`insert or ignore into occurrence(id,schedule_id,original_day,slot,due_at,planned,assigned,snapshot) select 'start','T01',?,'dag',?,id,id,'{"minutes":8}' from member where seat=1`, day(time.Now()), time.Now().UnixMilli())
 	if e != nil {
 		return e
 	}
