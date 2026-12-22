@@ -7,3 +7,4 @@ de interface in web en sjablonen in data. Beheer hoort in ops, integratieproeven
 in tests en automatisering in .github. Volg README voor de bouwvolgorde.
 Gebruik de gerichte werkwijzen in .agents/skills. Werk het bewijs in docs/voortgang.md bij.
 Geen geheimen, productiegegevens, publicatie of installatie bij een ontwikkelproef.
+Volg bij schermwijzigingen docs/ontwerp.md en de vaardigheid mobiel.
