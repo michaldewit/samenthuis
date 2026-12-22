@@ -140,6 +140,7 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await expect(card(bo, third)).toBeVisible();
   await item(bo, "1");
   await expect(bo.getByText(/Proefmelk · 1/)).toBeVisible();
+  await bo.getByText("Dag", { exact: true }).tap();
   await context.setOffline(false);
   await expect.poll(disconnected).toBe(false);
   await expect(card(bo, third)).toHaveCount(0);

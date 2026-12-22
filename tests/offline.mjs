@@ -30,6 +30,7 @@ try {
   await p.getByText("Gekocht", { exact: true }).click();
   await p.getByText("+ Proefmelk 2").click();
   await p.getByText(/Boodschappen · 1/).waitFor();
+  await p.getByText("Dag", { exact: true }).click();
   await p.getByText("Historie", { exact: true }).click();
   await p
     .getByText(/✓ Klaar/)

@@ -60,6 +60,36 @@ try {
   await p.getByLabel("Naam").fill("Ada");
   await p.getByLabel("Wachtwoord").fill("synthetisch-Ada!");
   await text("Aanmelden").click();
+  const original = p.viewportSize();
+  const dock = p.getByRole("navigation", { name: "Hoofdnavigatie" });
+  for (const width of [360, 400, 900]) {
+    await p.setViewportSize({ width, height: 850 });
+    for (const label of ["Boodschappen", "Planning", "Samen", "Dag"]) {
+      const control = dock.getByRole("button", {
+        name: new RegExp("^" + label),
+      });
+      await control.focus();
+      await control.press("Enter");
+      await p.waitForFunction(() => document.activeElement?.tagName === "H1");
+      assert.equal(await control.getAttribute("aria-current"), "page");
+      assert.equal(await dock.locator("[aria-current]").count(), 1);
+      assert.equal(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        label + " " + width,
+      );
+      const rect = await control.boundingBox();
+      assert.ok(rect.width >= 44 && rect.height >= 44);
+    }
+  }
+  await p.setViewportSize(original);
+  await p
+    .getByRole("button", { name: "Afvinken · Vaatwasser uitruimen" })
+    .waitFor();
+  console.log("OK keyboard, focus, touch targets and width at 360/400/900");
+  await text("Samen").click();
   await text("Dagoverzicht om 08.00").click();
   await text("Meldingen toestaan").click();
   await p.getByText(/Meldingen niet beschikbaar/).waitFor();
@@ -74,6 +104,7 @@ try {
   assert.deepEqual(await p.evaluate(() => window.probe.calls), [true, false]);
   await text("Dagoverzicht om 08.00").click();
   console.log("OK mocked notification opt-in, denial and revocation");
+  await text("Dag").click();
   await text("Ik heb 15 minuten").click();
   await text("Licht werk").click();
   assert.equal(
@@ -82,13 +113,14 @@ try {
   );
   await text("Ik heb 15 minuten").click();
   await text("Licht werk").click();
-  await text("Planning en sjablonen").click();
+  await text("Planning").click();
   const row = p
-    .locator("details details")
+    .locator("section > details")
     .filter({ hasText: "Katten voeren en water geven · aan" })
     .last();
   await row.locator("summary").first().click();
   await row.getByText("Rooster en komende zeven dagen").click();
+  assert.ok((await row.locator("time").count()) > 0);
   await row.locator("input[name=slot]").first().fill("07:15");
   await row.getByText("Rooster opslaan").click();
   await row.locator("summary").first().waitFor();
@@ -111,7 +143,7 @@ try {
     .getByText("Intrekken", { exact: true })
     .click();
   await text("Ada · " + today + " – " + today).waitFor({ state: "detached" });
-  await text("Planning en sjablonen").click();
+  await text("Dag").click();
   console.log("OK dated schedule, open care, absence and cancellation");
   const card = (t) => p.locator("article").filter({ hasText: t });
   const kitchen = card("Aanrecht en tafel afnemen");
@@ -172,6 +204,7 @@ try {
       return put.apply(this, arguments);
     };
   });
+  await text("Dag").click();
   const task = card("Vaatwasser uitruimen");
   await task.getByText("Afvinken").click();
   await text("Online opnieuw proberen").waitFor();
