@@ -16,4 +16,6 @@ trap 'xcrun simctl shutdown "$UDID" || true' EXIT
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl help openurl
 xcrun simctl help push
+# Warm Safari while the Go test binary is being built.
+xcrun simctl launch "$UDID" com.apple.mobilesafari || echo "Safari wordt via openurl gestart."
 bash tests/server.sh simulator

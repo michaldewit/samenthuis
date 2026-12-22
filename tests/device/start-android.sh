@@ -3,8 +3,10 @@ set -euo pipefail
 test -c /dev/kvm
 sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-export ANDROID_USER_HOME="$RUNNER_TEMP/android" ANDROID_AVD_HOME="$RUNNER_TEMP/android/avd"
+# Keep adb and the emulator on the runner's same disposable Android home.
+export ANDROID_USER_HOME="$HOME/.android" ANDROID_EMULATOR_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
+adb start-server
 image="system-images;android-34;google_apis_playstore;x86_64"
 sdkmanager "$image" >/dev/null
 echo no | avdmanager create avd -n samen -k "$image" -d pixel_6
@@ -14,6 +16,13 @@ avd=$!
 trap 'adb emu kill || true' EXIT
 for i in {1..120}; do
   if ! kill -0 "$avd"; then tail -50 "$RUNNER_TEMP/avd.log"; exit 1; fi
+  if [[ $i -eq 15 || $i -eq 45 ]]; then
+    adb devices
+    if adb devices | grep -q unauthorized; then
+      echo 'ADB-autorisatie ontbreekt op de tijdelijke emulator.'
+      exit 1
+    fi
+  fi
   if [[ $(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]]; then break; fi
   sleep 2
 done

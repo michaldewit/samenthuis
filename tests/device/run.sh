@@ -20,7 +20,19 @@ if [[ "$1" == avd ]]; then
   adb shell 'echo "chrome --no-first-run --disable-fre --no-default-browser-check --disable-sync" >/data/local/tmp/chrome-command-line'
   open_app(){ adb shell am start -a android.intent.action.VIEW -d "$1" -p com.android.chrome; }
 else
-  open_app(){ xcrun simctl openurl "$UDID" "$1"; }
+  open_app(){
+    # A cold Simulator may time out while dispatching the URL. Never restart
+    # the test if WebKit has already sent the expected handshake.
+    local url=$1 expected=form
+    if [[ "$url" == *restart ]]; then expected=reopened; fi
+    for attempt in 1 2 3; do
+      if xcrun simctl openurl "$UDID" "$url"; then return; fi
+      sleep 3
+      if grep -Fxq "$expected" "$PROGRESS"; then return; fi
+      if grep -q '^error ' "$PROGRESS"; then return 1; fi
+    done
+    return 1
+  }
 fi
 open_app "$ST_ORIGIN/"
 wait_stage queued
