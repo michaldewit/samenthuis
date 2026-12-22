@@ -35,6 +35,7 @@ func routes(d *sql.DB, origin string) http.Handler {
 	ui := web.Handler()
 	mux.Handle("GET /{$}", ui)
 	mux.Handle("GET /assets/", ui)
+	for _,path:=range []string{"/manifest.webmanifest","/icon.svg","/sw.js"}{mux.Handle("GET "+path,ui)}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")

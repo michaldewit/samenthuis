@@ -13,3 +13,6 @@
 !web/*.tsx
 !web/*.css
 !web/index.html
+!web/*.mjs
+!web/public/**
+!web/*.ts
