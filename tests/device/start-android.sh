@@ -10,7 +10,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 go build -o "$RUNNER_TEMP/st" ./cmd/samenthuis
 adb start-server
 image="system-images;android-35;google_apis_playstore;x86_64"
-sdkmanager "$image" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+sdkmanager "$image" >/dev/null
 echo no | avdmanager create avd -n samen -k "$image" -d pixel_6
 emulator -list-avds | grep -Fx samen
 emulator -avd samen -accel on -no-window -gpu swiftshader -feature -Vulkan -memory 3072 -cores 2 -no-audio -no-boot-anim -no-snapshot -camera-back none -camera-front none >"$RUNNER_TEMP/avd.log" 2>&1 &

@@ -18,7 +18,7 @@
   try {
     const marker = "device-probe";
     if (location.search.includes("restart")) {
-      if (localStorage.getItem(marker) !== "queued") throw Error("profile");
+      if (localStorage.getItem(marker) !== "queued") throw Error("profile, active=" + Boolean(localStorage.getItem("active")));
       await wait(
         () => body().includes("1 wachtend") && body().includes("Offline"),
         "offline restart",

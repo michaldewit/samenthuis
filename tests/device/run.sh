@@ -30,20 +30,7 @@ if [[ "$1" == avd ]]; then
   done
   if ! grep -Fxq smoke "$PROGRESS"; then
     adb logcat -d -s chromium:E AndroidRuntime:E libc:F | tail -30
-    # Only switch engines for an OS-reported native Chrome startup crash.
-    adb logcat -b crash -d | grep -E 'Fatal signal .*android.chrome'
-    echo "::warning::Chrome crashed on plain HTML. Testing Android System WebView."
-    bash tests/device/webview/install.sh
-    package=nl.samenthuis.probe
-    open_app(){
-      local mode=app
-      if [[ "$1" == *restart ]]; then mode=restart; fi
-      if [[ "$1" == *__smoke ]]; then mode=smoke; fi
-      adb shell am start -W -n "$package/.MainActivity" --ez "$mode" true
-    }
-    open_app "$ST_ORIGIN/__smoke"
-    wait_stage smoke
-    adb shell am force-stop "$package"
+    exit 1
   fi
   echo "Android lifecycle engine: $package" | tee -a "$GITHUB_STEP_SUMMARY"
 else
@@ -65,6 +52,8 @@ open_app "$ST_ORIGIN/"
 wait_stage queued
 if [[ "$1" == avd ]]; then
   adb shell input keyevent KEYCODE_HOME
+  # Exercise background persistence before Doze. Chrome batches profile writes.
+  sleep 15
   adb shell dumpsys battery unplug
   adb shell dumpsys deviceidle force-idle
   adb shell dumpsys deviceidle get deep | grep -w IDLE
