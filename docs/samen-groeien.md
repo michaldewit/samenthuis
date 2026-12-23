@@ -65,7 +65,7 @@ Zie [gegevensmodel en herstel](samen-groeien-architectuur.md). Favorieten zijn p
 
 ## Samen Groeien 2.0
 
-De oorspronkelijke zes fasen staan op main vanaf f15cce9. Gebruik de [2.0-specificatie](samen-groeien-2.0.md) voor het vervolg. Dit technische controlepunt gaat over 3.1 en 3.2. De winkel, wereldhoofdstukken en verdere seizoensinhoud volgen daarna.
+De oorspronkelijke zes fasen staan op main vanaf f15cce9. Gebruik de [2.0-specificatie](samen-groeien-2.0.md) voor het vervolg. PR 21 bevat de vitaliteits- en kattenregels, de vensterbank en de uitbreiding van het huis. De bestaande winkel gebruikt dezelfde zaden, transacties en eigendomsregels.
 
 Schema 11 voegt voorkeuren toe. Zonder voorkeur blijven conditie en kattencommentaren uit. Persoonlijke en gezamenlijke conditie zijn los instelbaar. De gezamenlijke plant krijgt pas een conditie als beide bewoners deelnemen, vanaf de laatste opt-in. Opt-out werkt meteen. Een nieuwe deelname begint bij 100 zonder oude beurten mee te tellen.
 
@@ -83,6 +83,22 @@ De scène opent via Vandaag → Onze vensterbank. Dezelfde straat staat achter w
 
 Na de webbuild draaien `bash tests/server.sh scene`, `bash tests/server.sh android` en `bash tests/server.sh growth` lokaal met Chromium. Gecontroleerd op 360, 400, 900 en 1280 px, inclusief aanraakdoelen, twee accounts, offline herstel en back-up. De scèneproef controleert SVG-verschillen en afmetingen. De beelden zijn handmatig beoordeeld. De seriële jaarproef draait sinds e741a8a als aparte verplichte CI-stap omdat SQLite onder de race-detector de tienminutengrens overschreed. De gelijktijdigheidstests blijven onder de race-detector.
 
+### Toestellen, hoofdstukken en herbarium
+
+Schema 12 registreert per browser en bewoner de laatst gemelde wachtrijtoestand achter dezelfde sessie- en CSRF-controles als mutaties. Oude revisies en epochs worden geweigerd. Herstel wisselt de epoch en verwijdert sessiekoppelingen. Een opgeslagen melding kan verouderd zijn zodra een tab afsluit of lokaal schrijft. Oudere clients en opgeschoonde browseropslag kunnen onbekende acties bevatten. Daarom blijven automatische en bevestigde sterfte uitgeschakeld. Het herstelvenster blijft informatief.
+
+Het handmatige herbarium bewaart en herstelt eigen, ongeplaatste stekjes uit opslag. Het verandert groei, potten, eigendom en verdiende soorten niet. De twee extra soorten zijn krulvaren en bergpalm. Seizoenscollecties keren jaarlijks terug. Voorwerpen behouden ook in een ander seizoen hun naam, afbeelding en plek.
+
+De versieerbare catalogus `data/wereld.json` bevat zeven hoofdstukken, nieuwe plaatsingsankers en poses. Bestaande kamerposities blijven apart bereikbaar vanuit dezelfde Huis-weergave. Levenslange drempels tellen een bevestigde beurt eenmaal, ook na undo en redo, naast eerder verdiende stekjes. De productiesimulatie over drie jaren van elk 365 dagen gaf de volgende eerste ontgrendeldagen.
+
+| Patroon | Bevestigd | Vensterbank | Plantenhoek | Woonkamer | Keuken | Balkon | Tuin | Daktuin |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Regelmatig | 834 | 1 | 7 | 20 | 40 | 79 | 136 | 324 |
+| Inhalen | 180 | 1 | 36 | 90 | 180 | 360 | | |
+| Afwezig | 0 | 1 | | | | | | |
+
+Het [CI-plan voor een wegwerp-VM](ci-op-proxmox.md) beschrijft Linux-verificatie met optionele eenmalige runnerregistratie. De samenvoegcontrole en iOS-job behouden de bestaande hosted routing.
+
 ### Hervatting
 
-Bouw eerst het toestelregister en de controle op onopgeloste acties en conflicten. Test daarna waarschuwing, herstelperiode, toestemming en archiveren met behoud van eigendom. Behandel vervolgens de hoofdstukken uit de 2.0-specificatie. Vereis vóór samenvoegen actuele volledige controles, inclusief WebKit, Android Emulator en iOS Simulator. Voor deze visuele ronde ontbreken die controles door de limiet op GitHub-minuten en lokaal ontbrekende OS-runners en WebKit.
+Vóór samenvoegen zijn actuele volledige controles nodig, inclusief WebKit, Android Emulator en iOS Simulator. De GitHub-minutenlimiet en de lokale hardware- en downloadbeperkingen verhinderen dat bewijs op dit checkpoint. Een latere sterfteroute vereist een protocol dat alle bekende clients daadwerkelijk kan stilzetten, de afwezigheid van oudere wachtrijen kan aantonen en toestemming kan intrekken na correctie of nieuwe lokale activiteit.
