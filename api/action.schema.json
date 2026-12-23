@@ -749,6 +749,24 @@
         "Targets",
         "Version"
       ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "memoryStar"
+        },
+        "Version": {
+          "const": 1
+        },
+        "Enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "Kind",
+        "Version",
+        "Enabled"
+      ]
     }
   ]
 }

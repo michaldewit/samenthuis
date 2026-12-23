@@ -1,6 +1,6 @@
 import { GardenShop, RealPlants } from "./shop";
 import { PlantBook } from "./collection";
-import { Appreciation, Recap } from "./together";
+import { Appreciation, Recap, type Week as GrowthWeek } from "./together";
 import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./growth";
 import { Now, levels, available, type Budget } from "./now";
 import {
@@ -531,6 +531,15 @@ function App() {
   const tend: Tend = (Kind,Target,Version,fields) => send("actions", {
     Kind, Target, Version, Epoch: state!.session.Epoch, ID: crypto.randomUUID(), ...fields
   });
+  async function loadWeek(day:string): Promise<GrowthWeek|undefined> {
+    try {
+      const response=await request("recap?day="+encodeURIComponent(day));
+      if (response.ok) return await response.json();
+      notify("Deze week kon niet worden opgehaald.");
+    } catch {
+      notify("Geen verbinding. De recente overzichten blijven beschikbaar.");
+    }
+  }
   async function photo(id:string, version:number, file?:File) {
     try {
       const response = await request("plant-photo/" + encodeURIComponent(id) + "?version=" + version + (file ? "" : "&delete=1"), {
@@ -938,7 +947,7 @@ function App() {
             )}
             {sheet === "recap" && state.garden?.Visible && state.garden.Together && (
               <Sheet title="Week in bloei" close={close} message={message}>
-                <Recap model={state.garden.Together} tend={tend}/>
+                <Recap model={state.garden.Together} tend={tend} today={state.today} loadWeek={loadWeek}/>
               </Sheet>
             )}
             {sheet === "profile" && (

@@ -120,6 +120,37 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 		}
 		w.WriteHeader(code)
 	}))
+	m.HandleFunc("GET /api/v1/recap", auth(func(w http.ResponseWriter, r *http.Request, s Session, _ string) {
+		now := time.Now()
+		from, err := time.ParseInLocation(time.DateOnly, r.URL.Query().Get("day"), zone)
+		if err != nil || from.After(now) {
+			w.WriteHeader(400)
+			return
+		}
+		tx, err := d.BeginTx(r.Context(), &sql.TxOptions{ReadOnly: true})
+		if err != nil {
+			w.WriteHeader(503)
+			return
+		}
+		defer tx.Rollback()
+		var allowed bool
+		if err = tx.QueryRow("select visible from plant join member using(seat) where member.id=?", s.Actor).Scan(&allowed); err != nil {
+			w.WriteHeader(503)
+			return
+		}
+		if !allowed {
+			w.WriteHeader(403)
+			return
+		}
+		week, err := readWeek(tx, monday(from), now)
+		if err != nil {
+			w.WriteHeader(503)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "private, no-store")
+		json.NewEncoder(w).Encode(week)
+	}))
 	m.HandleFunc("GET /api/v1/snapshot", auth(snapshot(d)))
 }
 func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, string) {

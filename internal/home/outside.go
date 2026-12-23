@@ -14,8 +14,9 @@ type Project struct {
 	Awarded            bool
 }
 type Memory struct {
-	Kind, Title string
-	At          int64
+	ID, Kind, Title string
+	At              int64
+	Starred         bool
 }
 type Year struct{ Year, Chores, Drops, Days, Sun, Flowers, Plants, Projects int }
 type Outside struct {
@@ -71,7 +72,7 @@ func awardProjects(tx *sql.Tx, now int64) error {
 	return err
 }
 
-func readOutside(d reader, now time.Time) (*Outside, error) {
+func readOutside(d reader, actor string, now time.Time) (*Outside, error) {
 	o := &Outside{Projects: []Project{}, Memories: []Memory{}, Years: []Year{}}
 	if err := d.QueryRow("select since from collection_clock").Scan(&o.Since); err != nil {
 		return nil, err
@@ -100,24 +101,14 @@ func readOutside(d reader, now time.Time) (*Outside, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err = d.Query(`select kind,title,at from (
- select 'start' kind,'Jullie eerste bevestigde bijdrage' title,min(c.received_at) at from growth_source g join completion c on c.id=g.completion_id
- union all select 'plant','Een nieuwe plant in jullie boek',acquired from specimen where source<>'starter'
- union all select 'mature','Volgroeide plant met een stekje',earned_at from cutting
- union all select 'flower',a.name || ' stuurde een bloem aan ' || b.name,f.sent from flower f join member a on a.id=f.sender join member b on b.id=f.recipient
- union all select 'project',title,awarded from garden_project
- union all select 'week','Een week in bloei',earned_at from week_cutting
- union all select 'real',name,unixepoch(acquired)*1000 from real_plant
- union all select 'sun','Jullie eerste gezamenlijke groeidag',unixepoch(min(local_day))*1000 from growth_credit where seat=0 and rule=1
- union all select 'wash','Samen de was afgerond',unixepoch(local_day)*1000 from growth_credit where rule=2
- union all select 'anniversary','Het eerste jaar Samen Groeien',earned from species_unlock where species='bonsai'
- ) where at is not null order by at desc,kind,title`)
+	rows, err = d.Query(`select id,kind,title,at,exists(select 1 from memory_star f where f.actor=? and f.memory=events.id)
+ from (`+memoryEvents+`) events where at is not null order by at desc,kind,title`, actor)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var m Memory
-		if err = rows.Scan(&m.Kind, &m.Title, &m.At); err != nil {
+		if err = rows.Scan(&m.ID, &m.Kind, &m.Title, &m.At, &m.Starred); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -144,4 +135,37 @@ func readOutside(d reader, now time.Time) (*Outside, error) {
 		o.Years = append(o.Years, y)
 	}
 	return o, nil
+}
+
+const memoryEvents = `
+ select 'first' id,'start' kind,'Jullie eerste bevestigde bijdrage' title,min(c.received_at) at from growth_source g join completion c on c.id=g.completion_id
+ union all select 'starter:'||id,'starter','Eerste plant van '||coalesce((select name from member m where m.seat=p.seat),'het huishouden'),acquired from specimen p where source='starter'
+ union all select 'plant:'||id,'plant','Een nieuwe plant in jullie boek',acquired from specimen where source<>'starter'
+ union all select 'cutting:'||seat||':'||cycle,'mature','Volgroeide plant met een stekje',earned_at from cutting
+ union all select 'flower:'||f.id,'flower',a.name || ' stuurde een bloem aan ' || b.name,f.sent from flower f join member a on a.id=f.sender join member b on b.id=f.recipient
+ union all select 'project:'||id,'project',title,awarded from garden_project
+ union all select 'week:'||week,'week','Een week in bloei',earned_at from week_cutting
+ union all select 'real:'||id,'real',name,unixepoch(acquired)*1000 from real_plant
+ union all select 'sun-first','sun','Jullie eerste gezamenlijke groeidag',unixepoch(min(local_day))*1000 from growth_credit where seat=0 and rule=1
+ union all select 'wash:'||source,'wash','Samen de was afgerond',unixepoch(local_day)*1000 from growth_credit where rule=2
+ union all select 'anniversary','anniversary','Het eerste jaar Samen Groeien',earned from species_unlock where species='bonsai'`
+
+func starMemory(tx *sql.Tx, actor string, a Action) int {
+	var exists bool
+	if tx.QueryRow("select exists(select 1 from ("+memoryEvents+") where id=? and at is not null)", a.Target).Scan(&exists) != nil {
+		return 503
+	}
+	if !exists {
+		return 409
+	}
+	var err error
+	if a.Enabled {
+		_, err = tx.Exec("insert or ignore into memory_star values(?,?)", actor, a.Target)
+	} else {
+		_, err = tx.Exec("delete from memory_star where actor=? and memory=?", actor, a.Target)
+	}
+	if err != nil {
+		return 503
+	}
+	return 200
 }

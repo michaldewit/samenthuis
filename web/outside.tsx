@@ -5,7 +5,7 @@ import "./outside.css";
 
 export type Outside = {
  Projects:{ID:string; Title:string; Creator:string; Count:number; Done:number; Awarded:boolean}[];
- Memories:{Kind:string;Title:string;At:number}[];
+ Memories:{ID:string;Kind:string;Title:string;At:number;Starred:boolean}[];
  Years:{Year:number;Chores:number;Drops:number;Days:number;Sun:number;Flowers:number;Plants:number;Projects:number}[];
  Since:number; Anniversary:boolean;
 };
@@ -35,6 +35,7 @@ export default function OutsidePanel({ model, season, everyday, tasks, tend, bac
  const [selected,choose]=useState<string[]>([]);
  const [screen,show]=useState("Tuin");
  const [year,setYear]=useState(0);
+ const [favourites,filterFavourites]=useState(false);
  const stats=model.Years[year];
  const active=tasks.filter(x=>x.status==="open" && !x.care);
  const samples:Record<string,string[]>={lente:["tulp","hyacint","narcis"],zomer:["zonnebloem","citrus","lavendel"],herfst:["pompoen","herfstblad","herfstlamp"],winter:["amaryllis","miniatuurboom","lichtjes"]};
@@ -61,7 +62,8 @@ export default function OutsidePanel({ model, season, everyday, tasks, tend, bac
     {model.Anniversary&&<div className="seasonScene"><h3>Jullie groeiverjaardag</h3><p>De bonsai markeert het jaar sinds jullie eerste groei.</p></div>}
     <button className="option" onClick={photos}><Flower2/>Echte planten en foto’s</button>
     <button className="option" onClick={memories}><CalendarDays/>Week in bloei</button>
-    {!model.Memories.length ? <p>Hier verschijnen jullie eigen momenten zodra er iets te bewaren is.</p> : <ol className="memoryList">{model.Memories.map((m,i)=><li key={i}><time dateTime={new Date(m.At).toISOString()}>{new Date(m.At).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam",day:"numeric",month:"long",year:"numeric"})}</time><div>{m.Title}</div></li>)}</ol>}
+    <button className="option" aria-pressed={favourites} onClick={()=>filterFavourites(!favourites)}>{favourites?"Alle herinneringen":"Mijn favorieten tonen"}</button>
+    {!model.Memories.length ? <p>Hier verschijnen jullie eigen momenten zodra er iets te bewaren is.</p> : <ol className="memoryList">{model.Memories.filter(m=>!favourites || m.Starred).map(m=><li key={m.ID}><time dateTime={new Date(m.At).toISOString()}>{new Date(m.At).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam",day:"numeric",month:"long",year:"numeric"})}</time><div>{m.Title}</div><button className="option" aria-pressed={m.Starred} onClick={()=>void tend("memoryStar",m.ID,1,{Enabled:!m.Starred})}>{m.Starred?"Favoriet wissen":"Bewaar als favoriet"}</button></li>)}</ol>}
   </>}
   {screen==="Jaaroverzicht"&&stats&&<>
     <label>Jaar<select value={year} onChange={e=>setYear(Number(e.target.value))}>{model.Years.map((y,i)=><option value={i} key={y.Year}>{y.Year}</option>)}</select></label>

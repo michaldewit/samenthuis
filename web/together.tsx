@@ -10,7 +10,7 @@ const flowers = {
 };
 type Kind = keyof typeof flowers;
 type Flower = { Sender: string; Recipient: string; Kind: Kind; Note: string; Sent: number };
-type Week = {Start:string; Closed:boolean; Chores:number; Drops:number; Sun:number; Chains:number; Flowers:number; Open:number; Planned:number; Mature:number; Highlight:string; Pot:string };
+export type Week = {Start:string; Closed:boolean; Chores:number; Drops:number; Sun:number; Chains:number; Flowers:number; Open:number; Planned:number; Mature:number; Highlight:string; Pot:string };
 export type Together = { Days: number; Flowers: Flower[]; Weeks: Week[] };
 export function Bloom({ kind }: { kind: Kind }) {
   const [,color] = flowers[kind];
@@ -42,11 +42,16 @@ export function Appreciation({ model, recipient, task, tend }: {model:Together; 
     {model.Flowers.length ? <ul>{model.Flowers.map((f,i)=><li key={i}><Bloom kind={f.Kind}/><div><strong>{f.Sender} voor {f.Recipient}</strong><p>{f.Note || flowers[f.Kind][0]}</p><small>{date(new Date(f.Sent))}</small></div></li>)}</ul> : <p>Er staat nog geen bloem in de vaas.</p>}
   </div>;
 }
-export function Recap({ model,tend }: {model:Together;tend:Tend}){
+export function Recap({ model,tend,today,loadWeek }: {model:Together;tend:Tend;today:string;loadWeek:(day:string)=>Promise<Week|undefined>}){
   const [index,choose] = useState(0);
-  const w = model.Weeks[index];
+  const [previous,showPrevious] = useState<Week>();
+  const w = previous || model.Weeks[index];
   return <div className="recap">
-    <label>Week <select value={index} onChange={e=>choose(Number(e.target.value))}>{model.Weeks.map((week,i)=><option key={week.Start} value={i}>{date(new Date(week.Start+"T12:00Z"))}</option>)}</select></label>
+    <label>Week <select value={index} onChange={e=>{showPrevious(undefined);choose(Number(e.target.value));}}>{model.Weeks.map((week,i)=><option key={week.Start} value={i}>{date(new Date(week.Start+"T12:00Z"))}</option>)}</select></label>
+    <details><summary>Een oudere week openen</summary><form onSubmit={e=>{e.preventDefault();void loadWeek(String(new FormData(e.currentTarget).get("day"))).then(showPrevious);}}>
+      <label>Een datum in die week <input name="day" type="date" max={today} required/></label><button>Week openen</button>
+      </form></details>
+    {previous && <p>Week vanaf {date(new Date(previous.Start+"T12:00Z"))}</p>}
     <p>{model.Days} groeidagen in totaal</p>
     {!w.Closed && <p>Deze week is nog bezig.</p>}
     {!w.Chores && !w.Planned && !w.Flowers ? <p>Een rustige week. Je vensterbank groeit verder wanneer er weer bijdragen zijn.</p> : <>
@@ -54,6 +59,7 @@ export function Recap({ model,tend }: {model:Together;tend:Tend}){
       {w.Highlight && <p>{w.Highlight} Dat leverde de monstera een nieuw blad op.</p>}
       {!!w.Planned && <p>{w.Planned-w.Open} van {w.Planned} afgesproken beurten afgerond.</p>}
     </>}
+    {w.Closed && w.Planned>0 && <details><summary>Een idee voor volgende week</summary><p>{w.Open ? "Kies samen één open beurt die bij jullie tijd en energie past." : "Gebruik dezelfde verdeling als die goed beviel, of kies één klus om samen te doen."}</p></details>}
     {w.Pot && <div className="weekCutting"><h3>Weekstekje</h3>{w.Pot==="glas" ? <><p>Dit stekje wacht in een glas.</p><div className="sillButtons"><button onClick={()=>void tend("weekPot",w.Start,1,{Title:"klei"})}>Terracotta · gratis</button><button onClick={()=>void tend("weekPot",w.Start,1,{Title:"zee"})}>Blauw keramiek · gratis</button></div></> : <p>Geplant in {w.Pot==="zee" ? "blauw keramiek" : "terracotta"}.</p>}</div>}
   </div>;
 }

@@ -85,6 +85,8 @@ func Apply(d *sql.DB, actor string, a Action) int {
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	switch a.Kind {
+	case "memoryStar":
+		return starMemory(tx, actor, a)
 	case "project":
 		return createProject(tx, actor, a, now)
 	case "homeMove", "homeUndo", "homeLook":

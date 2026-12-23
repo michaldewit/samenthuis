@@ -116,6 +116,11 @@ try {
   await entry(a);
   await a.getByText("Week in bloei",{exact:true}).tap();
   await a.getByText(/hebben samen een was afgerond/).waitFor();
+  await a.getByText("Een oudere week openen",{exact:true}).tap();
+  const today=(await get(a)).today;
+  await a.getByLabel("Een datum in die week").fill(today);
+  await a.getByRole("button",{name:"Week openen",exact:true}).tap();
+  await a.getByText(/^Week vanaf/).waitFor();
   await screenshot("fase2-week");
   await close(a);
   await entry(a);
@@ -160,7 +165,11 @@ try {
   await a.getByText("Bevestigde taken",{exact:true}).waitFor();
   await screenshot("fase6-jaar");
   await a.getByRole("button",{name:"Herinneringen",exact:true}).tap();
-  await a.getByText("Ada stuurde een bloem aan Bo",{exact:true}).waitFor();
+  const flower=a.locator(".memoryList li").filter({hasText:"Ada stuurde een bloem aan Bo"});
+  await flower.getByRole("button",{name:"Bewaar als favoriet"}).tap();
+  await flower.getByRole("button",{name:"Favoriet wissen"}).waitFor();
+  await a.getByRole("button",{name:"Mijn favorieten tonen"}).tap();
+  assert.equal(await a.locator(".memoryList li").count(),1);
   await screenshot("fase6-herinneringen");
   await close(a);
   await screenshot("fase5-buiten");

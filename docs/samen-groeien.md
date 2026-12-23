@@ -18,9 +18,9 @@ Voer de mobiele proef en volledige PR-poort uit voor fase 1 en leg de schermen v
 
 ## Fase 2 · Samen Groeien
 
-Schema 6 voegt de bloemenhistorie en weekstekjes toe. De bonus voor een geldige wasketen is 10 gedeelde groei-eenheden. De projectie wordt na bevestiging en correctie opnieuw bepaald. Een weekstekje ontstaat op zijn vroegst zondag 18.00 uur. Alle werkelijk aangemaakte en toegewezen, niet afgezegde beurten in de week moeten klaar zijn. Dagen met afwezigheid van beide bewoners tellen buiten de voorwaarde. De recaps volgen de laatste twaalf weken. Tijd en namen komen van de server. Bloemen kosten geen saldo. Een bevestigde taak of overname biedt een bedankje en de vensterbank biedt een losse bloem.
+Schema 6 voegt de bloemenhistorie en weekstekjes toe. De bonus voor een geldige wasketen is 10 gedeelde groei-eenheden. De projectie wordt na bevestiging en correctie opnieuw bepaald. Een weekstekje ontstaat op zijn vroegst zondag 18.00 uur. Alle werkelijk aangemaakte en toegewezen, niet afgezegde beurten in de week moeten klaar zijn. Dagen met afwezigheid van beide bewoners tellen buiten de voorwaarde. De twaalf recente weken staan direct klaar. De eindfase opent oudere recaps via een datumkeuze. Tijd en namen komen van de server. Bloemen kosten geen saldo. Een bevestigde taak of overname biedt een bedankje en de vensterbank biedt een losse bloem.
 
-Go-proeven gebruiken een echte wasketen, één of twee uitvoerders, undo en herbevestiging, bloemenreplay en een week over de jaargrens. Fase 2 moet de eigen volledige PR-controle nog afronden.
+Go-proeven gebruiken een echte wasketen, één of twee uitvoerders, undo en herbevestiging, bloemenreplay en een week over de jaargrens. Fase 2 heeft zeven groene controles.
 
 De beloning voor lang open werk hoort bij fase 4, wanneer zaden beschikbaar zijn. Projectdecoratie hoort bij fase 6, wanneer bestaande beurten tot een project kunnen worden gegroepeerd.
 
@@ -48,4 +48,17 @@ De productiebuild in deze fase bevat 94,67 kB gzip start-JavaScript en 2,30 kB g
 
 Schema 10 voegt projecten met bestaande, nog open beurten toe. Afvinken verandert geen projectplanning. Een voltooid project levert eenmalig een gedeeld tuinitem op. Seizoenscatalogi keren terug op de lokale kalender en eigendom blijft bewaard. Tuin en daktuin gebruiken dezelfde plaatsingen als het huis. Herinneringen en jaartotalen komen van echte bevestigde gebeurtenissen; een leeg jaar krijgt een rustige staat. De Go-proef gebruikt winter over de jaargrens, alle seizoenen, 29 februari, een herhaald aanbod, projectcorrectie en herstel.
 
-Zie [gegevensmodel en herstel](samen-groeien-architectuur.md). De volgende stap is verificatie van de actuele zes PR-hoofden en de schermvoorbeelden. Geen migratie wordt toegepast buiten een synthetische database.
+Zie [gegevensmodel en herstel](samen-groeien-architectuur.md). Favorieten zijn per bewoner en oudere weekrecaps zijn via een datum op te halen. Een recente week blijft beschikbaar in de laatst bewaarde momentopname. Voor oudere weken is verbinding nodig. Projectdecor bewaart de gekozen projectnaam.
+
+## Review en bewijs
+
+| Fase | PR | CI |
+|---|---|---|
+| 1 | [#15](https://github.com/michaldewit/samenthuis/pull/15) | [51344947125](https://github.com/michaldewit/samenthuis/actions/runs/51344947125) |
+| 2 | [#16](https://github.com/michaldewit/samenthuis/pull/16) | [51347197608](https://github.com/michaldewit/samenthuis/actions/runs/51347197608) |
+| 3 | [#17](https://github.com/michaldewit/samenthuis/pull/17) | [51349911348](https://github.com/michaldewit/samenthuis/actions/runs/51349911348) |
+| 4 | [#18](https://github.com/michaldewit/samenthuis/pull/18) | [51346533931](https://github.com/michaldewit/samenthuis/actions/runs/51346533931) |
+| 5 | [#19](https://github.com/michaldewit/samenthuis/pull/19) | [51348538459](https://github.com/michaldewit/samenthuis/actions/runs/51348538459) |
+| 6 | [#20](https://github.com/michaldewit/samenthuis/pull/20) | [51348856328 eerste volledige reis](https://github.com/michaldewit/samenthuis/actions/runs/51348856328) |
+
+[Privéschermen en voor/na](https://github.com/michaldewit/samenthuis/tree/preview/groei/groei). De end-to-end proef gebruikt lokaal `CHROMIUM=/usr/bin/chromium bash tests/server.sh growth`. In beide mobiele CI-profielen controleert hij de echte app van offline tik tot jaaroverzicht. De OS-proeven meten afzonderlijk procesherstel. De laatste CI-run en iPhone-opnames staan in de eind-PR. Het controlepunt voor hervatting is de status van #17 en de laatste commit van #20, plus eventuele herstelmeldingen vóór review. Main blijft op 9e8b1f8.

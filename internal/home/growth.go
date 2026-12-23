@@ -184,7 +184,7 @@ func windowsill(d reader, actor string) (Garden, error) {
 	if err != nil {
 		return g, err
 	}
-	g.Outside, err = readOutside(d, time.Now())
+	g.Outside, err = readOutside(d, actor, time.Now())
 	return g, err
 }
 
