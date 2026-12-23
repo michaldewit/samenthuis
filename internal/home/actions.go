@@ -20,6 +20,11 @@ type Action struct {
 }
 
 func Apply(d *sql.DB, actor string, a Action) int {
+	return applyAt(d, actor, a, time.Now())
+}
+
+// applyAt is the same transactional path under a controlled test clock.
+func applyAt(d *sql.DB, actor string, a Action, clock time.Time) int {
 	if a.ID == "" || a.Target == "" {
 		return 400
 	}
@@ -48,7 +53,7 @@ func Apply(d *sql.DB, actor string, a Action) int {
 	if e != sql.ErrNoRows {
 		return 503
 	}
-	now := time.Now().UnixMilli()
+	now := clock.UnixMilli()
 	code = change(tx, actor, a, now)
 	if code >= 500 {
 		return code
@@ -85,6 +90,8 @@ func Apply(d *sql.DB, actor string, a Action) int {
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	switch a.Kind {
+	case "growthPreference":
+		return changeGrowthPreference(tx, actor, a, now)
 	case "memoryStar":
 		return starMemory(tx, actor, a)
 	case "project":

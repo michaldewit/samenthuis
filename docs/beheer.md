@@ -8,7 +8,7 @@ export testdir="$(mktemp -d)"
 ST_DB="$testdir/hersteld.db" ./samenthuis restore "$testdir/proef.db"
 ```
 
-Backup maakt via VACUUM INTO een zelfstandige kopie. Beide opdrachten controleren schema, integriteit en verwijzingen vóór publicatie. Het doelbestandssysteem moet harde koppelingen ondersteunen. Herstel gebruikt een onveranderlijk exportbestand met schema 3 t/m 10 en vernieuwt de epoch. Meld opnieuw aan, vergelijk beide accounts, boodschappen, zorgmomenten en weekbalans. Controleer oude wachtrijen handmatig. Plan externe kopieën en test deze afzonderlijk.
+Backup maakt via VACUUM INTO een zelfstandige kopie. Beide opdrachten controleren schema, integriteit en verwijzingen vóór publicatie. Het doelbestandssysteem moet harde koppelingen ondersteunen. Herstel gebruikt een onveranderlijk exportbestand met schema 3 t/m 11 en vernieuwt de epoch. Meld opnieuw aan, vergelijk beide accounts, boodschappen, zorgmomenten en weekbalans. Controleer oude wachtrijen handmatig. Plan externe kopieën en test deze afzonderlijk.
 
 ## Updateproef
 

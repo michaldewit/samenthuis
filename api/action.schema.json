@@ -767,6 +767,37 @@
         "Version",
         "Enabled"
       ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "growthPreference"
+        },
+        "Target": {
+          "enum": [
+            "personal",
+            "shared",
+            "cat"
+          ]
+        },
+        "Version": {
+          "const": 1
+        },
+        "Enabled": {
+          "type": "boolean"
+        },
+        "Quantity": {
+          "enum": [
+            "uit",
+            "mild",
+            "droog"
+          ]
+        }
+      },
+      "required": [
+        "Kind",
+        "Version"
+      ]
     }
   ]
 }

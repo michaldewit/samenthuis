@@ -51,3 +51,5 @@ Afvinken, correctie en projecttoekenning committen samen met het bestaande ontva
 - Persoonlijk verbergen geldt voor de actieve sessie. Het uiterlijk per seizoen is een gedeelde huisinstelling. Actuele beelden en geauthenticeerde foto's gebruiken de bestaande privéverbinding.
 - Het plantenboek en de winkel hebben lokale bedragen en voorbeelden. Historie bewaart de oorspronkelijke prijs. Het gedrag bij betaald reserveren blijft online.
 - De geautomatiseerde apparaatproeven gebruiken Chromium, WebKit, Android Emulator en iOS Simulator. Fysieke OS-meldingen, werkelijk geheugengebruik bij druk op mobiele apparaten en Proxmox vereisen afzonderlijke praktijkproeven.
+
+Schema 11 voegt alleen voorkeuren voor plantconditie en de kat toe. Conditie wordt afgeleid uit dezelfde bevestigde beurten en afrondingen. De kat leest bestaande gebeurtenissen. Er is geen apart tegoed, geen nieuw achtergrondproces en geen afsterftransactie. Zie [het 2.0-controlepunt](samen-groeien.md#samen-groeien-20).

@@ -1,3 +1,4 @@
+import { CatNotice, GrowthSettings, PlantCondition, type Climate } from "./vitality";
 import { ChevronRight, Droplet, Sprout, Sun } from "lucide-react";
 import { useState } from "react";
 import { Street } from "./Street";
@@ -9,7 +10,7 @@ import { SpeciesArt, type Book } from "./collection";
 import type { Together } from "./together";
 
 type Plant = { Seat: number; Total: number; Version: number; Name: string; Resident: string; Pots: string[] | null };
-export type Garden = { Seat: number; Version: number; Visible: boolean; Plants: Plant[]; Stages: number[]; SunToday: boolean; Together?: Together; Book?: Book; Shop?: Shop; House?: House; Outside?: Outside };
+export type Garden = { Seat: number; Version: number; Visible: boolean; Plants: Plant[]; Stages: number[]; SunToday: boolean; Together?: Together; Book?: Book; Shop?: Shop; House?: House; Outside?: Outside; Climate?: Climate };
 export type Tend = (kind: string, target: string, version: number, fields: { Title?: string; Enabled?: boolean; Quantity?: string; Minutes?: number; From?: string; Targets?: string[] }) => Promise<void>;
 const species = ["Monstera", "Pannenkoekplant", "Calathea"];
 const stages = ["Zaadje", "Ontkiemd", "Jong plantje", "In de groei", "Volwassen", "Volgroeid"];
@@ -42,12 +43,13 @@ export function PlantArt({ seat, level, pot = "klei" }: { seat: number; level: n
 }
 const current = (p: Plant) => Math.max(0, p.Total - (p.Pots?.length ?? 0)*100);
 
-export function SillEntry({ garden, open }: { garden: Garden; open: () => void }) {
+export function SillEntry({ garden, open, pending }: { garden: Garden; open: () => void; pending?: boolean }) {
   const shared = garden.Plants[0];
+  const critical = !pending && [garden.Climate?.Personal, garden.Climate?.Shared].some(p => p?.State === "critical");
   return (
     <button className="sillEntry panel" onClick={open}>
       <span className="sillThumb"><PlantArt seat={0} level={shared.Pots?.length ? 5 : Math.max(0, garden.Stages.filter(n => n <= shared.Total).length - 1)}/></span>
-      <span><strong>Onze vensterbank</strong><small>{shared.Pots?.includes("glas") ? "Een stekje in het glas" : garden.SunToday ? "Vandaag kreeg de monstera zon" : shared.Total ? `Samen nog ${100-current(shared)} tot een stekje` : "Jullie planten staan klaar"}</small></span>
+      <span><strong>Onze vensterbank</strong><small>{critical ? "Een plant kan herstellen" : shared.Pots?.includes("glas") ? "Een stekje in het glas" : garden.SunToday ? "Vandaag kreeg de monstera zon" : shared.Total ? `Samen nog ${100-current(shared)} tot een stekje` : "Jullie planten staan klaar"}</small></span>
       <ChevronRight aria-hidden="true"/>
     </button>
   );
@@ -75,15 +77,18 @@ export function Windowsill({ garden, pending, tend }: { garden: Garden; pending:
         </div>
       </div>
       {pending && <p className="sillPending" role="status">Wacht op synchronisatie · je ziet de bevestigde groei.</p>}
+      {!pending && garden.Climate?.Cat && <CatNotice cat={garden.Climate.Cat}/>}
       {garden.Plants.map(plant => {
         const progress = current(plant);
         const level = plant.Pots?.length ? 5 : Math.max(0, garden.Stages.filter(n => n <= progress).length - 1);
         const own = plant.Seat === garden.Seat;
         const editable = own || plant.Seat === 0;
+        const condition = plant.Seat === 0 ? garden.Climate?.Shared : own ? garden.Climate?.Personal : null;
         return <section key={plant.Seat} className="sillPlant">
           <PlantArt seat={plant.Seat} level={level}/>
           <div>
             <h3>{plant.Name || species[plant.Seat]}</h3>
+            {!pending && condition && <PlantCondition condition={condition}/>}
             <p>{plant.Seat ? `Van ${plant.Resident}` : "Van jullie samen"} · {stages[level]}</p>
             <progress value={progress} max={100} aria-label={`Groei van ${plant.Name || species[plant.Seat]}`}/>
             <p data-testid={`plant-growth-${plant.Seat}`}>{plant.Seat ? <Droplet/> : <Sun/>} {progress} van 100 {plant.Seat ? "druppels" : "groei"}</p>
@@ -110,5 +115,5 @@ export function Windowsill({ garden, pending, tend }: { garden: Garden; pending:
   );
 }
 export function SillToggle({ garden, tend }: {garden: Garden; tend: Tend}) {
-  return <div className="sillSetting"><button className="option" onClick={()=>void tend("garden","self",garden.Version,{Enabled:!garden.Visible})}><Sprout/>{garden.Visible ? "Samen Groeien verbergen" : "Samen Groeien tonen"}</button><p>Ook als je de planten verbergt, dragen afgeronde taken bij aan jullie gezamenlijke plant.</p></div>;
+  return <div className="sillSetting"><button className="option" onClick={()=>void tend("garden","self",garden.Version,{Enabled:!garden.Visible})}><Sprout/>{garden.Visible ? "Samen Groeien verbergen" : "Samen Groeien tonen"}</button><p>Ook als je de planten verbergt, dragen afgeronde taken bij aan jullie gezamenlijke plant.</p>{garden.Climate && <GrowthSettings climate={garden.Climate} tend={tend}/>}</div>;
 }

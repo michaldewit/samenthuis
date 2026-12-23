@@ -79,6 +79,27 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(device.viewport.width);
+  const growthSettings = async (tab, name) => {
+    await tab.getByLabel("Beheer, " + name).tap();
+    await tab.getByText("Plantconditie en de kat", { exact: true }).tap();
+  };
+  const personal = page.getByRole("button", {name:"Conditie van mijn plant"});
+  const shared = (tab) => tab.getByRole("button", {name:"Ik wil conditie voor onze plant"});
+  await growthSettings(page, "Ada");
+  await expect(personal).toHaveAttribute("aria-pressed", "false");
+  await personal.tap();
+  await expect(personal).toHaveAttribute("aria-pressed", "true");
+  await shared(page).tap();
+  await expect(page.getByText(/zodra beide bewoners/)).toBeVisible();
+  await page.getByRole("button", {name:"Droog", exact:true}).tap();
+  await expect(page.getByRole("button", {name:"Droog", exact:true})).toHaveAttribute("aria-pressed","true");
+  await page.keyboard.press("Escape");
+  await growthSettings(bo, "Bo");
+  await shared(bo).tap();
+  await expect(shared(bo)).toHaveAttribute("aria-pressed","true");
+  await bo.keyboard.press("Escape");
+  await expect.poll(async()=> (await snapshot(page)).garden.Climate.Shared?.State).toBe("healthy");
+  await expect.poll(async()=> (await snapshot(bo)).garden.Climate.Cat).toBeNull();
   const first = "Vaatwasser uitruimen";
   await expect(card(bo, first)).toBeVisible();
   await bo.waitForFunction(() => window.events.length > 0);
@@ -102,6 +123,8 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await expect(entry(bo)).toBeFocused();
   await entry(page).tap();
   await expect(page.getByTestId("plant-growth-1")).toContainText("5 van 100");
+  await expect(page.locator("[data-vitality=healthy]")).toHaveCount(2);
+  await expect(page.locator("[data-cat-pose]")).toBeVisible();
   await page.getByText("Plant een naam geven").tap();
   await page.getByRole("textbox", { name: "Naam" }).fill("Kleine ronde blaadjes");
   await page.getByText("Naam bewaren").tap();

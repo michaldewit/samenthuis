@@ -916,7 +916,7 @@ function App() {
                 {state.garden.Book && <button className="option" onClick={()=>open("book")}>Plantenboek</button>}
                 {state.garden.Shop && <button className="option" onClick={()=>open("shop")}>Tuincentrum</button>}
                 {household && <button className="option" onClick={()=>open("house")}>Ons huis</button>}
-                <Windowsill garden={state.garden} pending={queue.some(a => a.Kind === "done") || message.includes("Offline")} tend={tend}/>
+                <Windowsill garden={state.garden} pending={queue.length > 0 || Boolean(message)} tend={tend}/>
               </Sheet>
             )}
             {sheet === "flower" && state.garden?.Visible && state.garden.Together && (
@@ -1303,7 +1303,7 @@ function App() {
                   />
                 )}
                 {view === "Vandaag" && !history && state.garden?.Visible && (
-                  <SillEntry garden={state.garden} open={() => open("sill")}/>
+                  <SillEntry garden={state.garden} pending={queue.length > 0 || Boolean(message)} open={() => open("sill")}/>
                 )}
                 {!history && !budget && (
                   <div className="heading">

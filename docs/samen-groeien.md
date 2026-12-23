@@ -62,3 +62,19 @@ Zie [gegevensmodel en herstel](samen-groeien-architectuur.md). Favorieten zijn p
 | 6 | [#20](https://github.com/michaldewit/samenthuis/pull/20) | [51348856328 eerste volledige reis](https://github.com/michaldewit/samenthuis/actions/runs/51348856328) |
 
 [Privéschermen en voor/na](https://github.com/michaldewit/samenthuis/tree/preview/groei/groei). De end-to-end proef gebruikt lokaal `CHROMIUM=/usr/bin/chromium bash tests/server.sh growth`. In beide mobiele CI-profielen controleert hij de echte app van offline tik tot jaaroverzicht. De OS-proeven meten afzonderlijk procesherstel. De laatste CI-run en iPhone-opnames staan in de eind-PR. Het controlepunt voor hervatting is de status van #17 en de laatste commit van #20, plus eventuele herstelmeldingen vóór review. Main blijft op 9e8b1f8.
+
+## Samen Groeien 2.0
+
+De oorspronkelijke zes fasen staan op main vanaf f15cce9. Gebruik de [2.0-specificatie](samen-groeien-2.0.md) voor het vervolg. Dit technische controlepunt gaat over 3.1 en 3.2. De winkel, wereldhoofdstukken en verdere seizoensinhoud volgen daarna.
+
+Schema 11 voegt voorkeuren toe. Zonder voorkeur blijven conditie en kattencommentaren uit. Persoonlijke en gezamenlijke conditie zijn los instelbaar. De gezamenlijke plant krijgt pas een conditie als beide bewoners deelnemen, vanaf de laatste opt-in. Opt-out werkt meteen. Een nieuwe deelname begint bij 100 zonder oude beurten mee te tellen.
+
+Conditie is een projectie over bevestigde gegevens. Een toegewezen geplande beurt krijgt 36 uur respijt. De aftrek is maximaal 12 per Amsterdamse dag en herstel maximaal 22 per dag. Afwezigheid, overname, handmatig uitstel en losse extra beurten vallen buiten de beoordeling. Zonder nieuwe gemiste beurten ontstaat geen nieuwe aftrek. De projectie gebruikt het bevestigde voltooiingstijdstip. Latere synchronisatie en undo kunnen een eerder berekende toestand herstellen. Groei, stekjes, zaden en eigendom blijven vrij van deze projectie.
+
+Afsterven staat uit. De server kent de wachtrij van niet-verbonden en oudere clients onvoldoende. Een latere versie vereist een duurzaam toestelregister met een bevestigingsperiode waarin elk geregistreerd toestel zijn lege wachtrij en conflictvrije toestand bewijst. Voor de gedeelde plant zijn daarna twee expliciete toestemmingen nodig. Een kritieke plant heeft een afzonderlijk tijdstip voor een herstelvenster van ten minste 48 uur. Voor afsterven moet een expliciet getoonde waarschuwing ook aantoonbaar zijn. De visuele status Afgestorven is gereserveerd voor het herbarium.
+
+De kattenregels staan in data/kat.json. Aan elke situatie hangen prioriteit, vervaltijd, minimumperiode tussen tekstwissels en twee tonen. Refresh en herhaalberichten produceren binnen dezelfde periode dezelfde keuze. De kat krijgt geen saldo of eigen taken.
+
+### Hervatting
+
+Deze technische versie dient als basis voor de visuele beoordeling. Ontwerp herkenbare poses voor de zeven kattenreacties en aparte conditielagen voor de plant. Leg actuele 360- en 400-pixelweergaven vast en voer de mobiele regressiecontrole uit. De bestaande kattenschets is tijdens deze technische ronde behouden. Pas na beeldbeoordeling en verse vereiste controles is dit een merge-kandidaat.

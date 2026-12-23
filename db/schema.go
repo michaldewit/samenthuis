@@ -31,3 +31,6 @@ var House string
 
 //go:embed 010_garden.sql
 var Garden string
+
+//go:embed 011_vitality.sql
+var Vitality string

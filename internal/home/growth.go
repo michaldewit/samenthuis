@@ -129,11 +129,17 @@ type Garden struct {
 	Shop          *Shop
 	House         *House
 	Outside       *Outside
+	Climate       *GrowthClimate
 }
 
 func windowsill(d reader, actor string) (Garden, error) {
 	var g Garden
 	err := d.QueryRow("select seat,visible,version from plant join member using(seat) where member.id=?", actor).Scan(&g.Seat, &g.Visible, &g.Version)
+	if err != nil {
+		return g, err
+	}
+	now := time.Now()
+	g.Climate, err = readGrowthClimate(d, g.Seat, g.Visible, now)
 	if err != nil || !g.Visible {
 		return g, err
 	}
