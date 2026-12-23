@@ -79,9 +79,14 @@ func Apply(d *sql.DB, actor string, a Action) int {
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	switch a.Kind {
+	case "homeMove", "homeUndo", "homeLook":
+		return changeHouse(tx, actor, a, now)
+	case "bookDisplay":
+		// The older book button uses the same placement transaction.
+		return displayPlant(tx, actor, a, now)
 	case "rewardSave", "rewardState", "redeem", "redemption", "decor", "realPlant":
 		return shopAction(tx, actor, a, now)
-	case "bookName", "bookNext", "bookCutting", "bookDisplay":
+	case "bookName", "bookNext", "bookCutting":
 		return collect(tx, actor, a, now)
 	case "flower", "weekPot":
 		return appreciate(tx, actor, a, now)

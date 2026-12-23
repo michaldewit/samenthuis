@@ -18,7 +18,7 @@ import {
   UsersRound,
   BrushCleaning,
 } from "lucide-react";
-import { Street } from "./Street";
+import { Street, type StreetHome } from "./Street";
 const tabs = {
   Vandaag: Sun,
   Planning: CalendarDays,
@@ -198,16 +198,20 @@ export function Hero({
   done,
   total,
   growing,
+  home,
+  onHouse,
 }: {
   today: string;
   done: number;
   total: number;
   growing?: boolean;
+  home?: StreetHome;
+  onHouse?: () => void;
 }) {
   let pct = Math.round((done * 100) / Math.max(1, total));
   return (
     <section className="hero">
-      <Street growing={growing} />
+      <Street growing={growing} home={home} onHouse={onHouse}/>
       <div className="intro">
         <h1 tabIndex={-1}>Vandaag</h1>
         <p>{date(today)}</p>

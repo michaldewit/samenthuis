@@ -69,7 +69,7 @@ func unlockPlants(tx *sql.Tx, now time.Time) (int64, error) {
 func plantBook(d reader, seat int) (*Book, error) {
 	b := &Book{Catalogue: species, Plants: []Specimen{}, Unlocked: []string{}, FreeCuttings: []int{}}
 	rows, err := d.Query(`select p.id,p.species,case when p.source='starter' then g.name else p.name end,
- coalesce(m.name,''),p.source,p.seat,case when p.source='starter' then g.version else p.version end,p.acquired,exists(select 1 from collection_display x where x.specimen=p.id)
+ coalesce(m.name,''),p.source,p.seat,case when p.source='starter' then g.version else p.version end,p.acquired,exists(select 1 from house_placement x where x.item=p.id and x.slot like 'raam-%')
  from specimen p join plant g using(seat) left join member m using(seat) order by p.acquired,p.id`)
 	if err != nil {
 		return nil, err
@@ -143,9 +143,6 @@ func collect(tx *sql.Tx, actor string, a Action, now int64) int {
 		} else {
 			res, err = tx.Exec("update specimen set name=?,version=version+1 where id=? and seat=? and version=?", name, a.Target, seat, a.Version)
 		}
-	case "bookDisplay":
-		res, err = tx.Exec(`insert into collection_display select p.seat,p.id from specimen p join plant g using(seat) where p.id=? and p.seat=? and (case when p.source='starter' then g.version else p.version end)=?
-  on conflict(seat) do update set specimen=excluded.specimen`, a.Target, seat, a.Version)
 	case "bookNext", "bookCutting":
 		var allowed bool
 		if err = tx.QueryRow("select exists(select 1 from species_unlock where species=? and seat in (0,?))", a.Title, seat).Scan(&allowed); err != nil {

@@ -37,3 +37,9 @@ Schema 8 bewaart winkelkeuzes, aanvragen, akkoord, terugbetaling en geschiedenis
 Met echte sjablonen als scenario levert een rustige week (T01/T02/T03/T22) ongeveer één persoonlijk zaad en twee gedeelde zaden. Een gemiddelde week met tweemaal dezelfde groep plus de wasketen levert per persoon enkele zaden en 13 gedeelde zaden bij vier zonnedagen en een succesvolle week. Zeven zonnedagen en een succesvolle week leveren 19 gedeelde zaden. Een film van 10 zaden vraagt meerdere normale weken. Samen uit eten kost gemiddeld vier weken. Het weekendje blijft een langetermijnvoorbeeld en is lokaal te wijzigen. Alle scenario’s zijn rekenvoorbeelden, zonder minimumwerk of deadline.
 
 Tests controleren gelijktijdig aanvragen, prijsbehoud, onvoldoende fondsen, correctie, annulering, archief en herstel van foto's. Fase 5 koppelt de gekochte items aan plaatsen in huis.
+
+## Fase 5 · Ons huis
+
+Schema 9 migreert de vensterbank naar één indeling met unieke plekken. Elke wijziging gebruikt de actuele indelingsversie. Een bezette plek wisselt terug naar de oude plek, of gaat naar opslag als het gekozen item daar stond. De laatst bevestigde verplaatsing kan door de uitvoerder ongedaan worden gemaakt. De ramen op Vandaag volgen dezelfde indeling. De vijf kamers hebben vaste vrije plaatsen vanaf 1, 3, 5 of 10 volwassen planten of weekstekjes. Het dagelijks uiterlijk is als huishouden instelbaar. Het huisvenster wordt afzonderlijk geladen en staat na de serviceworkerinstallatie ook in de offline cache.
+
+De productiebuild in deze fase bevat 94,67 kB gzip start-JavaScript en 2,30 kB gzip voor de losse huisbundel. De test beweegt, wisselt, bewaart in opslag en controleert versie en undo. De mobiele proef controleert een wijziging in twee sessies.

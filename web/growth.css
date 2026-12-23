@@ -58,3 +58,8 @@
 .gardenShop .bookGrid [aria-pressed="true"] {outline:2px solid #317877;outline-offset:-2px}
 .realPlants img {display:block;max-width:100%;max-height:225px;object-fit:contain;border-radius:12px;margin:8px auto}
 .realPlants textarea {width:100%;min-height:88px}
+.emptySill,.sillObject {width:min(26%,96px)}
+.sillForeground .sillObject svg {width:32px;height:36px}
+.street:has(.streetHouseTap) {z-index:0;pointer-events:none}
+.streetHouseTap {pointer-events:auto;cursor:pointer}
+.hero .intro {position:relative;pointer-events:none}
