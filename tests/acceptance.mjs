@@ -317,24 +317,15 @@ try {
         .click();
       await tab.getByLabel("Product", { exact: true }).fill(product);
       await tab.getByLabel("Hoeveelheid").fill(qty);
-      const submitted = tab.waitForEvent("console", {
-        predicate: (m) => m.text() === "product-submit-" + qty,
+      // The separate mobile suite exercises real taps. Dispatch the native
+      // form path here so WebKit background-tab focus cannot swallow a key.
+      const submitted = await tab.locator(".addProduct").evaluate(form => {
+        let value;
+        form.addEventListener("submit", () => { value = form.elements.qty.value; }, {once:true});
+        form.requestSubmit(form.querySelector("button"));
+        return value;
       });
-      await tab.locator(".addProduct").evaluate((form) => {
-        form.addEventListener(
-          "submit",
-          () => {
-            console.log("product-submit-" + form.elements.qty.value);
-          },
-          { once: true },
-        );
-      });
-      await Promise.all([
-        submitted,
-        tab
-          .getByRole("button", { name: "Toevoegen", exact: true })
-          .press("Enter"),
-      ]);
+      assert.equal(submitted, qty);
       console.log("OK submit", round, qty);
     }
     // Wait for each IndexedDB commit in the writing tab. Mobile WebKit may

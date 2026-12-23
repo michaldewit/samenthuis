@@ -437,6 +437,55 @@
         "Version",
         "Title"
       ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "flower"
+        },
+        "Title": {
+          "enum": [
+            "tulp",
+            "roos",
+            "zonnebloem",
+            "madelief",
+            "korenbloem"
+          ]
+        },
+        "Quantity": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "Version": {
+          "const": 1
+        }
+      },
+      "required": [
+        "Kind",
+        "Title",
+        "Version"
+      ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "weekPot"
+        },
+        "Title": {
+          "enum": [
+            "zee",
+            "klei"
+          ]
+        },
+        "Version": {
+          "const": 1
+        }
+      },
+      "required": [
+        "Kind",
+        "Title",
+        "Version"
+      ]
     }
   ]
 }

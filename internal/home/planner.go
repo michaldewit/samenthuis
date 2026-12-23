@@ -125,7 +125,11 @@ func Plan(d *sql.DB, now time.Time) error {
 			}
 		}
 	}
-	if changed {
+	n, err := settleWeeks(tx, now)
+	if err != nil {
+		return err
+	}
+	if changed || n > 0 {
 		if _, e = tx.Exec("update home set rev=rev+1"); e != nil {
 			return e
 		}

@@ -101,6 +101,9 @@ func reconcile(tx *sql.Tx, date string, now int64) error {
 	if err != nil {
 		return err
 	}
+	if err := reconcileLaundry(tx); err != nil {
+		return err
+	}
 	// A correction never deletes a cutting. The next unearned threshold stays fixed.
 	_, err = tx.Exec(`insert or ignore into cutting
  with recursive earned(seat,n,last) as (
@@ -121,6 +124,7 @@ type Garden struct {
 	Plants        []Plant
 	Stages        []int
 	SunToday      bool
+	Together      *Together
 }
 
 func windowsill(d reader, actor string) (Garden, error) {
@@ -156,7 +160,12 @@ func windowsill(d reader, actor string) (Garden, error) {
 			last.Pots = append(last.Pots, pot)
 		}
 	}
-	return g, rows.Err()
+	if err = rows.Err(); err != nil {
+		return g, err
+	}
+	rows.Close()
+	g.Together, err = togetherView(d, time.Now())
+	return g, err
 }
 
 func tend(tx *sql.Tx, actor string, a Action) int {
