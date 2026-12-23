@@ -61,10 +61,27 @@ if [[ "$1" == avd ]]; then
   adb logcat -b crash -c
   open_app "$ST_ORIGIN/__smoke"
   refocused=no
+  dependency_recovered=no
   for attempt in {1..14}; do
     sleep 2
     if grep -Fxq smoke "$PROGRESS"; then break; fi
-    if ! adb shell pidof "$package"; then break; fi
+    if ! adb shell pidof "$package"; then
+      # A cold Play Store image can restart its provider during first run.
+      # Repair only this evidenced runner dependency, before opening the app.
+      if [[ "$dependency_recovered" == no ]] &&
+          adb shell dumpsys activity exit-info "$package" | grep -F 'DEPENDENCY DIED' &&
+          launcher; then
+        dependency_recovered=yes
+        for poll in {1..10}; do
+          if adb shell pidof com.google.android.gms; then break; fi
+          sleep 1
+        done
+        adb shell pidof com.google.android.gms
+        open_app "$ST_ORIGIN/__smoke"
+      else
+        break
+      fi
+    fi
     # Before the first handshake only, return to the still-running browser
     # if the cold AVD has returned to Launcher. Never restart a dead process.
     if [[ "$refocused" == no ]] && launcher; then
