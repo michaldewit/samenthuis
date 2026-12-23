@@ -1,3 +1,4 @@
+import { GardenShop, RealPlants } from "./shop";
 import { PlantBook } from "./collection";
 import { Appreciation, Recap } from "./together";
 import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./growth";
@@ -518,7 +519,7 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
@@ -528,6 +529,18 @@ function App() {
   const tend: Tend = (Kind,Target,Version,fields) => send("actions", {
     Kind, Target, Version, Epoch: state!.session.Epoch, ID: crypto.randomUUID(), ...fields
   });
+  async function photo(id:string, version:number, file?:File) {
+    try {
+      const response = await request("plant-photo/" + encodeURIComponent(id) + "?version=" + version + (file ? "" : "&delete=1"), {
+        method:"POST", body:file, headers:{"X-CSRF":state!.session.CSRF}
+      });
+      if (!response.ok) {
+        notify(response.status===409 ? "Deze plant is net gewijzigd. Open de laatste stand." : "Foto geweigerd. Kies JPEG of PNG binnen de aangegeven grenzen.");
+        return;
+      }
+      await refresh();
+    } catch {notify("Geen verbinding. De foto is niet bevestigd.");}
+  }
   const day = selected || state?.today || "";
   const shopping = state?.items.filter((i) => i.state === "open") ?? [];
   const names = state?.balance.map((b) => b.name) ?? [];
@@ -879,6 +892,7 @@ function App() {
               <Sheet message={message} title="Onze vensterbank" close={close}>
                 {state.garden.Together && <div className="sillButtons"><button onClick={()=>{setThanks("");open("flower");}}>Stuur een bloem</button><button onClick={()=>open("recap")}>Week in bloei</button></div>}
                 {state.garden.Book && <button className="option" onClick={()=>open("book")}>Plantenboek</button>}
+                {state.garden.Shop && <button className="option" onClick={()=>open("shop")}>Tuincentrum</button>}
                 <Windowsill garden={state.garden} pending={queue.some(a => a.Kind === "done") || message.includes("Offline")} tend={tend}/>
               </Sheet>
             )}
@@ -889,8 +903,15 @@ function App() {
             )}
             {sheet === "book" && state.garden?.Visible && state.garden.Book && (
               <Sheet title="Plantenboek" close={close} message={message}>
+                {state.garden.Shop && <button className="option" onClick={()=>open("realPlants")}>Echte planten en foto’s</button>}
                 <PlantBook book={state.garden.Book} seat={state.garden.Seat} tend={tend}/>
               </Sheet>
+            )}
+            {sheet === "shop" && state.garden?.Visible && state.garden.Shop && (
+              <Sheet title="Tuincentrum" close={close} message={message}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Sheet>
+            )}
+            {sheet === "realPlants" && state.garden?.Visible && state.garden.Shop && (
+              <Sheet title="Echte planten" close={close} message={message}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Sheet>
             )}
             {sheet === "recap" && state.garden?.Visible && state.garden.Together && (
               <Sheet title="Week in bloei" close={close} message={message}>

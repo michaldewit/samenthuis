@@ -29,3 +29,11 @@ De beloning voor lang open werk hoort bij fase 4, wanneer zaden beschikbaar zijn
 Schema 7 bewaart een lokale catalogus met tien soorten, vaste namen, zeldzaamheid, groeiers, herkomst en plaatskeuze. De starters houden hun bestaande naam en identiteit. Vrijspelen, één stekje gebruiken en tonen op de vensterbank zijn afzonderlijke wijzigingen. Voor al opgebouwde huishoudens gebruikt de jubileumklok de eerste bevestigde groeibron als oudste aantoonbare datum. Voor een leeg huishouden gebruikt hij de migratiedatum. Go-tests controleren ontgrendelen, eigendom, herhaling, een schrikkeljaar en herstel.
 
 Het volgende fasewerk is fase 4. Voeg een aparte zaadportemonnee met transacties toe en bewaar foto's authentiek achter de sessie, buiten snapshots.
+
+## Fase 4 · Tuincentrum
+
+Schema 8 bewaart winkelkeuzes, aanvragen, akkoord, terugbetaling en geschiedenis. Aanvragen houden de aangeboden prijs vast en reserveren zaden. Bij een correctie wordt actueel tegoed opnieuw gecontroleerd vóór akkoord. Verdiende decoratie en historie blijven bewaard. Foto’s gebruiken kwaliteits-JPEG zonder bronmetadata, maximaal 2 MB en 2048 px per zijde, achter sessie en CSRF bij schrijven. Oude back-ups kunnen een eerder verwijderde foto bevatten. Maak en vervang die kopieën volgens het bewaarbeleid van het huishouden.
+
+Met echte sjablonen als scenario levert een rustige week (T01/T02/T03/T22) ongeveer één persoonlijk zaad en twee gedeelde zaden. Een gemiddelde week met tweemaal dezelfde groep plus de wasketen levert per persoon enkele zaden en 13 gedeelde zaden bij vier zonnedagen en een succesvolle week. Zeven zonnedagen en een succesvolle week leveren 19 gedeelde zaden. Een film van 10 zaden vraagt meerdere normale weken. Samen uit eten kost gemiddeld vier weken. Het weekendje blijft een langetermijnvoorbeeld en is lokaal te wijzigen. Alle scenario’s zijn rekenvoorbeelden, zonder minimumwerk of deadline.
+
+Tests controleren gelijktijdig aanvragen, prijsbehoud, onvoldoende fondsen, correctie, annulering, archief en herstel van foto's. Fase 5 koppelt de gekochte items aan plaatsen in huis.
