@@ -1,7 +1,7 @@
 import {
   chromium,
   expect,
-} from "../../web/node_modules/@playwright/test/index.mjs";
+} from "../../web/node_modules/playwright/test.mjs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
