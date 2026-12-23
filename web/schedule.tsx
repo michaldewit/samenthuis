@@ -1,3 +1,4 @@
+import { WeekPreview } from "./ui";
 import { useState } from "react";
 export type Plan = {
   Task: string;
@@ -37,10 +38,10 @@ export function Editor({
         uitstel kunnen de planning veranderen.
       </p>
       {plans.map((p) => (
-        <p key={p.Start}>
-          Vanaf {p.Start} ·{" "}
-          {p.Preview.join(" · ") || "geen vaste momenten deze week"}
-        </p>
+        <div key={p.Start}>
+          <strong>Vanaf {p.Start}</strong>
+          <WeekPreview times={p.Preview} />
+        </div>
       ))}
       <form
         onSubmit={(e) => {

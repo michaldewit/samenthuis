@@ -60,6 +60,65 @@ try {
   await p.getByLabel("Naam").fill("Ada");
   await p.getByLabel("Wachtwoord").fill("synthetisch-Ada!");
   await text("Aanmelden").click();
+  const original = p.viewportSize();
+  const dock = p.getByRole("navigation", { name: "Hoofdnavigatie" });
+  for (const width of [360, 400, 900]) {
+    await p.setViewportSize({ width, height: 850 });
+    for (const label of ["Boodschappen", "Planning", "Balans", "Vandaag"]) {
+      const control = dock.getByRole("button", {
+        name: new RegExp("^" + label),
+      });
+      await control.focus();
+      await control.press("Enter");
+      await p.waitForFunction(() => document.activeElement?.tagName === "H1");
+      assert.equal(await control.getAttribute("aria-current"), "page");
+      assert.equal(await dock.locator("[aria-current]").count(), 1);
+      assert.equal(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        label + " " + width,
+      );
+      const rect = await control.boundingBox();
+      assert.ok(rect.width >= 44 && rect.height >= 44);
+    }
+  }
+  const shared = p
+    .locator(".taskmain .person span:last-child")
+    .filter({ hasText: /^Samen$/ })
+    .first();
+  assert.ok(
+    await shared.evaluate(
+      (el) => el.clientHeight <= parseFloat(getComputedStyle(el).fontSize) * 2,
+    ),
+  );
+  await p.setViewportSize(original);
+  await p
+    .getByRole("button", { name: "Afvinken · Vaatwasser uitruimen" })
+    .waitFor();
+  const firstTask = p
+    .locator(".taskrow")
+    .filter({ hasText: "Vaatwasser uitruimen" });
+  await firstTask.locator(".taskmain").click();
+  await p.getByRole("dialog").getByText("Afronden", { exact: true }).click();
+  await firstTask.waitFor({ state: "detached" });
+  await p.locator(".toast").getByText("Ongedaan maken").click();
+  await firstTask.waitFor();
+  console.log("OK keyboard, focus, touch targets and width at 360/400/900");
+  const dismiss = async () => {
+    await p.keyboard.press("Escape");
+    await p.locator("dialog").waitFor({ state: "detached" });
+  };
+  const profile = p.getByLabel("Beheer, Ada");
+  await profile.focus();
+  await profile.press("Enter");
+  await p.getByRole("dialog").waitFor();
+  await dismiss();
+  await p.waitForFunction(() =>
+    document.activeElement?.classList.contains("avatar"),
+  );
+  await profile.click();
   await text("Dagoverzicht om 08.00").click();
   await text("Meldingen toestaan").click();
   await p.getByText(/Meldingen niet beschikbaar/).waitFor();
@@ -74,6 +133,8 @@ try {
   assert.deepEqual(await p.evaluate(() => window.probe.calls), [true, false]);
   await text("Dagoverzicht om 08.00").click();
   console.log("OK mocked notification opt-in, denial and revocation");
+  await dismiss();
+  await p.locator(".heading .filter").click();
   await text("Ik heb 15 minuten").click();
   await text("Licht werk").click();
   assert.equal(
@@ -82,13 +143,16 @@ try {
   );
   await text("Ik heb 15 minuten").click();
   await text("Licht werk").click();
-  await text("Planning en sjablonen").click();
+  await text("Toepassen").click();
+  await dock.getByRole("button", { name: "Planning" }).click();
+  await text("Taaksjablonen beheren").click();
   const row = p
-    .locator("details details")
+    .locator(".sheetBody > details")
     .filter({ hasText: "Katten voeren en water geven · aan" })
     .last();
   await row.locator("summary").first().click();
   await row.getByText("Rooster en komende zeven dagen").click();
+  assert.ok((await row.locator("time").count()) > 0);
   await row.locator("input[name=slot]").first().fill("07:15");
   await row.getByText("Rooster opslaan").click();
   await row.locator("summary").first().waitFor();
@@ -97,6 +161,7 @@ try {
     await p.locator("article").filter({ hasText: "Katten voeren" }).count(),
     2,
   );
+  await dismiss();
   await text("Afwezigheid").click();
   const today = await p.locator("[name=From]").first().getAttribute("min");
   for (const field of ["From", "Through"])
@@ -111,27 +176,36 @@ try {
     .getByText("Intrekken", { exact: true })
     .click();
   await text("Ada · " + today + " – " + today).waitFor({ state: "detached" });
-  await text("Planning en sjablonen").click();
+  await dismiss();
+  await dock.getByRole("button", { name: "Vandaag" }).click();
   console.log("OK dated schedule, open care, absence and cancellation");
   const card = (t) => p.locator("article").filter({ hasText: t });
   const kitchen = card("Aanrecht en tafel afnemen");
-  await kitchen.getByText("Opties").click();
+  const details = kitchen.locator(".taskmain");
+  await details.click();
   await kitchen.getByText("Overnemen").click();
-  await kitchen.getByText(/Ada ·/).waitFor();
+  await kitchen
+    .getByText("Ada", { exact: true })
+    .waitFor({ state: "attached" });
+  await details.click();
   await kitchen.getByText("Morgen").click();
   await kitchen.getByText(/gepland/).waitFor();
+  await details.click();
   await kitchen.getByText("Overslaan").click();
   await kitchen.waitFor({ state: "detached" });
-  await text("Historie").click();
+  await p.getByRole("button", { name: "Historie", exact: true }).click();
   await kitchen.getByText("Ongedaan maken").click();
   await kitchen.waitFor({ state: "detached" });
   await text("Terug").click();
   await kitchen.waitFor();
+  await text("Taak").click();
   await text("+ Waslading").click();
   for (const task of ["Was voorbereiden", "Was draaien"])
-    await card(task).getByText("Afvinken").click();
+    await card(task)
+      .getByRole("button", { name: /^Afvinken ·/ })
+      .click();
   await card("Was verwerken").waitFor();
-  await text("Historie").click();
+  await p.getByRole("button", { name: "Historie", exact: true }).click();
   const parent = card("Was voorbereiden");
   await parent.getByText("Minuten corrigeren").click();
   await parent.locator("[name=me]").fill("3");
@@ -146,22 +220,37 @@ try {
   console.log("OK corrected laundry time and retained child");
   const q = await ctx.newPage();
   await q.goto(url);
-  await q.getByText("Welkom, Ada").waitFor();
+  await q.getByLabel("Beheer, Ada").waitFor();
   await ctx.setOffline(true);
   async function add(tab, qty) {
-    await tab.getByText(/Boodschappen ·/).click();
+    await tab
+      .getByRole("navigation")
+      .getByRole("button", { name: "Boodschappen" })
+      .click();
     await tab.getByLabel("Product", { exact: true }).fill("Proefbrood");
     await tab.getByLabel("Hoeveelheid").fill(qty);
-    await tab.getByText("Toevoegen", { exact: true }).click();
+    await tab.getByRole("button", { name: "Toevoegen", exact: true }).click();
   }
+  // Wait for each IndexedDB commit in the writing tab. Mobile WebKit may
+  // suspend background tabs, so check the other view on actual activation.
+  await p.bringToFront();
   await add(p, "1");
+  await p.getByText(/1 wachtend/).waitFor();
+  await q.bringToFront();
   await q.getByText(/1 wachtend/).waitFor();
   await add(q, "2");
+  await q.getByText(/2 wachtend/).waitFor();
+  await p.bringToFront();
   await p.getByText(/2 wachtend/).waitFor();
   await ctx.setOffline(false);
   await p.getByText(/Conflict controleren/).click();
+  await p.getByText(/wachtend/).waitFor({ state: "detached" });
+  await q.bringToFront();
   await q.getByText(/wachtend/).waitFor({ state: "detached" });
-  await q.getByText(/Proefbrood · 1/).waitFor();
+  await q
+    .locator(".food")
+    .filter({ hasText: /Proefbrood1/ })
+    .waitFor();
   await q.close();
   console.log("OK conflicting offline edits in two tabs");
   await p.evaluate(() => {
@@ -172,8 +261,9 @@ try {
       return put.apply(this, arguments);
     };
   });
+  await dock.getByRole("button", { name: "Vandaag" }).click();
   const task = card("Vaatwasser uitruimen");
-  await task.getByText("Afvinken").click();
+  await task.getByRole("button", { name: /^Afvinken ·/ }).click();
   await text("Online opnieuw proberen").waitFor();
   await task.waitFor();
   await text("Online opnieuw proberen").click();

@@ -1,3 +1,37 @@
+import {
+  HardDrive,
+  LogOut,
+  History,
+  Plus,
+  CalendarOff,
+  SlidersHorizontal,
+  Clock3,
+  ChevronDown,
+  Settings2,
+  Check,
+  CalendarClock,
+  Hand,
+  Minus,
+  ShoppingBasket,
+  ChartNoAxesColumn,
+  Apple,
+  Package,
+  Milk,
+  Wheat,
+  Carrot,
+  Banana,
+} from "lucide-react";
+import {
+  Dock,
+  Hero,
+  Avatar,
+  Tile,
+  Week,
+  Circle,
+  Sheet,
+  date,
+  type View,
+} from "./ui";
 import { Editor, type Plan } from "./schedule";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -29,7 +63,22 @@ const channel =
 async function request(path: string, init: RequestInit = {}) {
   return fetch(api + path, { ...init, signal: AbortSignal.timeout(10000) });
 }
+function careHint(t?: Template) {
+  return t?.last
+    ? "Laatst bevestigd: " +
+        new Date(t.last).toLocaleString("nl-NL", {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Europe/Amsterdam",
+        }) +
+        " · " +
+        t.by
+    : "Nog geen bevestiging";
+}
 type Task = {
+  template?: string;
   child?: { title: string; status: string };
   records: {
     at: number;
@@ -97,8 +146,35 @@ type State = {
   };
   tasks: Task[];
 };
+const groups: [string, RegExp][] = [
+  ["Groente en fruit", /appel|banaan|tomaat|wortel|sla|peer|komkommer|fruit/i],
+  ["Brood en beleg", /brood|bolletje|jam|boterham/i],
+  ["Zuivel", /^(melk|kaas|yoghurt|kwark|boter)/i],
+  ["Overig", /.*/],
+];
 const api = "/api/v1/";
 function App() {
+  const [view, choose] = useState<View>("Vandaag");
+  const [sheet, open] = useState("");
+  const [selected, select] = useState("");
+  const [owner, filter] = useState("");
+  const [recent, track] = useState<Task>();
+  const close = () => open("");
+
+  function visit(next: View) {
+    close();
+    select("");
+    filter("");
+    track(undefined);
+    choose(next);
+    showHistory(false);
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    });
+  }
+
+  const [loading, load] = useState(true);
   const [quick, toggle] = useState(false),
     [light, limit] = useState(false),
     [history, showHistory] = useState(false);
@@ -106,6 +182,12 @@ function App() {
     [message, notify] = useState("");
   const [queue, show] = useState<Action[]>([]),
     [conflict, check] = useState(false);
+  useEffect(() => {
+    close();
+    track(undefined);
+    filter("");
+    select("");
+  }, [state?.session.Actor]);
   const [storage, setStorage] = useState(true);
   const [failed, retry] = useState<{ actor: string; action: Action }>();
   function run(fn: () => Promise<void>) {
@@ -144,6 +226,10 @@ function App() {
       if (start !== generation) return;
       if (r.status === 401) {
         set(undefined);
+        choose("Vandaag");
+        showHistory(false);
+        toggle(false);
+        limit(false);
         show([]);
         retry(undefined);
         localStorage.removeItem("active");
@@ -228,13 +314,17 @@ function App() {
     });
   }
   useEffect(() => {
-    void refresh();
+    void refresh().finally(() => load(false));
     const reload = () => void refresh();
     window.addEventListener("online", reload);
     window.addEventListener("focus", reload);
     window.addEventListener("storage", () => {
       generation++;
       set(undefined);
+      choose("Vandaag");
+      showHistory(false);
+      toggle(false);
+      limit(false);
       location.reload();
     });
     if (channel) channel.onmessage = () => void refresh();
@@ -276,6 +366,10 @@ function App() {
         }
         generation++;
         set(undefined);
+        choose("Vandaag");
+        showHistory(false);
+        toggle(false);
+        limit(false);
         show([]);
         retry(undefined);
         localStorage.removeItem("active");
@@ -385,555 +479,1049 @@ function App() {
       ...fields,
     });
   }
+  useEffect(() => {
+    if (
+      sheet &&
+      !["templates", "filter", "absence", "profile", "add"].includes(sheet) &&
+      !state?.tasks.some(
+        (t) => t.id === sheet && ["open", "review"].includes(t.status),
+      )
+    )
+      close();
+  }, [state, sheet]);
+  const day = selected || state?.today || "";
+  const shopping = state?.items.filter((i) => i.state === "open") ?? [];
+  const names = state?.balance.map((b) => b.name) ?? [];
+  const active =
+    state?.tasks.filter(
+      (t) => t.day === state.today || ["open", "review"].includes(t.status),
+    ) ?? [];
+  const done = active.filter((t) => t.status === "done").length;
+  const finished =
+    state?.tasks.filter((t) => t.status === "done" || t.status === "skipped") ??
+    [];
+  const last = finished.find(
+    (t) =>
+      t.status === "done" &&
+      t.id === recent?.id &&
+      t.version === recent.version + 1 &&
+      t.who === state?.session.Name &&
+      !t.child,
+  );
+  useEffect(() => {
+    if (!last) return;
+    const timer = setTimeout(() => track(undefined), 8000);
+    return () => clearTimeout(timer);
+  }, [last?.id]);
+  const finish = (t: Task) => {
+    close();
+    track(t);
+    void act(t, "done");
+  };
+  const enterHistory = () => {
+    visit("Vandaag");
+    showHistory(true);
+  };
+  const visible =
+    state?.tasks.filter((t) =>
+      history
+        ? !["open", "review"].includes(t.status)
+        : ["open", "review"].includes(t.status) &&
+          (t.care ||
+            ((!owner || (t.who || "Samen") === owner) &&
+              (!quick || t.minutes <= 15) &&
+              (!light || t.load === "laag"))),
+    ) ?? [];
   return (
-    <main>
+    <>
       <header>
-        SamenThuis{" "}
-        {state && (
-          <button
-            disabled={queue.length > 0 || !state.session.CSRF}
-            onClick={() => send("logout", {})}
-          >
-            Uitloggen
+        <div className="wrap">
+          <button className="brand" onClick={() => visit("Vandaag")}>
+            <img width="34" src="/icon.svg" alt="" />
+            SamenThuis
           </button>
-        )}
-      </header>
-      <p role="status">{message}</p>
-      {!storage && (
-        <aside>
-          Offline opslag niet beschikbaar. Controleer de verbinding en vrije
-          ruimte.
-        </aside>
-      )}
-      {failed && state && failed.actor === state.session.Actor && (
-        <aside>
-          Niet opgeslagen ·{" "}
-          {failed.action.Kind === "add"
-            ? failed.action.Target
-            : state.tasks.find((t) => t.id === failed.action.Target)?.title ||
-              "aankoop"}
-          <button onClick={() => void send("actions", failed.action)}>
-            Online opnieuw proberen
-          </button>
-          <button onClick={() => retry(undefined)}>Verwerpen</button>
-        </aside>
-      )}
-      {!state ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send(
-              "session",
-              Object.fromEntries(new FormData(e.currentTarget)),
-            );
-          }}
-        >
-          <h1>Welkom thuis</h1>
-          <label>
-            Naam
-            <input name="Name" autoComplete="username" required />
-          </label>
-          <label>
-            Wachtwoord
-            <input
-              name="Password"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          </label>
-          <button>Aanmelden</button>
-        </form>
-      ) : (
-        <>
-          {queue.length > 0 && (
-            <aside>
-              {queue.length} wachtend ·{" "}
-              {queue
-                .map((a) =>
-                  a.Kind === "add"
-                    ? a.Target + " " + (a.Quantity || "")
-                    : a.Kind === "buy"
-                      ? "Aankoop " +
-                        (state.items.find((i) => i.id === a.Target)?.label ||
-                          "")
-                      : "Afronding " +
-                        (state.tasks.find((t) => t.id === a.Target)?.title ||
-                          ""),
-                )
-                .join(", ")}
-              {conflict && (
+          {state && (
+            <>
+              <Dock view={view} choose={visit} />
+              <div className="tools">
                 <button
-                  onClick={async () => {
-                    if (confirm("Deze actie definitief verwijderen?")) {
-                      void run(async () => {
-                        await remove(state.session.Actor, queue[0].ID);
-                        channel?.postMessage(state.session.Actor);
-                        void refresh();
-                      });
-                    }
-                  }}
+                  className="ico"
+                  aria-label="Historie"
+                  onClick={enterHistory}
                 >
-                  Conflict controleren · eerste actie verwerpen
+                  <History />
                 </button>
-              )}
-            </aside>
-          )}
-          <details>
-            <summary>
-              Boodschappen ·{" "}
-              {state.items.filter((x) => x.state === "open").length}
-            </summary>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                void act(
-                  { id: String(f.get("label")), version: 0 },
-                  "add",
-                  String(f.get("qty")),
-                );
-                e.currentTarget.reset();
-              }}
-            >
-              <input
-                aria-label="Product"
-                placeholder="Product"
-                name="label"
-                required
-                maxLength={80}
-              />
-              <input
-                aria-label="Hoeveelheid"
-                name="qty"
-                placeholder="Hoeveelheid"
-                maxLength={32}
-              />
-              <button>Toevoegen</button>
-            </form>
-            {state.items
-              .filter((x) => x.state === "open")
-              .map((x) => (
-                <p key={x.id}>
-                  <button
-                    disabled={queue.some((a) => a.Target === x.id)}
-                    onClick={() => act(x, "buy")}
-                  >
-                    Gekocht
-                  </button>{" "}
-                  {x.label} · {x.quantity}
-                </p>
-              ))}
-            <h3>Opnieuw toevoegen</h3>
-            {state.items
-              .filter((x) => x.state === "bought")
-              .map((x) => (
                 <button
-                  key={x.id}
-                  onClick={() =>
-                    act({ id: x.label, version: 0 }, "add", x.quantity)
-                  }
+                  className="avatar"
+                  aria-label={"Beheer, " + state.session.Name}
+                  onClick={() => open("profile")}
                 >
-                  + {x.label} {x.quantity}
-                </button>
-              ))}
-          </details>
-          <h1>Vandaag</h1>
-          <p>Welkom, {state.session.Name}</p>
-          <details>
-            <summary>Katten · laatst bevestigd</summary>
-            <p>
-              Controleer bij twijfel samen. De andere telefoon kan nog offline
-              zijn.
-            </p>
-            {state.templates
-              .filter((t) => t.enabled && t.care)
-              .map((t) => (
-                <p key={t.id}>
-                  {t.title} ·{" "}
-                  {t.last
-                    ? new Date(t.last).toLocaleString("nl-NL") + " · " + t.by
-                    : "nog onbekend"}
-                </p>
-              ))}
-          </details>
-          <details>
-            <summary>Deze week · minuten</summary>
-            {state.balance.map((b) => (
-              <p key={b.name}>
-                <b>{b.name}</b>
-                <br />
-                Gepland {b.planned} · toegewezen {b.assigned} · uitgevoerd{" "}
-                {b.actual} (inclusief schattingen)
-              </p>
-            ))}
-          </details>
-          {state.push && (
-            <details>
-              <summary>Dagoverzicht om 08.00</summary>
-              <button onClick={() => reminder(true)}>Meldingen toestaan</button>
-              <button onClick={() => reminder(false)}>Intrekken</button>
-            </details>
-          )}
-          <details>
-            <summary>Planning en sjablonen</summary>
-            <button
-              disabled={queue.length > 0}
-              onClick={() =>
-                run(async () => {
-                  const actor = state.session.Actor;
-                  if (remember(actor)) {
-                    await del("state:" + actor);
-                    localStorage.removeItem("active");
-                    localStorage.setItem("private:" + actor, "off");
-                  } else localStorage.removeItem("private:" + actor);
-                  void refresh();
-                })
-              }
-            >
-              {remember(state.session.Actor)
-                ? "Offline opslag uitschakelen"
-                : "Offline opslag inschakelen"}
-            </button>
-            <details>
-              <summary>Afwezigheid</summary>
-              <p>
-                Beide datums tellen mee. Als jullie allebei weg zijn, blijft de
-                taak zichtbaar zonder vervanger. Handmatige overnames blijven
-                staan.
-              </p>
-              {(state.absences || []).map((a) => (
-                <details key={a.id}>
-                  <summary>
-                    {a.name} · {a.start} – {a.end}
-                  </summary>
-                  {a.actor === state.session.Actor && a.end >= state.today ? (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void manage(
-                          "editAbsence",
-                          { id: a.id, version: 0 },
-                          Object.fromEntries(new FormData(e.currentTarget)),
-                        );
-                      }}
-                    >
-                      <label>
-                        Vanaf
-                        <input
-                          name="From"
-                          type="date"
-                          required
-                          defaultValue={a.start}
-                        />
-                      </label>
-                      <label>
-                        Tot en met
-                        <input
-                          name="Through"
-                          type="date"
-                          required
-                          min={state.today}
-                          defaultValue={a.end}
-                        />
-                      </label>
-                      <button>Periode aanpassen</button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (confirm("Resterende afwezigheid intrekken?"))
-                            void manage("cancelAbsence", {
-                              id: a.id,
-                              version: 0,
-                            });
-                        }}
-                      >
-                        Intrekken
-                      </button>
-                    </form>
-                  ) : (
-                    <p>
-                      {a.end < state.today
-                        ? "Afgelopen"
-                        : "Alleen de eigenaar kan dit wijzigen."}
-                    </p>
-                  )}
-                </details>
-              ))}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void manage(
-                    "absence",
-                    { id: state.session.Actor, version: 0 },
-                    Object.fromEntries(new FormData(e.currentTarget)),
-                  );
-                }}
-              >
-                <label>
-                  Ik ben weg van
-                  <input type="date" min={state.today} name="From" required />
-                </label>
-                <label>
-                  Tot en met
-                  <input
-                    type="date"
-                    min={state.today}
-                    name="Through"
-                    required
+                  <Avatar
+                    big
+                    name={state.session.Name}
+                    n={names.indexOf(state.session.Name)}
                   />
-                </label>
-                <button>Vervanging plannen</button>
-              </form>
-            </details>
-            {state.templates.map((t) => (
-              <details key={t.id + t.version}>
-                <summary>
-                  {t.title} · {t.enabled ? "aan" : "uit"}
-                </summary>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const f = new FormData(e.currentTarget);
-                    void manage("edit", t, {
-                      Title: f.get("title"),
-                      Minutes: Number(f.get("minutes")),
-                      Enabled: f.has("enabled"),
-                      Load: f.get("load"),
-                    });
-                  }}
-                >
-                  <label>
-                    Naam
-                    <input name="title" defaultValue={t.title} required />
-                  </label>
-                  <label>
-                    Minuten
-                    <input
-                      type="number"
-                      name="minutes"
-                      min="0"
-                      max="1440"
-                      defaultValue={t.minutes}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Inspanning{" "}
-                    <select name="load" defaultValue={t.load}>
-                      {["laag", "gemiddeld", "hoog"].map((l) => (
-                        <option key={l}>{l}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    <input
-                      type="checkbox"
-                      name="enabled"
-                      defaultChecked={!!t.enabled}
-                    />
-                    Actief
-                  </label>
-                  <button>Opslaan voor volgende beurten</button>
-                </form>
-                {!["T09", "T35", "T36"].includes(t.id) &&
-                  state.plans?.some((p) => p.Task === t.id) && (
-                    <Editor
-                      today={state.today}
-                      plans={state.plans.filter((p) => p.Task === t.id)}
-                      save={(fields) => void manage("schedule", t, fields)}
-                    />
-                  )}
-                {!!t.enabled && !["T09", "T36"].includes(t.id) && (
-                  <button onClick={() => manage("extra", t)}>
-                    Extra beurt
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </header>
+      <main className="wrap">
+        <p className="notice" role="status">
+          {!sheet && message}
+        </p>
+        {!storage && (
+          <aside>
+            Offline opslag niet beschikbaar. Controleer de verbinding en vrije
+            ruimte.
+          </aside>
+        )}
+        {failed && state && failed.actor === state.session.Actor && (
+          <aside>
+            Niet opgeslagen ·{" "}
+            {failed.action.Kind === "add"
+              ? failed.action.Target
+              : state.tasks.find((t) => t.id === failed.action.Target)?.title ||
+                "aankoop"}
+            <button onClick={() => void send("actions", failed.action)}>
+              Online opnieuw proberen
+            </button>
+            <button onClick={() => retry(undefined)}>Verwerpen</button>
+          </aside>
+        )}
+        {loading && !state ? (
+          <p role="status">Even ophalen…</p>
+        ) : !state ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send(
+                "session",
+                Object.fromEntries(new FormData(e.currentTarget)),
+              );
+            }}
+          >
+            <h1>Welkom thuis</h1>
+            <label>
+              Naam
+              <input name="Name" autoComplete="username" required />
+            </label>
+            <label>
+              Wachtwoord
+              <input
+                name="Password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            <button>Aanmelden</button>
+          </form>
+        ) : (
+          <>
+            {queue.length > 0 && (
+              <aside>
+                {queue.length} wachtend ·{" "}
+                {queue
+                  .map((a) =>
+                    a.Kind === "add"
+                      ? a.Target + " " + (a.Quantity || "")
+                      : a.Kind === "buy"
+                        ? "Aankoop " +
+                          (state.items.find((i) => i.id === a.Target)?.label ||
+                            "")
+                        : "Afronding " +
+                          (state.tasks.find((t) => t.id === a.Target)?.title ||
+                            ""),
+                  )
+                  .join(", ")}
+                {conflict && (
+                  <button
+                    onClick={async () => {
+                      if (confirm("Deze actie definitief verwijderen?")) {
+                        void run(async () => {
+                          await remove(state.session.Actor, queue[0].ID);
+                          channel?.postMessage(state.session.Actor);
+                          void refresh();
+                        });
+                      }
+                    }}
+                  >
+                    Conflict controleren · eerste actie verwerpen
                   </button>
                 )}
-              </details>
-            ))}
-          </details>
-          <nav>
-            <button aria-pressed={quick} onClick={() => toggle(!quick)}>
-              Ik heb 15 minuten
-            </button>
-            <button aria-pressed={light} onClick={() => limit(!light)}>
-              Licht werk
-            </button>
-            <button onClick={() => showHistory(!history)}>
-              {history ? "Terug" : "Historie"}
-            </button>
-            {state.templates.some((t) => t.id === "T35" && t.enabled) && (
-              <button
-                onClick={() => manage("extra", { id: "T35", version: 0 })}
-              >
-                + Waslading
-              </button>
+              </aside>
             )}
-          </nav>
-          {state.tasks
-            .filter((t) =>
-              history
-                ? !["open", "review"].includes(t.status)
-                : ["open", "review"].includes(t.status) &&
-                  (t.care ||
-                    ((!quick || t.minutes <= 15) &&
-                      (!light || t.load === "laag"))),
-            )
-            .map((t) => (
-              <article key={t.id}>
-                <b>{t.title}</b>
-                {!!t.review && <p>Controle nodig · stem eerst samen af</p>}
-                <p>
-                  {t.who || "Samen"} · {t.minutes} min
+
+            {view === "Vandaag" && !history ? (
+              <Hero
+                today={state.today}
+                done={done}
+                total={active.filter((t) => t.status !== "skipped").length}
+              />
+            ) : (
+              <div className="pageTitle narrow">
+                <h1 tabIndex={-1}>{history ? "Historie" : view}</h1>
+                {history ? (
+                  <button className="filter" onClick={() => visit("Vandaag")}>
+                    Terug
+                  </button>
+                ) : view === "Planning" ? (
+                  <button className="filter" onClick={() => open("absence")}>
+                    <CalendarOff />
+                    Afwezigheid
+                  </button>
+                ) : view === "Boodschappen" ? (
+                  <span className="count">{shopping.length}</span>
+                ) : null}
+              </div>
+            )}
+            <section
+              className="narrow shopping"
+              hidden={view !== "Boodschappen"}
+            >
+              <form
+                className="addProduct"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = new FormData(e.currentTarget);
+                  void act(
+                    { id: String(f.get("label")), version: 0 },
+                    "add",
+                    String(f.get("qty")),
+                  );
+                  e.currentTarget.reset();
+                }}
+              >
+                <input
+                  aria-label="Product"
+                  placeholder="Product toevoegen"
+                  name="label"
+                  required
+                  maxLength={80}
+                />
+                <input
+                  aria-label="Hoeveelheid"
+                  name="qty"
+                  placeholder="Hoeveelheid"
+                  maxLength={32}
+                />
+                <button className="ico" aria-label="Toevoegen">
+                  <Plus />
+                </button>
+              </form>
+              <p>Vul eventueel ook de hoeveelheid in.</p>
+              {groups.map(([label], i) => {
+                const items = shopping.filter(
+                  (x) => groups.findIndex(([, re]) => re.test(x.label)) === i,
+                );
+                return items.length ? (
+                  <section key={label}>
+                    <h2>{label}</h2>
+                    <div className="panel">
+                      {items.map((x) => {
+                        const I = /banaan/i.test(x.label)
+                          ? Banana
+                          : /appel/i.test(x.label)
+                            ? Apple
+                            : [Carrot, Wheat, Milk, Package][i];
+                        return (
+                          <div className="groceries" key={x.id}>
+                            <div className="food">
+                              <I className={"prod prod" + i} />
+                              <span>{x.label}</span>
+                              <small>{x.quantity}</small>
+                            </div>
+                            <Circle
+                              label={"Gekocht · " + x.label}
+                              disabled={queue.some((a) => a.Target === x.id)}
+                              click={() => act(x, "buy")}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ) : null;
+              })}
+              {!state.items.some((x) => x.state === "open") && (
+                <p className="empty">
+                  De lijst is leeg. Wat hebben jullie nodig?
                 </p>
-                <small>
-                  {t.day} · {t.slot.length <= 12 ? t.slot : "extra"}{" "}
-                  {t.due > Date.now()
-                    ? " · gepland " + new Date(t.due).toLocaleString("nl-NL")
-                    : ""}
-                </small>
-                <br />
-                {["open", "review"].includes(t.status) ? (
-                  <>
-                    <button
-                      disabled={queue.some((a) => a.Target === t.id)}
-                      onClick={() => act(t, "done")}
-                    >
-                      Afvinken
+              )}
+              {state.items.some((x) => x.state === "bought") && (
+                <h2>Opnieuw toevoegen</h2>
+              )}
+              {state.items
+                .filter((x) => x.state === "bought")
+                .map((x) => (
+                  <button
+                    key={x.id}
+                    onClick={() =>
+                      act({ id: x.label, version: 0 }, "add", x.quantity)
+                    }
+                  >
+                    + {x.label} {x.quantity}
+                  </button>
+                ))}
+            </section>
+
+            {view === "Balans" && (
+              <section className="narrow">
+                <p>Deze week · minuten</p>
+                {(["actual", "assigned", "planned"] as const).map(
+                  (metric, i) => (
+                    <section key={metric} className="panel stats">
+                      <h2>
+                        {
+                          [
+                            "Uitgevoerde tijd",
+                            "Toegewezen tijd",
+                            "Geplande tijd",
+                          ][i]
+                        }
+                      </h2>
+                      <div className="bars">
+                        {state.balance.map((b, j) => (
+                          <div className="metric" key={b.name}>
+                            <Avatar n={j} name={b.name} />
+                            {b.name}
+                            <span className="bar">
+                              <span
+                                style={{
+                                  width:
+                                    (100 * b[metric]) /
+                                      Math.max(
+                                        1,
+                                        ...state.balance.map((x) => x[metric]),
+                                      ) +
+                                    "%",
+                                }}
+                              />
+                            </span>
+                            <strong>{b[metric]} min</strong>
+                          </div>
+                        ))}
+                      </div>
+                      {!i && <p>Inclusief geschatte minuten.</p>}
+                    </section>
+                  ),
+                )}
+              </section>
+            )}
+            {sheet === "profile" && (
+              <Sheet message={message} title="Beheer" close={close}>
+                <p>Je bekijkt het huishouden als {state.session.Name}.</p>
+                <button className="option" onClick={() => open("absence")}>
+                  <CalendarOff />
+                  Afwezigheid
+                </button>
+                {state.push && (
+                  <details>
+                    <summary>Dagoverzicht om 08.00</summary>
+                    <button onClick={() => reminder(true)}>
+                      Meldingen toestaan
                     </button>
-                    <details>
-                      <summary>Opties</summary>
-                      {t.steps.map((step) => (
-                        <p key={step}>{step}</p>
-                      ))}
+                    <button onClick={() => reminder(false)}>Intrekken</button>
+                  </details>
+                )}
+                <button
+                  className="option"
+                  disabled={queue.length > 0}
+                  onClick={() =>
+                    run(async () => {
+                      const actor = state.session.Actor;
+                      if (remember(actor)) {
+                        await del("state:" + actor);
+                        localStorage.removeItem("active");
+                        localStorage.setItem("private:" + actor, "off");
+                      } else localStorage.removeItem("private:" + actor);
+                      void refresh();
+                    })
+                  }
+                >
+                  <HardDrive />
+                  {remember(state.session.Actor)
+                    ? "Offline opslag uitschakelen"
+                    : "Offline opslag inschakelen"}
+                </button>
+                <button className="option" onClick={() => open("templates")}>
+                  <Settings2 />
+                  Taaksjablonen
+                </button>
+                <button className="option" onClick={enterHistory}>
+                  <History />
+                  Historie
+                </button>{" "}
+                <button
+                  className="option"
+                  disabled={queue.length > 0 || !state.session.CSRF}
+                  onClick={() => send("logout", {})}
+                >
+                  <LogOut />
+                  Uitloggen
+                </button>
+              </Sheet>
+            )}
+            {sheet === "absence" && (
+              <Sheet message={message} title="Afwezigheid" close={close}>
+                <p>
+                  Beide datums tellen mee. Als jullie allebei weg zijn, blijft
+                  de taak zichtbaar zonder vervanger. Handmatige overnames
+                  blijven staan.
+                </p>
+                {(state.absences || []).map((a) => (
+                  <details key={a.id}>
+                    <summary>
+                      {a.name} · {a.start} – {a.end}
+                    </summary>
+                    {a.actor === state.session.Actor && a.end >= state.today ? (
                       <form
                         onSubmit={(e) => {
                           e.preventDefault();
-                          const f = new FormData(e.currentTarget);
-                          void manage("done", t, {
-                            Minutes: Number(f.get("me")),
-                            Other: Number(f.get("other")),
-                          });
+                          void manage(
+                            "editAbsence",
+                            { id: a.id, version: 0 },
+                            Object.fromEntries(new FormData(e.currentTarget)),
+                          );
                         }}
                       >
                         <label>
-                          Mijn minuten
+                          Vanaf
                           <input
-                            type="number"
-                            min="0"
-                            max="1440"
-                            name="me"
+                            name="From"
+                            type="date"
                             required
+                            defaultValue={a.start}
                           />
                         </label>
                         <label>
-                          Ander
+                          Tot en met
                           <input
-                            type="number"
-                            min="0"
-                            max="1440"
-                            name="other"
-                            defaultValue="0"
+                            name="Through"
+                            type="date"
+                            required
+                            min={state.today}
+                            defaultValue={a.end}
                           />
                         </label>
-                        <button>Afronden met minuten</button>
-                      </form>
-                      <button onClick={() => act(t, "take")}>Overnemen</button>
-                      <button onClick={() => act(t, "later")}>Morgen</button>
-                      <button onClick={() => act(t, "skip")}>Overslaan</button>
-                    </details>
-                  </>
-                ) : (
-                  <>
-                    <strong>
-                      {t.status === "done" ? "✓ Klaar" : "Overgeslagen"}
-                    </strong>{" "}
-                    {t.child ? (
-                      <details>
-                        <summary>Minuten corrigeren</summary>
-                        <p>
-                          De volgende stap ‘{t.child.title}’ is{" "}
-                          {t.child.status === "done"
-                            ? "afgerond"
-                            : t.child.status === "skipped"
-                              ? "overgeslagen"
-                              : "al aangemaakt"}
-                          . Die stap blijft behouden.
-                        </p>
-                        {t.records.map((v, i) => (
-                          <p key={i}>
-                            {v.old ? "Vervallen" : "Geldig"} · {v.name} ·{" "}
-                            {v.minutes} min ·{" "}
-                            {new Date(v.at).toLocaleString("nl-NL")}
-                          </p>
-                        ))}
-                        <form
-                          key={t.version}
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            const f = new FormData(e.currentTarget);
-                            if (
-                              confirm(
-                                "Alleen de minuten van deze stap vervangen?",
-                              )
-                            )
-                              void manage("correct", t, {
-                                Minutes: Number(f.get("me")),
-                                Other: Number(f.get("other")),
+                        <button>Periode aanpassen</button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm("Resterende afwezigheid intrekken?"))
+                              void manage("cancelAbsence", {
+                                id: a.id,
+                                version: 0,
                               });
                           }}
                         >
-                          <p>
-                            Vul de juiste totale minuten per persoon in. Gebruik
-                            tweemaal nul om de tijd volledig te schrappen.
-                          </p>
-                          <label>
-                            Mijn minuten
-                            <input
-                              type="number"
-                              min="0"
-                              max="1440"
-                              name="me"
-                              required
-                              defaultValue={
-                                t.records.find(
-                                  (v) =>
-                                    !v.old && v.actor === state.session.Actor,
-                                )?.minutes || 0
-                              }
-                            />
-                          </label>
-                          <label>
-                            Minuten van de ander
-                            <input
-                              type="number"
-                              min="0"
-                              max="1440"
-                              name="other"
-                              required
-                              defaultValue={
-                                t.records.find(
-                                  (v) =>
-                                    !v.old && v.actor !== state.session.Actor,
-                                )?.minutes || 0
-                              }
-                            />
-                          </label>
-                          <button>Minuten vervangen</button>
-                        </form>
-                      </details>
+                          Intrekken
+                        </button>
+                      </form>
                     ) : (
-                      <button onClick={() => act(t, "undo")}>
-                        Ongedaan maken
+                      <p>
+                        {a.end < state.today
+                          ? "Afgelopen"
+                          : "Alleen de eigenaar kan dit wijzigen."}
+                      </p>
+                    )}
+                  </details>
+                ))}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void manage(
+                      "absence",
+                      { id: state.session.Actor, version: 0 },
+                      Object.fromEntries(new FormData(e.currentTarget)),
+                    );
+                  }}
+                >
+                  <label>
+                    Ik ben weg van
+                    <input type="date" min={state.today} name="From" required />
+                  </label>
+                  <label>
+                    Tot en met
+                    <input
+                      type="date"
+                      min={state.today}
+                      name="Through"
+                      required
+                    />
+                  </label>
+                  <button>Vervanging plannen</button>
+                </form>
+              </Sheet>
+            )}
+            {sheet === "templates" && (
+              <Sheet message={message} title="Taaksjablonen" close={close}>
+                {state.templates.map((t) => (
+                  <details key={t.id + t.version}>
+                    <summary>
+                      {t.title} · {t.enabled ? "aan" : "uit"}
+                    </summary>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.currentTarget);
+                        void manage("edit", t, {
+                          Title: f.get("title"),
+                          Minutes: Number(f.get("minutes")),
+                          Enabled: f.has("enabled"),
+                          Load: f.get("load"),
+                        });
+                      }}
+                    >
+                      <label>
+                        Naam
+                        <input name="title" defaultValue={t.title} required />
+                      </label>
+                      <label>
+                        Minuten
+                        <input
+                          type="number"
+                          name="minutes"
+                          min="0"
+                          max="1440"
+                          defaultValue={t.minutes}
+                          required
+                        />
+                      </label>
+                      <label>
+                        Inspanning{" "}
+                        <select name="load" defaultValue={t.load}>
+                          {["laag", "gemiddeld", "hoog"].map((l) => (
+                            <option key={l}>{l}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          name="enabled"
+                          defaultChecked={!!t.enabled}
+                        />
+                        Actief
+                      </label>
+                      <button>Opslaan voor volgende beurten</button>
+                    </form>
+                    {!["T09", "T35", "T36"].includes(t.id) &&
+                      state.plans?.some((p) => p.Task === t.id) && (
+                        <Editor
+                          today={state.today}
+                          plans={state.plans.filter((p) => p.Task === t.id)}
+                          save={(fields) => void manage("schedule", t, fields)}
+                        />
+                      )}
+                    {!!t.enabled && !["T09", "T36"].includes(t.id) && (
+                      <button onClick={() => manage("extra", t)}>
+                        Extra beurt
                       </button>
                     )}
+                  </details>
+                ))}
+              </Sheet>
+            )}
+            {sheet === "filter" && (
+              <Sheet message={message} title="Taken filteren" close={close}>
+                {["", ...names, "Samen"].map((who, i) => (
+                  <button
+                    className="option"
+                    key={i}
+                    aria-pressed={owner === who}
+                    onClick={() => filter(who)}
+                  >
+                    {who || "Iedereen"}
+                  </button>
+                ))}
+                <button
+                  className="option"
+                  aria-pressed={quick}
+                  onClick={() => toggle(!quick)}
+                >
+                  Ik heb 15 minuten
+                </button>
+                <button
+                  className="option"
+                  aria-pressed={light}
+                  onClick={() => limit(!light)}
+                >
+                  Licht werk
+                </button>
+                <p>Zorgtaken blijven altijd zichtbaar.</p>
+                <button className="primary full" onClick={close}>
+                  Toepassen
+                </button>
+              </Sheet>
+            )}
+            {sheet === "add" && (
+              <Sheet message={message} title="Taak toevoegen" close={close}>
+                {state.templates.some((t) => t.id === "T35" && t.enabled) && (
+                  <button
+                    className="option"
+                    onClick={() => {
+                      close();
+                      void manage("extra", { id: "T35", version: 0 });
+                    }}
+                  >
+                    + Waslading
+                  </button>
+                )}
+                {state.templates
+                  .filter(
+                    (t) => t.enabled && !["T09", "T35", "T36"].includes(t.id),
+                  )
+                  .map((t) => (
+                    <button
+                      className="option"
+                      key={t.id}
+                      onClick={() => {
+                        close();
+                        void manage("extra", t);
+                      }}
+                    >
+                      {t.title}
+                    </button>
+                  ))}
+                <button className="textbtn" onClick={() => open("templates")}>
+                  Taaksjablonen beheren
+                </button>
+              </Sheet>
+            )}
+            {view === "Planning" && (
+              <section className="narrow">
+                <Week today={state.today} day={day} set={select} />
+                {day !== state.today && (
+                  <>
+                    <h2>{date(day)}</h2>
+                    <p>Voorlopig rooster · open beurten blijven op Vandaag.</p>
+                    <div className="panel rows">
+                      {state.plans.flatMap((plan) =>
+                        plan.Preview.filter((time) => time.startsWith(day)).map(
+                          (time) => (
+                            <div
+                              className="taskrow forecast"
+                              key={plan.Task + time}
+                            >
+                              <Clock3 />
+                              {time.slice(11)}{" "}
+                              {
+                                state.templates.find((t) => t.id === plan.Task)
+                                  ?.title
+                              }
+                            </div>
+                          ),
+                        ),
+                      )}
+                      {!state.plans.some((p) =>
+                        p.Preview.some((x) => x.startsWith(day)),
+                      ) && <p className="empty">Geen vaste momenten.</p>}
+                    </div>
                   </>
                 )}
-              </article>
-            ))}
-        </>
-      )}
-    </main>
+              </section>
+            )}
+            <div
+              className={view === "Vandaag" && !history ? "columns" : "narrow"}
+              hidden={view !== "Vandaag" && view !== "Planning"}
+            >
+              <section
+                className="tasks"
+                hidden={view === "Planning" && day !== state.today}
+              >
+                {!history && (
+                  <div className="heading">
+                    <h2>{view === "Planning" ? "Vandaag" : "Taken"}</h2>
+                    <button className="filter" onClick={() => open("filter")}>
+                      <SlidersHorizontal />
+                      {owner || "Iedereen"}
+                      {quick ? " · 15 min" : ""}
+                      {light ? " · licht" : ""}
+                      <ChevronDown />
+                    </button>
+                    <button className="primary" onClick={() => open("add")}>
+                      <Plus />
+                      Taak
+                    </button>
+                  </div>
+                )}
+                {!visible.length && (
+                  <p className="empty">
+                    {history
+                      ? "Nog geen historie."
+                      : quick || light
+                        ? "Geen taken met deze filters."
+                        : "Voor nu is alles gedaan."}
+                  </p>
+                )}
+                <div className="panel rows">
+                  {visible.map((t) => (
+                    <article
+                      key={t.id}
+                      className={history ? "past" : "taskrow"}
+                    >
+                      {history ? (
+                        <>
+                          <b>{t.title}</b>
+                          <p>
+                            {t.who || "Samen"} · {t.minutes} min · {t.day}
+                          </p>
+                        </>
+                      ) : null}
+                      {["open", "review"].includes(t.status) ? (
+                        <>
+                          <button
+                            aria-haspopup="dialog"
+                            className="taskmain"
+                            onClick={() => open(t.id)}
+                          >
+                            <Tile title={t.title} care={t.care} />
+                            <span className="copy">
+                              <strong>{t.title}</strong>
+                              <span className="sub">
+                                <Clock3 />
+                                {t.slot.includes(":") && t.slot.length <= 12
+                                  ? t.slot + " · "
+                                  : ""}
+                                {t.minutes} min
+                                {t.day !== state.today ? " · " + t.day : ""}
+                              </span>
+                              {!!t.review && (
+                                <small>
+                                  Controle nodig · stem eerst samen af
+                                </small>
+                              )}
+                              {t.due > Date.now() && (
+                                <small>
+                                  gepland{" "}
+                                  {new Date(t.due).toLocaleString("nl-NL", {
+                                    timeZone: "Europe/Amsterdam",
+                                  })}
+                                </small>
+                              )}
+                              {!!t.care && (
+                                <small>
+                                  {careHint(
+                                    state.templates.find(
+                                      (v) => v.id === t.template,
+                                    ),
+                                  )}
+                                </small>
+                              )}
+                            </span>
+                            <span className="person">
+                              <Avatar
+                                name={t.who}
+                                n={names.indexOf(t.who || "")}
+                              />
+                              <span>{t.who || "Samen"}</span>
+                            </span>
+                          </button>
+                          <Circle
+                            label={"Afvinken · " + t.title}
+                            disabled={queue.some((a) => a.Target === t.id)}
+                            click={() => finish(t)}
+                          />
+                          {sheet === t.id && (
+                            <Sheet
+                              message={message}
+                              close={close}
+                              title={t.title}
+                            >
+                              <div className="taskrow">
+                                <Tile title={t.title} care={t.care} />
+                                <div>
+                                  <strong>{date(t.day)}</strong>
+                                  <small>
+                                    {t.minutes} min ·{" "}
+                                    {t.slot.length <= 12 ? t.slot : "extra"}
+                                  </small>
+                                </div>
+                              </div>
+                              <dl>
+                                <div>
+                                  <dt>Verantwoordelijk</dt>
+                                  <dd>{t.who || "Samen"}</dd>
+                                </div>
+                              </dl>
+                              {!!t.care && (
+                                <p>
+                                  {careHint(
+                                    state.templates.find(
+                                      (v) => v.id === t.template,
+                                    ),
+                                  )}
+                                  . Controleer bij twijfel samen.
+                                </p>
+                              )}
+                              <div className="checklist">
+                                {t.steps.map((step) => (
+                                  <label key={step}>
+                                    <input type="checkbox" />
+                                    {step}
+                                  </label>
+                                ))}
+                              </div>
+                              <button
+                                className="primary full"
+                                disabled={queue.some((a) => a.Target === t.id)}
+                                onClick={() => finish(t)}
+                              >
+                                <Check />
+                                Afronden
+                              </button>
+                              <details>
+                                <summary>Afronden met minuten</summary>
+                                <form
+                                  onSubmit={(e) => {
+                                    e.preventDefault();
+                                    const f = new FormData(e.currentTarget);
+                                    close();
+                                    void manage("done", t, {
+                                      Minutes: Number(f.get("me")),
+                                      Other: Number(f.get("other")),
+                                    });
+                                  }}
+                                >
+                                  <label>
+                                    Mijn minuten
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      max="1440"
+                                      name="me"
+                                      required
+                                    />
+                                  </label>
+                                  <label>
+                                    Ander
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      max="1440"
+                                      name="other"
+                                      defaultValue="0"
+                                    />
+                                  </label>
+                                  <button>Afronden met minuten</button>
+                                </form>
+                              </details>
+                              <button
+                                className="option"
+                                onClick={() => {
+                                  close();
+                                  act(t, "take");
+                                }}
+                              >
+                                <Hand />
+                                Overnemen
+                              </button>
+                              <button
+                                className="option"
+                                onClick={() => {
+                                  close();
+                                  act(t, "later");
+                                }}
+                              >
+                                <CalendarClock />
+                                Morgen
+                              </button>
+                              <button
+                                className="option"
+                                onClick={() => {
+                                  close();
+                                  act(t, "skip");
+                                }}
+                              >
+                                <Minus />
+                                Overslaan
+                              </button>
+                            </Sheet>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <strong>
+                            {t.status === "done" ? "✓ Klaar" : "Overgeslagen"}
+                          </strong>{" "}
+                          {t.child ? (
+                            <details>
+                              <summary>Minuten corrigeren</summary>
+                              <p>
+                                De volgende stap ‘{t.child.title}’ is{" "}
+                                {t.child.status === "done"
+                                  ? "afgerond"
+                                  : t.child.status === "skipped"
+                                    ? "overgeslagen"
+                                    : "al aangemaakt"}
+                                . Die stap blijft behouden.
+                              </p>
+                              {t.records.map((v, i) => (
+                                <p key={i}>
+                                  {v.old ? "Vervallen" : "Geldig"} · {v.name} ·{" "}
+                                  {v.minutes} min ·{" "}
+                                  {new Date(v.at).toLocaleString("nl-NL")}
+                                </p>
+                              ))}
+                              <form
+                                key={t.version}
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  const f = new FormData(e.currentTarget);
+                                  if (
+                                    confirm(
+                                      "Alleen de minuten van deze stap vervangen?",
+                                    )
+                                  )
+                                    void manage("correct", t, {
+                                      Minutes: Number(f.get("me")),
+                                      Other: Number(f.get("other")),
+                                    });
+                                }}
+                              >
+                                <p>
+                                  Vul de juiste totale minuten per persoon in.
+                                  Gebruik tweemaal nul om de tijd volledig te
+                                  schrappen.
+                                </p>
+                                <label>
+                                  Mijn minuten
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max="1440"
+                                    name="me"
+                                    required
+                                    defaultValue={
+                                      t.records.find(
+                                        (v) =>
+                                          !v.old &&
+                                          v.actor === state.session.Actor,
+                                      )?.minutes || 0
+                                    }
+                                  />
+                                </label>
+                                <label>
+                                  Minuten van de ander
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max="1440"
+                                    name="other"
+                                    required
+                                    defaultValue={
+                                      t.records.find(
+                                        (v) =>
+                                          !v.old &&
+                                          v.actor !== state.session.Actor,
+                                      )?.minutes || 0
+                                    }
+                                  />
+                                </label>
+                                <button>Minuten vervangen</button>
+                              </form>
+                            </details>
+                          ) : (
+                            <button onClick={() => act(t, "undo")}>
+                              Ongedaan maken
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </article>
+                  ))}
+                </div>
+                {!history && finished.length > 0 && (
+                  <button className="textbtn" onClick={enterHistory}>
+                    Afgerond en overgeslagen ({finished.length})
+                  </button>
+                )}
+                <section hidden={view !== "Vandaag" || history}>
+                  <details>
+                    <summary>Katten · laatst bevestigd</summary>
+                    <p>
+                      Controleer bij twijfel samen. De andere telefoon kan nog
+                      offline zijn.
+                    </p>
+                    {state.templates
+                      .filter((t) => t.enabled && t.care)
+                      .map((t) => (
+                        <p key={t.id}>
+                          {t.title} ·{" "}
+                          {t.last
+                            ? new Date(t.last).toLocaleString("nl-NL") +
+                              " · " +
+                              t.by
+                            : "nog onbekend"}
+                        </p>
+                      ))}
+                  </details>
+                </section>
+              </section>
+              {view === "Vandaag" && !history && (
+                <aside className="rail">
+                  <section className="panel side">
+                    <button
+                      className="panelHead"
+                      onClick={() => visit("Boodschappen")}
+                    >
+                      <ShoppingBasket />
+                      Boodschappen{" "}
+                      <span className="count">{shopping.length}</span>
+                    </button>
+                    {shopping.slice(0, 4).map((x) => (
+                      <p key={x.id}>
+                        {x.label} · {x.quantity}
+                      </p>
+                    ))}
+                    {!shopping.length && <p>Alles in huis!</p>}
+                  </section>
+                  <section className="panel side">
+                    <button
+                      className="panelHead"
+                      onClick={() => visit("Balans")}
+                    >
+                      <ChartNoAxesColumn />
+                      Weekbalans
+                    </button>
+                    {state.balance.map((b) => (
+                      <p key={b.name}>
+                        {b.name} · {b.actual} min
+                      </p>
+                    ))}
+                  </section>
+                </aside>
+              )}
+            </div>
+            {view === "Planning" && (
+              <div className="narrow">
+                <button className="textbtn" onClick={() => open("templates")}>
+                  <Settings2 />
+                  Taaksjablonen beheren
+                </button>
+              </div>
+            )}
+            {last && !history && (
+              <div role="status" className="toast">
+                {last.title} afgerond
+                <button
+                  onClick={() => {
+                    track(undefined);
+                    act(last, "undo");
+                  }}
+                >
+                  Ongedaan maken
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+      {state && <Dock mobile view={view} choose={visit} />}
+    </>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

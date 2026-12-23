@@ -11,47 +11,67 @@ try {
   await p.getByLabel("Naam").fill("Ada");
   await p.getByLabel("Wachtwoord").fill("synthetisch-Ada!");
   await p.getByText("Aanmelden").click();
-  await p.getByText("Vandaag", { exact: true }).waitFor();
+  await p.getByRole("heading", { name: "Vandaag" }).waitFor();
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await ctx.setOffline(true);
-  await p.getByText("Afvinken", { exact: true }).first().click();
+  await p
+    .getByRole("button", { name: /^Afvinken ·/ })
+    .first()
+    .click();
   await p.getByText(/1 wachtend/).waitFor();
-  await p.getByText(/Boodschappen ·/).click();
+  await p
+    .getByRole("navigation")
+    .getByRole("button", { name: "Boodschappen" })
+    .click();
   await p.getByLabel("Product", { exact: true }).fill("Proefmelk");
   await p.getByLabel("Hoeveelheid").fill("2");
-  await p.getByText("Toevoegen", { exact: true }).click();
+  await p.getByRole("button", { name: "Toevoegen", exact: true }).click();
   await p.getByText(/2 wachtend/).waitFor();
   await p.close();
   p = await ctx.newPage();
   await p.goto(url);
   await p.getByText(/2 wachtend/).waitFor();
   await ctx.setOffline(false);
-  await p.getByText(/Boodschappen · 1/).click();
-  await p.getByText("Gekocht", { exact: true }).click();
+  await p
+    .getByRole("navigation")
+    .getByRole("button", { name: "Boodschappen" })
+    .click();
+  await p.getByRole("button", { name: /^Gekocht ·/ }).click();
   await p.getByText("+ Proefmelk 2").click();
-  await p.getByText(/Boodschappen · 1/).waitFor();
-  await p.getByText("Historie", { exact: true }).click();
+  await p
+    .locator(".food")
+    .filter({ hasText: /Proefmelk2/ })
+    .waitFor();
+  await p
+    .getByRole("navigation")
+    .getByRole("button", { name: "Vandaag" })
+    .click();
+  await p.getByRole("button", { name: "Historie", exact: true }).click();
   await p
     .getByText(/✓ Klaar/)
     .first()
     .waitFor();
+  await p.getByLabel("Beheer, Ada").click();
   await p.getByText("Uitloggen").click();
   await p.getByText("Aanmelden").waitFor();
   await ctx.setOffline(true);
   await p.reload();
   await p.getByText(/Offline/).waitFor();
-  if (await p.getByText(/Welkom, Ada/).count()) throw Error("account");
+  if (await p.getByLabel("Beheer, Ada").count()) throw Error("account");
   await ctx.setOffline(false);
   await p.waitForTimeout(1100);
   await p.getByLabel("Naam").fill("Bo");
   await p.getByLabel("Wachtwoord").fill("synthetisch-Bo!");
   await p.getByText("Aanmelden").click();
-  await p.getByText("Welkom, Bo").waitFor();
+  await p.getByLabel("Beheer, Bo").waitFor();
   await p.waitForFunction(() => localStorage.getItem("active") !== null);
   await ctx.setOffline(true);
   await p.reload();
-  await p.getByText("Welkom, Bo").waitFor();
-  if (await p.getByText(/wachtend|Welkom, Ada/).count())
+  await p.getByLabel("Beheer, Bo").waitFor();
+  if (
+    (await p.getByText(/wachtend/).count()) ||
+    (await p.getByLabel("Beheer, Ada").count())
+  )
     throw Error("isolatie");
   console.log("OK 360px offline / heropen / replay / uitloggen");
 } finally {

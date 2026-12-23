@@ -8,14 +8,17 @@ async function login(page, name) {
   await page.getByLabel("Naam", { exact: true }).fill(name);
   await page.getByLabel("Wachtwoord").fill("synthetisch-" + name + "!");
   await page.getByText("Aanmelden", { exact: true }).tap();
-  await expect(page.getByText("Welkom, " + name)).toBeVisible();
+  await expect(page.getByLabel("Beheer, " + name)).toBeVisible();
   await page.waitForFunction(() => localStorage.getItem("active"));
 }
 async function item(page, qty) {
-  await page.getByText(/Boodschappen ·/).tap();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Boodschappen" })
+    .tap();
   await page.getByLabel("Product", { exact: true }).fill("Proefmelk");
   await page.getByLabel("Hoeveelheid").fill(qty);
-  await page.getByText("Toevoegen", { exact: true }).tap();
+  await page.getByRole("button", { name: "Toevoegen", exact: true }).tap();
 }
 async function race(page, task) {
   return page.evaluate(async ({ id, version }) => {
@@ -79,7 +82,7 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   const first = "Vaatwasser uitruimen";
   await expect(card(bo, first)).toBeVisible();
   await bo.waitForFunction(() => window.events.length > 0);
-  const button = card(page, first).getByText("Afvinken");
+  const button = card(page, first).getByRole("button", { name: /^Afvinken ·/ });
   const size = await button.boundingBox();
   expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
   const before = await snapshot(page);
@@ -129,8 +132,11 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
       }
     });
   await expect.poll(disconnected).toBe(true);
-  await card(page, third).getByText("Afvinken").tap();
+  await card(page, third)
+    .getByRole("button", { name: /^Afvinken ·/ })
+    .tap();
   await expect(page.getByText(/1 wachtend/)).toBeVisible();
+  await expect(page.locator(".toast")).toHaveCount(0);
   await item(page, "2");
   await expect(page.getByText(/2 wachtend/)).toBeVisible();
   await page.reload();
@@ -139,7 +145,13 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   expect(await disconnected()).toBe(true);
   await expect(card(bo, third)).toBeVisible();
   await item(bo, "1");
-  await expect(bo.getByText(/Proefmelk · 1/)).toBeVisible();
+  await expect(
+    bo.locator(".food").filter({ hasText: /Proefmelk1/ }),
+  ).toBeVisible();
+  await bo
+    .getByRole("navigation")
+    .getByRole("button", { name: "Vandaag" })
+    .tap();
   await context.setOffline(false);
   await expect.poll(disconnected).toBe(false);
   await expect(card(bo, third)).toHaveCount(0);
@@ -147,23 +159,33 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   page.once("dialog", (d) => d.accept());
   await page.getByText(/Conflict controleren/).tap();
   await expect(page.getByText(/wachtend/)).toHaveCount(0);
-  await page.getByText(/Boodschappen ·/).tap();
-  await expect(page.getByText(/Proefmelk · 1/)).toBeVisible();
-  await page.getByText("Gekocht", { exact: true }).tap();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Boodschappen" })
+    .tap();
+  await expect(
+    page.locator(".food").filter({ hasText: /Proefmelk1/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /^Gekocht ·/ }).tap();
   await page.getByText("+ Proefmelk 1", { exact: true }).tap();
-  await expect(page.getByText(/Proefmelk · 1/)).toBeVisible();
+  await expect(
+    page.locator(".food").filter({ hasText: /Proefmelk1/ }),
+  ).toBeVisible();
   await expect(page.getByText(/wachtend/)).toHaveCount(0);
+  await page.getByLabel("Beheer, Ada").tap();
   await page.getByText("Uitloggen").tap();
   await expect(page.getByText("Aanmelden")).toBeVisible();
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText(/Offline ·/)).toBeVisible();
-  await expect(page.getByText(/Welkom, Ada|Proefmelk/)).toHaveCount(0);
+  await expect(page.getByLabel("Beheer, Ada")).toHaveCount(0);
+  await expect(page.getByText(/Proefmelk/)).toHaveCount(0);
   await context.setOffline(false);
   await login(page, "Bo");
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByText("Welkom, Bo")).toBeVisible();
-  await expect(page.getByText(/Welkom, Ada|wachtend/)).toHaveCount(0);
+  await expect(page.getByLabel("Beheer, Bo")).toBeVisible();
+  await expect(page.getByLabel("Beheer, Ada")).toHaveCount(0);
+  await expect(page.getByText(/wachtend/)).toHaveCount(0);
   await partner.close();
 });

@@ -53,7 +53,7 @@ wait_stage queued
 if [[ "$1" == avd ]]; then
   adb shell input keyevent KEYCODE_HOME
   # Exercise background persistence before Doze. Chrome batches profile writes.
-  sleep 15
+  sleep 35
   adb shell dumpsys battery unplug
   adb shell dumpsys deviceidle force-idle
   adb shell dumpsys deviceidle get deep | grep -w IDLE
@@ -67,6 +67,16 @@ else
   xcrun simctl terminate "$UDID" com.apple.mobilesafari
 fi
 open_app "$ST_ORIGIN/?restart"
+if [[ "$1" == avd ]]; then
+  # Chrome may show its own tab-restore prompt after force-stop. Decline only
+  # native first-run/restore UI. Never interact with the page during replay.
+  for attempt in 1 2; do
+    if grep -Fxq verified "$PROGRESS"; then break; fi
+    if timeout 10 adb shell uiautomator dump /sdcard/probe.xml | grep -F "dumped to:"; then
+      python3 tests/device/chrome-onboarding.py
+    fi
+  done
+fi
 wait_stage verified
 python3 - <<'PY'
 import os, sqlite3

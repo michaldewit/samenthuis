@@ -35,6 +35,12 @@ const server = http.createServer((req, res) => {
       headers: req.headers,
     },
     (reply) => {
+      if (
+        ["/api/v1/snapshot", "/api/v1/actions", "/api/v1/events"].includes(
+          req.url,
+        )
+      )
+        console.log("OS HTTP", req.url, reply.statusCode);
       const headers = { ...reply.headers };
       const script = req.url.startsWith("/assets/") && req.url.endsWith(".js");
       if (script) delete headers["content-length"];

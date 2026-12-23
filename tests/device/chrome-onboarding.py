@@ -1,4 +1,4 @@
-"""Dismiss only Chrome's unsigned first-run choice on a disposable AVD."""
+"""Dismiss only Chrome's native setup or tab-restore prompt on a disposable AVD."""
 import re
 import subprocess
 from xml.etree import ElementTree
@@ -12,10 +12,13 @@ except ElementTree.ParseError:
 for node in root.iter("node"):
     if node.get("package") != "com.android.chrome":
         continue
-    if node.get("resource-id", "").split("/")[-1] not in {
-        "signin_fre_dismiss_button", "fre_dismiss_button", "negative_button"
-    } and node.get("text") not in {"Use without an account", "No thanks", "Don't sign in"}:
+    if node.get("resource-id") not in {
+        "com.android.chrome:id/signin_fre_dismiss_button",
+        "com.android.chrome:id/fre_dismiss_button",
+        "com.android.chrome:id/negative_button",
+    }:
         continue
+    print("Chrome prompt", node.get("resource-id"))
     x, y, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
     subprocess.run(["adb", "shell", "input", "tap", str((x+right)//2), str((y+bottom)//2)], check=True)
     break

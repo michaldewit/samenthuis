@@ -17,3 +17,6 @@ De [telefoonproeven](emulatie.md) omvatten twee virtuele telefoons en een zelfst
 - Weiger, verleen en trek de OS-meldingsrechten per telefoon in. Controleer na opt-in maximaal één generieke melding per apparaat in de ochtend. Controleer zonder toestemming dat de app bruikbaar blijft.
 - Controleer met een geautoriseerde GitHub App bij de eerstvolgende echte beveiligingsupdate dat Renovate wacht op alle verplichte controles. Een gewone update vereist handmatige beoordeling. Gebruik geen testgeheimen in de repository.
 - ST-12 vraagt een proefweek door beide bewoners. Bespreek ontbrekende taken, meldingen, tijden en verdeling. Houd RELEASE_ENABLED uit tot afzonderlijke goedkeuring.
+
+[Schermontwerp](ontwerp.md) · tests/acceptance.mjs controleert navigatie, toetsenbordfocus, aanraakdoelen en breedte op 360, 400 en 900 px.
+De mobiele proef controleert ook dialoogfocus en herstel na bevestiging. De OS-proef gebruikt de afvinkcirkel en controleert het account via de profielknop.
