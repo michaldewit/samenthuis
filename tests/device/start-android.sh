@@ -47,6 +47,26 @@ if [[ ${ready:-} != yes ]]; then
   tail -25 "$RUNNER_TEMP/avd.log"
   exit 1
 fi
+# Play Services can still replace its module provider after Launcher resumes.
+# Require a stable provider process before opening Chrome for its first run.
+stable=0
+last_pid=
+for check in {1..28}; do
+  pid=$(adb shell pidof com.google.android.gms 2>/dev/null || true)
+  if [[ -n "$pid" && "$pid" == "$last_pid" ]]; then
+    stable=$((stable+1))
+    if [[ $stable == 10 ]]; then break; fi
+  else
+    stable=0
+  fi
+  last_pid=$pid
+  sleep 1
+done
+if [[ $stable != 10 ]]; then
+  echo "Play Services did not stabilize before Chrome's first run."
+  adb shell dumpsys activity exit-info com.google.android.gms | head -30 || true
+  exit 1
+fi
 adb shell dumpsys package com.android.chrome | grep versionName
 if ! bash tests/server.sh avd; then
   adb shell dumpsys power | grep -E "mWakefulness=|mScreenOffTimeoutSetting=" || true
