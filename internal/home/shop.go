@@ -17,6 +17,17 @@ type Item struct {
 	Cost          int
 }
 
+var seasonal = map[string][]Item{
+	"lente":  {{"tulp", "Tulpen", "Bloemenbed", 3}, {"hyacint", "Hyacinten", "Bloemenbed", 3}, {"narcis", "Narcissen", "Bloemenvaas", 3}, {"lentevlag", "Lentevlag", "Raam", 4}},
+	"zomer":  {{"zonnebloem", "Zonnebloem", "Bloemenbed", 3}, {"citrus", "Citrusboompje", "Terras", 5}, {"lavendel", "Lavendel", "Bloemenbed", 3}, {"zomerstoel", "Terrasstoel", "Terras", 5}},
+	"herfst": {{"pompoen", "Pompoen", "Terras", 3}, {"herfstblad", "Herfsttakken", "Bloemenvaas", 3}, {"herfstlamp", "Warme lantaarn", "Raam", 4}},
+	"winter": {{"amaryllis", "Amaryllis", "Bloemenvaas", 3}, {"miniatuurboom", "Miniatuurboom", "Terras", 5}, {"lichtjes", "Lichtslinger", "Dakrand", 4}},
+}
+
+func currentItems(now time.Time) []Item {
+	return append(append([]Item(nil), shopItems...), seasonal[season(now)]...)
+}
+
 var shopItems = []Item{
 	{"clay", "Kleipot", "Vensterbank", 0}, {"blue", "Keramieken pot", "Vensterbank", 4},
 	{"hanger", "Hangpot", "Woonkamer", 5}, {"shelf", "Eiken plank", "Woonkamer", 7},
@@ -57,8 +68,12 @@ type Shop struct {
 func wallet(d reader, seat int) (Wallet, error) {
 	var w Wallet
 	err := d.QueryRow(`select case when ?=0 then
-  ?*(select count(*) from growth_credit where seat=0 and rule=1)+?*(select count(*) from week_cutting)
-  else (select coalesce(sum(units),0)/?+?*count(l.occurrence) from growth_credit c left join long_open l on l.occurrence=c.source where c.seat=?) end,
+  ?*(select count(*) from growth_credit where seat=0 and rule=1)+?*(select count(*) from week_cutting w where not exists(select 1 from (`+eligibleWeek+`) q
+   where q.original_day between w.week and date(w.week,'+6 days') and q.status<>'done')
+   and exists(select 1 from (`+eligibleWeek+`) q where q.original_day between w.week and date(w.week,'+6 days')))
+  else (select coalesce(sum(units),0)/?+?*count(l.occurrence) from growth_credit c left join long_open l on l.occurrence=c.source
+   and c.seat=(select min(g.seat) from growth_credit g where g.seat>0 and g.source=c.source)
+   and not exists(select 1 from activity a where a.target=c.source and a.kind='later') where c.seat=?) end,
   coalesce((select sum(case when state in ('accepted','fulfilled') then cost else 0 end) from redemption where wallet=?),0),
   coalesce((select sum(cost) from redemption where wallet=? and state='pending'),0)`, seat, seedsPerSun, seedsPerWeek, dropsPerSeed, longOpenSeeds, seat, seat, seat).Scan(&w.Earned, &w.Spent, &w.Reserved)
 	w.Available = max(0, w.Earned-w.Spent-w.Reserved)
@@ -67,7 +82,7 @@ func wallet(d reader, seat int) (Wallet, error) {
 }
 
 func shopView(d reader, seat int, actor string) (*Shop, error) {
-	s := &Shop{Catalogue: shopItems, Rewards: []Reward{}, Orders: []Redemption{}, Owned: []Decor{}, Real: []RealPlant{}}
+	s := &Shop{Catalogue: currentItems(time.Now()), Rewards: []Reward{}, Orders: []Redemption{}, Owned: []Decor{}, Real: []RealPlant{}}
 	var err error
 	if s.Personal, err = wallet(d, seat); err != nil {
 		return nil, err
@@ -181,7 +196,7 @@ func shopAction(tx *sql.Tx, actor string, a Action, now int64) int {
 		state := "accepted"
 		if a.Kind == "decor" {
 			cost = -1
-			for _, item := range shopItems {
+			for _, item := range currentItems(time.UnixMilli(now)) {
 				if item.ID == a.Target {
 					cost = item.Cost
 					title = item.Name

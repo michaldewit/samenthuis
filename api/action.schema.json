@@ -717,6 +717,56 @@
         "Version",
         "Enabled"
       ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "project"
+        },
+        "Title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 70
+        },
+        "Targets": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "Version": {
+          "const": 1
+        }
+      },
+      "required": [
+        "Kind",
+        "Title",
+        "Targets",
+        "Version"
+      ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "memoryStar"
+        },
+        "Version": {
+          "const": 1
+        },
+        "Enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "Kind",
+        "Version",
+        "Enabled"
+      ]
     }
   ]
 }

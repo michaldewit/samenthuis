@@ -8,8 +8,9 @@ import (
 )
 
 type Action struct {
-	Physical                          string `json:",omitempty"`
-	Rule                              *Rule  `json:",omitempty"`
+	Targets                           []string `json:",omitempty"`
+	Physical                          string   `json:",omitempty"`
+	Rule                              *Rule    `json:",omitempty"`
 	At                                int64
 	Title, Load, From, Through        string
 	Minutes, Other                    *int
@@ -56,6 +57,11 @@ func Apply(d *sql.DB, actor string, a Action) int {
 		if err := grow(tx, a, now); err != nil {
 			return 503
 		}
+		if a.Kind == "done" || a.Kind == "correct" || a.Kind == "project" {
+			if err := awardProjects(tx, now); err != nil {
+				return 503
+			}
+		}
 		if err := rewardWeeks(tx, time.UnixMilli(now)); err != nil {
 			return 503
 		}
@@ -79,6 +85,10 @@ func Apply(d *sql.DB, actor string, a Action) int {
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	switch a.Kind {
+	case "memoryStar":
+		return starMemory(tx, actor, a)
+	case "project":
+		return createProject(tx, actor, a, now)
 	case "homeMove", "homeUndo", "homeLook":
 		return changeHouse(tx, actor, a, now)
 	case "bookDisplay":

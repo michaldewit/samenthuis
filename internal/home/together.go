@@ -144,30 +144,37 @@ func togetherView(d reader, now time.Time) (*Together, error) {
 	}
 	start := monday(now)
 	for index := 0; index < 12; index++ {
-		from := start.AddDate(0, 0, -7*index)
-		to := from.AddDate(0, 0, 7)
-		a, b := day(from), day(to)
-		w := Week{Start: a, Closed: index > 0 || (now.In(zone).Weekday() == time.Sunday && now.In(zone).Hour() >= 18)}
-		err = d.QueryRow(`select count(distinct case when seat>0 then source end),
-    coalesce(sum(case when seat>0 then units end),0),count(*) filter(where seat=0 and rule=1),count(*) filter(where rule=2)
-    from growth_credit where local_day>=? and local_day<?`, a, b).Scan(&w.Chores, &w.Drops, &w.Sun, &w.Chains)
-		if err != nil {
-			return nil, err
-		}
-		err = d.QueryRow(`select (select count(*) from flower where sent>=? and sent<?),
-    (select count(*) from cutting where earned_at>=? and earned_at<?),
-    count(*), count(*) filter(where status<>'done'),
-    coalesce((select coalesce(pot,'glas') from week_cutting where week=?),'')
-    from (`+eligibleWeek+`) where original_day>=? and original_day<?`, from.UnixMilli(), to.UnixMilli(), from.UnixMilli(), to.UnixMilli(), a, a, b).Scan(&w.Flowers, &w.Mature, &w.Planned, &w.Open, &w.Pot)
-		if err != nil {
-			return nil, err
-		}
-		err = d.QueryRow(`select coalesce((select m.name || ' en ' || n.name || ' hebben samen een was afgerond.'
-   from growth_credit g cross join member m cross join member n where g.rule=2 and g.local_day>=? and g.local_day<? and m.seat=1 and n.seat=2 order by g.local_day,g.source limit 1),'')`, a, b).Scan(&w.Highlight)
+		w, err := readWeek(d, start.AddDate(0, 0, -7*index), now)
 		if err != nil {
 			return nil, err
 		}
 		t.Weeks = append(t.Weeks, w)
 	}
 	return t, nil
+}
+
+func readWeek(d reader, from, now time.Time) (Week, error) {
+	to := from.AddDate(0, 0, 7)
+	a, b := day(from), day(to)
+	w := Week{Start: a, Closed: from.Before(monday(now)) || (from.Equal(monday(now)) && now.In(zone).Weekday() == time.Sunday && now.In(zone).Hour() >= 18)}
+	err := d.QueryRow(`select count(distinct case when seat>0 then source end),
+    coalesce(sum(case when seat>0 then units end),0),count(*) filter(where seat=0 and rule=1),count(*) filter(where rule=2)
+    from growth_credit where local_day>=? and local_day<?`, a, b).Scan(&w.Chores, &w.Drops, &w.Sun, &w.Chains)
+	if err != nil {
+		return w, err
+	}
+	err = d.QueryRow(`select (select count(*) from flower where sent>=? and sent<?),
+    (select count(*) from cutting where earned_at>=? and earned_at<?),
+    count(*), count(*) filter(where status<>'done'),
+    coalesce((select coalesce(pot,'glas') from week_cutting where week=?),'')
+    from (`+eligibleWeek+`) where original_day>=? and original_day<?`, from.UnixMilli(), to.UnixMilli(), from.UnixMilli(), to.UnixMilli(), a, a, b).Scan(&w.Flowers, &w.Mature, &w.Planned, &w.Open, &w.Pot)
+	if err != nil {
+		return w, err
+	}
+	err = d.QueryRow(`select coalesce((select m.name || ' en ' || n.name || ' hebben samen een was afgerond.'
+   from growth_credit g cross join member m cross join member n where g.rule=2 and g.local_day>=? and g.local_day<? and m.seat=1 and n.seat=2 order by g.local_day,g.source limit 1),'')`, a, b).Scan(&w.Highlight)
+	if err != nil {
+		return w, err
+	}
+	return w, nil
 }

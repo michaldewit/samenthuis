@@ -97,7 +97,7 @@ function Tree({
     </g>
   );
 }
-export type StreetHome = {windows:Record<string,string>; winter?:boolean; anniversary?:boolean; roof?:boolean; balcony?:boolean;};
+export type StreetHome = {windows:Record<string,string>; winter?:boolean; anniversary?:boolean; roof?:boolean; balcony?:boolean; garden?:boolean;};
 export function Street({growing=false, interior=false, home, onHouse}: {growing?:boolean; interior?:boolean; home?:StreetHome; onHouse?:()=>void} = {}) {
   return (
     <svg className="street" viewBox="0 0 760 240" preserveAspectRatio={interior ? "xMidYMid slice" : undefined} aria-hidden="true">
@@ -187,6 +187,7 @@ export function Street({growing=false, interior=false, home, onHouse}: {growing?
       <g fill="#144967">
         <path d="M711 255Q627 232 659 208Q672 202 696 223Q657 155 690 164Q706 168 714 207Q715 114 744 146Q757 155 735 208Q759 158 785 181V260Z" />
       </g>
+      {home?.garden && <g transform="translate(522 212)"><path d="M0 16h49l-5 8H4Z" fill="#bd805d"/><path d="M8 16v-10m12 12V3m13 14V5m10 11V8" stroke="#46886c" strokeWidth="2"/><g fill="#ef9e93"><circle cx="8" cy="5" r="4"/><circle cx="20" cy="3" r="4"/><circle cx="33" cy="5" r="4"/><circle cx="43" cy="8" r="4"/></g></g>}
       {onHouse && <path className="streetHouseTap" d="M425 86l46-44h44l38 44v151H425Z" fill="transparent" onClick={onHouse}/>}
     </svg>
   );

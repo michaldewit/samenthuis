@@ -18,6 +18,7 @@ var slots = []Slot{
 	{"aanrecht", "Keuken", "Bij het kruidenrek", 1}, {"badrek", "Badkamer", "Naast de varen", 1},
 	{"nachtkast", "Slaapkamer", "Nachtkastje", 1}, {"balkon", "Balkon", "Balkonbank", 5},
 	{"dak", "Balkon", "Daktuin", 10},
+	{"tuinbed", "Tuin", "Bloemenbed", 0}, {"terras", "Tuin", "Terras", 0}, {"tuinvaas", "Tuin", "Bloemenvaas", 0}, {"dakrand", "Balkon", "Dakrand", 10},
 }
 
 type HouseObject struct {
@@ -58,7 +59,7 @@ func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) 
 	rows, err := d.Query(`select i.id,i.name,i.kind,i.model,i.seat,coalesce(p.slot,'')
  from (select s.id,case when s.source='starter' then g.name else s.name end as name,
  'plant' as kind,s.species as model,s.seat from specimen s join plant g using(seat)
- union all select id,'','decor',item,seat from decoration) i left join house_placement p on p.item=i.id
+ union all select d.id,coalesce((select title from garden_project p where 'project-'||p.id=d.item),''),'decor',d.item,d.seat from decoration d) i left join house_placement p on p.item=i.id
  where i.kind='plant' or i.seat in (0,?) or p.slot is not null order by i.kind desc,i.id`, seat)
 	if err != nil {
 		return nil, err

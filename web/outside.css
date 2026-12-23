@@ -1,0 +1,11 @@
+.seasonScene {padding:9px 12px;border-radius:15px;background:#e9f3eb}
+.seasonScene h3 {margin:2px 0}
+.seasonScene>div {display:flex;gap:8px;justify-content:center}
+.seasonArt {display:block;width:64px;height:58px}
+.memoryList {padding-left:23px}
+.memoryList li {padding:6px 0;border-bottom:1px solid #dce7ea}
+.memoryList time {color:#405c75;font-size:.85rem}
+.outsideYear {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.outsideYear div {padding:8px;background:#e9f3eb;border-radius:9px}
+.outsideYear dd {margin:1px 0;font-weight:700}
+.outside select {padding:7px;min-height:44px;background:#edf5fb;border-radius:8px}
