@@ -255,8 +255,23 @@ try {
   // Wait for each IndexedDB commit in the writing tab. Mobile WebKit may
   // suspend background tabs, so check the other view on actual activation.
   await p.bringToFront();
+  // Hold the network lock: local commits must still finish, even in another tab.
+  await q.evaluate(
+    () =>
+      new Promise((ready) =>
+        navigator.locks.request(
+          "samenthuis-sync",
+          () =>
+            new Promise((resolve) => {
+              window.releaseSync = resolve;
+              ready();
+            }),
+        ),
+      ),
+  );
   await add(p, "1");
-  await p.getByText(/1 wachtend/).waitFor();
+  await p.getByText(/Lokaal opgeslagen · 1 wachtend/).waitFor();
+  await q.evaluate(() => window.releaseSync());
   await q.bringToFront();
   await q.getByText(/1 wachtend/).waitFor();
   await add(q, "2");
@@ -274,6 +289,25 @@ try {
     .waitFor();
   await q.close();
   console.log("OK conflicting offline edits in two tabs");
+  await dock.getByRole("button", { name: "Vandaag" }).click();
+  await p.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const result = put.apply(this, arguments);
+      if (String(key).startsWith("queue:")) this.transaction.abort();
+      return result;
+    };
+  });
+  const abortTask = card("Vaatwasser uitruimen");
+  await abortTask.locator(".check").click();
+  await text("Online opnieuw proberen").waitFor();
+  assert.equal(await p.locator(".toast").count(), 0);
+  assert.equal(await p.getByText(/wachtend/).count(), 0);
+  await text("Verwerpen").click();
+  await p.reload();
+  await abortTask.waitFor();
+  console.log("OK aborted write was not acknowledged");
+
   await p.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (value, key) {

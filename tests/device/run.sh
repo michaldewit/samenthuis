@@ -49,11 +49,19 @@ else
   }
 fi
 open_app "$ST_ORIGIN/"
+wait_stage signed-in
 wait_stage queued
 if [[ "$1" == avd ]]; then
+  # Stop immediately after local acknowledgement. No waiting for sync.
+  adb shell am force-stop "$package"
+  if adb shell pidof "$package"; then exit 1; fi
+  echo "Chrome stopped at $(date -u +%FT%T.%3NZ)"
+  open_app "$ST_ORIGIN/?fast"
+  wait_stage fast-recovered
+fi
+if [[ "$1" == avd ]]; then
   adb shell input keyevent KEYCODE_HOME
-  # Exercise background persistence before Doze. Chrome batches profile writes.
-  sleep 35
+  # Repeat while still offline after entering deep idle.
   adb shell dumpsys battery unplug
   adb shell dumpsys deviceidle force-idle
   adb shell dumpsys deviceidle get deep | grep -w IDLE

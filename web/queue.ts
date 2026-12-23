@@ -1,4 +1,17 @@
-import { get, update } from "idb-keyval";
+import { get, update, promisifyRequest, type UseStore } from "idb-keyval";
+// Same database and keys as idb-keyval, including queues from previous builds.
+// Request a flush before the complete event. Older engines may ignore the hint.
+const durable: UseStore = async (mode, fn) => {
+  const request = indexedDB.open("keyval-store");
+  request.onupgradeneeded = () => request.result.createObjectStore("keyval");
+  const db = await promisifyRequest(request);
+  try {
+    const tx = db.transaction("keyval", mode, { durability: "strict" });
+    return await fn(tx.objectStore("keyval"));
+  } finally {
+    db.close();
+  }
+};
 export type Action = {
   ID: string;
   Epoch: string;
@@ -11,28 +24,35 @@ export type Action = {
 export const pending = async (actor: string): Promise<Action[]> =>
   (await get("queue:" + actor)) || [];
 export async function enqueue(actor: string, a: Action) {
-  let added = false;
-  await update<Action[]>("queue:" + actor, (q) => {
-    const list = q || [];
-    if (
-      list.some(
-        (x) =>
-          x.Epoch === a.Epoch &&
-          x.Kind === a.Kind &&
-          x.Target === a.Target &&
-          x.Version === a.Version &&
-          x.Quantity === a.Quantity,
+  let committed: Action[] = [];
+  await update<Action[]>(
+    "queue:" + actor,
+    (q) => {
+      const list = q || [];
+      committed = list;
+      if (
+        list.some(
+          (x) =>
+            x.Epoch === a.Epoch &&
+            x.Kind === a.Kind &&
+            x.Target === a.Target &&
+            x.Version === a.Version &&
+            x.Quantity === a.Quantity,
+        )
       )
-    )
-      return list;
-    added = true;
-    return [...list, a];
-  });
-  return added;
+        return list;
+      committed = [...list, a];
+      return committed;
+    },
+    durable,
+  );
+  return committed;
 }
 export const remove = (actor: string, id: string) =>
-  update<Action[]>("queue:" + actor, (q) =>
-    (q || []).filter((a) => a.ID !== id),
+  update<Action[]>(
+    "queue:" + actor,
+    (q) => (q || []).filter((a) => a.ID !== id),
+    durable,
   );
 export function exclusive(fn: () => Promise<void>) {
   return navigator.locks

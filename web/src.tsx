@@ -195,6 +195,7 @@ function App() {
     select("");
     change(null);
   }, [state?.session.Actor]);
+  const [saving, save] = useState<Action>();
   const [storage, setStorage] = useState(true);
   const [failed, retry] = useState<{ actor: string; action: Action }>();
   function run(fn: () => Promise<void>) {
@@ -334,9 +335,20 @@ function App() {
       limit(false);
       location.reload();
     });
-    if (channel) channel.onmessage = () => void refresh();
+    // WebKit may suspend a background tab and defer its BroadcastChannel messages.
+    const resume = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    document.addEventListener("visibilitychange", resume);
+    if (channel) channel.onmessage = reload;
     const timer = setInterval(reload, 30000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("online", reload);
+      window.removeEventListener("focus", reload);
+      if (channel) channel.onmessage = null;
+    };
   }, []);
   useEffect(() => {
     if (!state) return;
@@ -432,23 +444,31 @@ function App() {
       !["done", "buy", "add"].includes(Kind)
     )
       return send("actions", a);
-    const actor = state!.session.Actor;
-    return run(async () => {
-      if (!storage) {
-        retry({ actor, action: a });
-        return;
-      }
-      try {
-        await enqueue(actor, a);
-      } catch {
-        setStorage(false);
-        retry({ actor, action: a });
-        return;
-      }
-      channel?.postMessage(actor);
-      show(await pending(actor));
-      void refresh();
-    });
+    const actor = state!.session.Actor,
+      stamp = generation;
+    if (saving) return;
+    if (!storage) {
+      retry({ actor, action: a });
+      return;
+    }
+    // Start the local transaction directly on tap, ahead of network requests
+    // or a Web Lock held by another tab. Delivery still uses the serial lock.
+    save(a);
+    return enqueue(actor, a)
+      .then(
+        (list) => {
+          if (stamp !== generation) return;
+          show(list);
+          channel?.postMessage(actor);
+          void refresh();
+        },
+        () => {
+          if (stamp !== generation) return;
+          setStorage(false);
+          retry({ actor, action: a });
+        },
+      )
+      .finally(() => save(undefined));
   }
   async function reminder(Enabled: boolean) {
     try {
@@ -530,6 +550,7 @@ function App() {
     showHistory(true);
   };
   const blocked = new Set(queue.map((a) => a.Target));
+  if (saving) blocked.add(saving.Target);
   const now = Date.now();
   const choices =
     budget && state
@@ -640,9 +661,12 @@ function App() {
           </form>
         ) : (
           <>
+            {saving && (
+              <aside role="status">Bezig met opslaan. Houd de app open.</aside>
+            )}
             {queue.length > 0 && (
               <aside>
-                {queue.length} wachtend ·{" "}
+                Lokaal opgeslagen · {queue.length} wachtend ·{" "}
                 {queue
                   .map((a) =>
                     a.Kind === "add"
@@ -727,7 +751,11 @@ function App() {
                   placeholder="Hoeveelheid"
                   maxLength={32}
                 />
-                <button className="ico" aria-label="Toevoegen">
+                <button
+                  disabled={!!saving || !!failed}
+                  className="ico"
+                  aria-label="Toevoegen"
+                >
                   <Plus />
                 </button>
               </form>
@@ -755,7 +783,11 @@ function App() {
                             </div>
                             <Circle
                               label={"Gekocht · " + x.label}
-                              disabled={queue.some((a) => a.Target === x.id)}
+                              disabled={
+                                !!saving ||
+                                !!failed ||
+                                queue.some((a) => a.Target === x.id)
+                              }
                               click={() => act(x, "buy")}
                             />
                           </div>
@@ -848,7 +880,7 @@ function App() {
                 )}
                 <button
                   className="option"
-                  disabled={queue.length > 0}
+                  disabled={!!saving || !!failed || queue.length > 0}
                   onClick={() =>
                     run(async () => {
                       const actor = state.session.Actor;
@@ -876,7 +908,12 @@ function App() {
                 </button>{" "}
                 <button
                   className="option"
-                  disabled={queue.length > 0 || !state.session.CSRF}
+                  disabled={
+                    !!saving ||
+                    !!failed ||
+                    queue.length > 0 ||
+                    !state.session.CSRF
+                  }
                   onClick={() => send("logout", {})}
                 >
                   <LogOut />
@@ -1238,7 +1275,7 @@ function App() {
                                   {budget && " · " + (t.physical ?? "onbekend")}
                                   {t.day !== state.today ? " · " + t.day : ""}
                                 </span>
-                                {blocked.has(t.id) && (
+                                {queue.some((a) => a.Target === t.id) && (
                                   <small>
                                     Lokaal opgeslagen · wacht op synchronisatie
                                   </small>
@@ -1276,7 +1313,11 @@ function App() {
                             </button>
                             <Circle
                               label={"Afvinken · " + t.title}
-                              disabled={queue.some((a) => a.Target === t.id)}
+                              disabled={
+                                !!saving ||
+                                !!failed ||
+                                queue.some((a) => a.Target === t.id)
+                              }
                               click={() => finish(t)}
                             />
                             {sheet === t.id && (
@@ -1325,9 +1366,11 @@ function App() {
                                 </div>
                                 <button
                                   className="primary full"
-                                  disabled={queue.some(
-                                    (a) => a.Target === t.id,
-                                  )}
+                                  disabled={
+                                    !!saving ||
+                                    !!failed ||
+                                    queue.some((a) => a.Target === t.id)
+                                  }
                                   onClick={() => finish(t)}
                                 >
                                   <Check />
