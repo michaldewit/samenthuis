@@ -161,7 +161,7 @@ export function Street({growing=false, interior=false}: {growing?:boolean; inter
         />
       </g>
       <path d="M423 240h357v-12H423Z" fill="#537bba" />
-      <g transform="translate(550 228)" fill="#223759">
+      <g className="streetCat" transform="translate(550 228)" fill="#223759">
         <path d="M-15 0q-10-12 5-45l25-3Q37-25 29 0Z" />
         <path d="M-21-78l13 11q8-2 17 0l14-10-2 21C24-29-25-30-22-55Z" />
         <path

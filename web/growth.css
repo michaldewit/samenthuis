@@ -21,3 +21,10 @@
 .sillButtons button,.sillAction {min-height:44px;color:#234c80;background:#e1eff9;padding:5px 10px;border-radius:10px}
 .sillPending {padding:8px 10px;background:#fff0d7;border-radius:10px}
 .sillSetting p {font-size:.875rem;color:#405672;padding-inline:10px}
+.sheetBody .sillPlant p {margin:2px 0;font-size:.9rem}
+.sillPlant p > svg {display:inline-block;margin-right:3px}
+.sillPlant progress {appearance:none;display:block;margin:7px 0 5px;border:0;border-radius:999px;overflow:hidden;background:#deece5}
+.sillPlant progress::-webkit-progress-bar {background:#deece5}
+.sillPlant progress::-webkit-progress-value {background:#357c73}
+.sillPlant progress::-moz-progress-bar {background:#357c73}
+.sillView .streetCat {display:none}
