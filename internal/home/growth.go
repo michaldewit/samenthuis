@@ -128,6 +128,7 @@ type Garden struct {
 	Book          *Book
 	Shop          *Shop
 	House         *House
+	Outside       *Outside
 }
 
 func windowsill(d reader, actor string) (Garden, error) {
@@ -180,6 +181,10 @@ func windowsill(d reader, actor string) (Garden, error) {
 		return g, err
 	}
 	g.House, err = readHouse(d, g.Seat, actor, time.Now())
+	if err != nil {
+		return g, err
+	}
+	g.Outside, err = readOutside(d, time.Now())
 	return g, err
 }
 

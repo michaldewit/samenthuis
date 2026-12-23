@@ -43,3 +43,9 @@ Tests controleren gelijktijdig aanvragen, prijsbehoud, onvoldoende fondsen, corr
 Schema 9 migreert de vensterbank naar één indeling met unieke plekken. Elke wijziging gebruikt de actuele indelingsversie. Een bezette plek wisselt terug naar de oude plek, of gaat naar opslag als het gekozen item daar stond. De laatst bevestigde verplaatsing kan door de uitvoerder ongedaan worden gemaakt. De ramen op Vandaag volgen dezelfde indeling. De vijf kamers hebben vaste vrije plaatsen vanaf 1, 3, 5 of 10 volwassen planten of weekstekjes. Het dagelijks uiterlijk is als huishouden instelbaar. Het huisvenster wordt afzonderlijk geladen en staat na de serviceworkerinstallatie ook in de offline cache.
 
 De productiebuild in deze fase bevat 94,67 kB gzip start-JavaScript en 2,30 kB gzip voor de losse huisbundel. De test beweegt, wisselt, bewaart in opslag en controleert versie en undo. De mobiele proef controleert een wijziging in twee sessies.
+
+## Fase 6 · Onze tuin
+
+Schema 10 voegt projecten met bestaande, nog open beurten toe. Afvinken verandert geen projectplanning. Een voltooid project levert eenmalig een gedeeld tuinitem op. Seizoenscatalogi keren terug op de lokale kalender en eigendom blijft bewaard. Tuin en daktuin gebruiken dezelfde plaatsingen als het huis. Herinneringen en jaartotalen komen van echte bevestigde gebeurtenissen; een leeg jaar krijgt een rustige staat. De Go-proef gebruikt winter over de jaargrens, alle seizoenen, 29 februari, een herhaald aanbod, projectcorrectie en herstel.
+
+Zie [gegevensmodel en herstel](samen-groeien-architectuur.md). De volgende stap is verificatie van de actuele zes PR-hoofden en de schermvoorbeelden. Geen migratie wordt toegepast buiten een synthetische database.

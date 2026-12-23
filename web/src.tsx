@@ -163,6 +163,7 @@ const groups: [string, RegExp][] = [
 ];
 const api = "/api/v1/";
 const HousePanel = lazy(() => import("./house"));
+const OutsidePanel = lazy(() => import("./outside"));
 function App() {
   const [takeover, setTakeover] = useState<{id: string; version: number}>();
   const [thanks, setThanks] = useState("");
@@ -520,7 +521,7 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
@@ -581,7 +582,8 @@ function App() {
     winter: !household.Everyday && household.Season==="winter",
     anniversary: !household.Everyday && household.Anniversary,
     balcony: household.Objects.some(o=>o.Slot==="balkon"),
-    roof: household.Objects.some(o=>o.Slot==="dak"),
+    roof: household.Objects.some(o=>o.Slot==="dak" || o.Slot==="dakrand"),
+    garden: household.Objects.some(o=>["tuinbed","terras","tuinvaas"].includes(o.Slot)),
   };
   const blocked = new Set(queue.map((a) => a.Target));
   if (saving) blocked.add(saving.Target);
@@ -920,7 +922,13 @@ function App() {
               </Sheet>
             )}
             {sheet === "house" && household && state.garden && (
-              <Sheet title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel house={household} seat={state.garden.Seat} tend={tend} back={()=>open("sill")}/></Suspense></Sheet>
+              <Sheet title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel house={household} seat={state.garden.Seat} tend={tend} back={()=>open("sill")} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense></Sheet>
+            )}
+            {sheet === "outside" && household && state.garden?.Outside && (
+              <Sheet title="Onze tuin" close={close} message={message}><Suspense fallback={<p role="status">Tuin openen…</p>}>
+                <OutsidePanel model={state.garden.Outside} season={household.Season} everyday={household.Everyday} tasks={state.tasks} tend={tend}
+                  back={()=>open("house")} memories={()=>open("recap")} photos={()=>open("realPlants")}/>
+              </Suspense></Sheet>
             )}
             {sheet === "shop" && state.garden?.Visible && state.garden.Shop && (
               <Sheet title="Tuincentrum" close={close} message={message}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Sheet>

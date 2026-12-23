@@ -28,3 +28,6 @@ var Shop string
 
 //go:embed 009_house.sql
 var House string
+
+//go:embed 010_garden.sql
+var Garden string

@@ -141,6 +141,12 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await page.getByRole("button",{name:"Verplaatsing ongedaan maken"}).tap();
   await expect(left).toContainText("Kleine ronde blaadjes");
   await bo.keyboard.press("Escape");
+  await page.getByRole("button",{name:"Onze tuin en herinneringen"}).tap();
+  await expect(page.getByRole("dialog",{name:"Onze tuin"})).toBeVisible();
+  await page.getByRole("button",{name:"Jaaroverzicht"}).tap();
+  await expect(page.getByText("Bevestigde taken",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Herinneringen",exact:true}).tap();
+  await expect(page.getByText("Ada stuurde een bloem aan Bo")).toBeVisible();
   await page.keyboard.press("Escape");
   const task = before.tasks.find(
     (t) => t.title === "Aanrecht en tafel afnemen",

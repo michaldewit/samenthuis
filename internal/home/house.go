@@ -18,6 +18,7 @@ var slots = []Slot{
 	{"aanrecht", "Keuken", "Bij het kruidenrek", 1}, {"badrek", "Badkamer", "Naast de varen", 1},
 	{"nachtkast", "Slaapkamer", "Nachtkastje", 1}, {"balkon", "Balkon", "Balkonbank", 5},
 	{"dak", "Balkon", "Daktuin", 10},
+	{"tuinbed", "Tuin", "Bloemenbed", 0}, {"terras", "Tuin", "Terras", 0}, {"tuinvaas", "Tuin", "Bloemenvaas", 0}, {"dakrand", "Balkon", "Dakrand", 10},
 }
 
 type HouseObject struct {

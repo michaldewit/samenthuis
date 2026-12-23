@@ -10,21 +10,22 @@ export type House = {
   Version:number; Mature:number; Everyday:boolean; FirstContribution:boolean; Anniversary:boolean;
   Season:string; Undo:string; Slots:Slot[]; Objects:HouseObject[];
 };
-const rooms = ["Woonkamer","Keuken","Badkamer","Slaapkamer","Balkon"];
+const rooms = ["Woonkamer","Keuken","Badkamer","Slaapkamer","Balkon","Tuin"];
 const sounds: Record<string,string> = {
   Woonkamer:"Een lichte plek bij het raam en een rustige hoek voor de kat.",
   Keuken:"Het kruidenrek staat naast het aanrecht.",
   Badkamer:"Een varen naast de spiegel.",
   Slaapkamer:"Een plek op het nachtkastje.",
   Balkon:"Een bankje bij de balustrade.",
+  Tuin:"Bloemenbed, terras en een plek voor jullie arrangement.",
 };
 const plantNames: Record<string,string> = {
   pilea:"Pannenkoekplant",calathea:"Calathea",monstera:"Monstera",albo:"Monstera albo",erwtenplant:"Erwtenplant",
   sansevieria:"Sansevieria",graslelie:"Graslelie",alocasia:"Alocasia",orchidee:"Orchidee",bonsai:"Bonsai",
   clay:"Kleipot",blue:"Keramieken pot",hanger:"Hangpot",shelf:"Eiken plank",can:"Gieter",chair:"Tuinbankje",garland:"Raamslinger",lantern:"Seizoenslantaarn",variegated:"Bonte bladvariant",
 };
-const label = (o:HouseObject) => o.Name || plantNames[o.Model] || o.Model;
-export default function HousePanel({ house, seat, tend, back }: {house:House;seat:number;tend:Tend;back:()=>void}) {
+const label = (o:HouseObject) => o.Name || plantNames[o.Model] || (o.Model.startsWith("project-") ? "Projectdecoratie" : o.Model);
+export default function HousePanel({ house, seat, tend, back, outside }: {house:House;seat:number;tend:Tend;back:()=>void;outside?:()=>void}) {
  const [room, choose] = useState("Woonkamer");
  const [moving, setMoving] = useState("");
  const [selected, setSelected] = useState("opslag");
@@ -34,7 +35,7 @@ export default function HousePanel({ house, seat, tend, back }: {house:House;sea
  const own = house.Objects.filter(x=>x.Seat===seat || x.Seat===0);
  const art = (o:HouseObject) => o.Kind==="plant" ? <SpeciesArt name={o.Model} level={5}/> : <DecorIcon item={o.Model}/>;
  return <div className="ourHouse">
-  <div className="sillButtons"><button onClick={back}>Naar de vensterbank</button>{house.Undo&&<button onClick={()=>void tend("homeUndo",house.Undo,house.Version,{})}>Verplaatsing ongedaan maken</button>}</div>
+  <div className="sillButtons"><button onClick={back}>Naar de vensterbank</button>{outside&&<button onClick={outside}>Onze tuin en herinneringen</button>}{house.Undo&&<button onClick={()=>void tend("homeUndo",house.Undo,house.Version,{})}>Verplaatsing ongedaan maken</button>}</div>
   <div className="houseRooms" aria-label="Ruimte kiezen">{rooms.map(r=><button aria-pressed={room===r} key={r} onClick={()=>choose(r)}>{r}</button>)}</div>
   <section className={"roomScene room-"+room.toLowerCase()}>
     <h3>{room}</h3><p>{sounds[room]}</p>
@@ -45,6 +46,7 @@ export default function HousePanel({ house, seat, tend, back }: {house:House;sea
       {room==="Badkamer" && <><ellipse cx="97" cy="28" rx="26" ry="23" fill="#c0dbed" stroke="#fff" strokeWidth="4"/><path d="M39 51h114q0 21-28 21H66q-27 0-27-21Z" fill="white"/><path d="M214 62q-19-34-32-35m32 35q21-39 40-40m-40 40V14m0 26-22-4m22 9 24-12m-24 20 28-10" stroke="#4b9777" strokeWidth="3" fill="none"/><path d="M201 61h27l-4 13h-20Z" fill="#c37b5d"/></>}
       {room==="Slaapkamer" && <><path d="M58 33h17v38H58Z" fill="#976950"/><path d="M74 46h126q18 0 18 15v10H74Z" fill="#9b9dc4"/><rect x="78" y="39" width="38" height="16" rx="7" fill="#fff4df"/><path d="M244 48h40v23h-40Z" fill="#b98768"/></>}
       {room==="Balkon" && <><path d="M22 33h286v39H22Zm23 0v39m35-39v39m35-39v39m35-39v39m35-39v39m35-39v39m35-39v39m35-39v39" fill="none" stroke="#587186" strokeWidth="3"/><path d="M103 55h119v10H103Z" fill="#a1724f"/></>}
+      {room==="Tuin"&&<><path d="M0 62q90-37 164 0 98-27 166 0v31H0Z" fill="#83b99b"/><path d="M75 89q31-28 77-3t80-7" fill="none" stroke="#efcf9d" strokeWidth="13"/><path d="M48 70v-26m22 25v-25m220 29v-27" stroke="#498a6d" strokeWidth="3"/><g fill="#e4a0ac"><circle cx="48" cy="43" r="7"/><circle cx="70" cy="43" r="6"/><circle cx="290" cy="45" r="7"/></g></>}
     </svg>
   </section>
   <div className="roomSlots">{shows.map(slot=>{
