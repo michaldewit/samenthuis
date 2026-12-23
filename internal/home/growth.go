@@ -126,6 +126,7 @@ type Garden struct {
 	SunToday      bool
 	Together      *Together
 	Book          *Book
+	Shop          *Shop
 }
 
 func windowsill(d reader, actor string) (Garden, error) {
@@ -170,6 +171,10 @@ func windowsill(d reader, actor string) (Garden, error) {
 		return g, err
 	}
 	g.Book, err = plantBook(d, g.Seat)
+	if err != nil {
+		return g, err
+	}
+	g.Shop, err = shopView(d, g.Seat, actor)
 	return g, err
 }
 

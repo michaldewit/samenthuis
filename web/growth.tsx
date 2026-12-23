@@ -2,12 +2,13 @@ import { ChevronRight, Droplet, Sprout, Sun } from "lucide-react";
 import { useState } from "react";
 import { Street } from "./Street";
 import "./growth.css";
+import type { Shop } from "./shop";
 import { SpeciesArt, type Book } from "./collection";
 import type { Together } from "./together";
 
 type Plant = { Seat: number; Total: number; Version: number; Name: string; Resident: string; Pots: string[] | null };
-export type Garden = { Seat: number; Version: number; Visible: boolean; Plants: Plant[]; Stages: number[]; SunToday: boolean; Together?: Together; Book?: Book };
-export type Tend = (kind: string, target: string, version: number, fields: { Title?: string; Enabled?: boolean; Quantity?: string }) => Promise<void>;
+export type Garden = { Seat: number; Version: number; Visible: boolean; Plants: Plant[]; Stages: number[]; SunToday: boolean; Together?: Together; Book?: Book; Shop?: Shop };
+export type Tend = (kind: string, target: string, version: number, fields: { Title?: string; Enabled?: boolean; Quantity?: string; Minutes?: number; From?: string }) => Promise<void>;
 const species = ["Monstera", "Pannenkoekplant", "Calathea"];
 const stages = ["Zaadje", "Ontkiemd", "Jong plantje", "In de groei", "Volwassen", "Volgroeid"];
 const palette = { klei: ["#d78565", "#b76148"], zee: ["#68a6aa", "#397a81"], glas: ["#b5dce4", "#639baa"] };

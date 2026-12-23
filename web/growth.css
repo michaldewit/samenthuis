@@ -51,3 +51,10 @@
 .bookDetail h3,.bookDetail p {margin:0}
 .bookOwned {border-top:1px solid #d7e3eb;margin-top:8px;padding:8px 0}
 .bookOwned h4 {margin:2px 0}
+.wallets {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wallets section {padding:9px;background:#e9f4ee;border-radius:14px}
+.wallets h3,.wallets p {margin:2px 0}
+.gardenShop .bookGrid svg {width:36px;height:36px}
+.gardenShop .bookGrid [aria-pressed="true"] {outline:2px solid #317877;outline-offset:-2px}
+.realPlants img {display:block;max-width:100%;max-height:225px;object-fit:contain;border-radius:12px;margin:8px auto}
+.realPlants textarea {width:100%;min-height:88px}

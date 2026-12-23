@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { Armchair, Flower2, Lamp, PanelTop, ShowerHead, Sprout } from "lucide-react";
+import type { Tend } from "./growth";
+
+type Reward = {ID:string; Scope:string; Name:string; State:string; Cost:number; Version:number};
+type Order = {ID:string; Label:string; State:string; Name:string; Cost:number; Wallet:number; Version:number; Mine:boolean};
+export type Decor = {ID:string; Item:string; Seat:number};
+type Real = {ID:string; Name:string; Notes:string; Acquired:string; Version:number; Photo:boolean};
+type Wallet = {Earned:number; Spent:number; Reserved:number; Available:number; Correction:number};
+export type Shop = {
+  Personal:Wallet; Shared:Wallet; Rewards:Reward[]; Orders:Order[]; Owned:Decor[];
+  Real:Real[]; Catalogue:{ID:string;Name:string;Fit:string;Cost:number}[];
+};
+const states: Record<string,string> = {pending:"Wacht op akkoord",accepted:"Akkoord",declined:"Afgewezen",cancelled:"Geannuleerd · zaden terug",fulfilled:"Uitgevoerd",active:"Beschikbaar",disabled:"Uitgeschakeld",archived:"Gearchiveerd"};
+export function DecorIcon({ item }: { item: string }) {
+  const Icon = item==="can" ? ShowerHead : item==="chair" ? Armchair : item==="lantern" ? Lamp : item==="shelf" ? PanelTop : item==="garland" ? Flower2 : Sprout;
+  return <Icon aria-hidden="true"/>;
+}
+export function GardenShop({ shop, seat, tend }: {shop:Shop;seat:number;tend:Tend}){
+  const [item,select] = useState("");
+  const [confirming,confirm] = useState("");
+  const offer = shop.Catalogue.find(d=>d.ID===item);
+  const owned = shop.Owned.some(d=>d.Item===item&&d.Seat===seat);
+  function editor(reward?:Reward){
+    return <form key={reward?.Version} onSubmit={e=>{
+      e.preventDefault();
+      const form=new FormData(e.currentTarget);
+      void tend("rewardSave",reward?.ID ?? "new",reward?.Version ?? 1,{Title:String(form.get("title")),Minutes:Number(form.get("cost")),Quantity:String(form.get("scope"))});
+    }}>
+      <label>Naam <input name="title" required maxLength={64} defaultValue={reward?.Name}/></label>
+      <label>Prijs in zaden <input name="cost" type="number" min={0} max={5000} defaultValue={reward?.Cost ?? 10} required/></label>
+      <label>Portemonnee <select name="scope" defaultValue={reward?.Scope ?? "personal"}><option value="personal">Persoonlijk</option><option value="shared">Samen</option></select></label>
+      <button>Beloning bewaren</button>
+    </form>;
+  }
+  return <div className="gardenShop">
+    <div className="wallets">{([[shop.Personal,"Jouw zaden"],[shop.Shared,"Jullie zaden"]] as const).map(([wallet,label])=><section key={label}>
+      <h3>{label}</h3>
+      <p><strong>{wallet.Available}</strong> beschikbaar</p>
+      <small>{wallet.Earned} verdiend · {wallet.Spent} gebruikt{wallet.Reserved ? ` · ${wallet.Reserved} gereserveerd` : ""}</small>
+      {wallet.Correction>0 && <p>Door correcties vullen de volgende {wallet.Correction} zaden eerst het verschil aan.</p>}
+    </section>)}</div>
+    <p>Inwisselen en akkoord geven werkt met verbinding. Jullie regelen echte beloningen zelf.</p>
+    <h3>Decoratie</h3>
+    <div className="bookGrid">{shop.Catalogue.map(d=><button key={d.ID} aria-pressed={item===d.ID} onClick={()=>select(d.ID)}><DecorIcon item={d.ID}/><strong>{d.Name}</strong><small>{shop.Owned.some(x=>x.Item===d.ID&&x.Seat===seat)?"In bezit":d.Cost ? d.Cost+" zaden":"Gratis"}</small></button>)}</div>
+    {offer && <div className="bookOwned"><h4>{offer.Name}</h4><p>Past bij {offer.Fit.toLowerCase()}.</p>
+      {owned ? <p>Deze decoratie staat in je verzameling.</p> : <button className="option" disabled={shop.Personal.Available<offer.Cost} onClick={()=>void tend("decor",offer.ID,1,{})}>
+        {shop.Personal.Available<offer.Cost ? "Nog onvoldoende zaden" : `Bevestig · ${shop.Personal.Available-offer.Cost} zaden over`}</button>}
+    </div>}
+    <h3>Beloningen thuis</h3>
+    <details><summary>Beloning toevoegen</summary>{editor()}</details>
+    {shop.Rewards.map(r=><details key={r.ID}><summary>{r.Name} · {r.Cost} zaden · {r.Scope==="shared"?"Samen":"Persoonlijk"}{r.State!=="active"&&" · "+states[r.State]}</summary>
+      {r.State==="active" && <div className="sillButtons"><button disabled={(r.Scope==="shared"?shop.Shared:shop.Personal).Available<r.Cost} onClick={()=>confirming===r.ID ? void tend("redeem",r.ID,r.Version,{}).then(()=>confirm("")) : confirm(r.ID)}>{confirming===r.ID ? "Inwisselen bevestigen" : r.Scope==="shared" ? "Samen voorstellen" : "Inwisselen"}</button>{confirming===r.ID && <button onClick={()=>confirm("")}>Terug</button>}</div>}
+      {r.State!=="archived" && <><details><summary>Bewerken</summary>{editor(r)}</details>
+        <div className="sillButtons"><button onClick={()=>void tend("rewardState",r.ID,r.Version,{Title:r.State==="active"?"disabled":"active"})}>{r.State==="active"?"Uitschakelen":"Inschakelen"}</button>
+        <button onClick={()=>void tend("rewardState",r.ID,r.Version,{Title:"archived"})}>Archiveren</button></div></>}
+    </details>)}
+    <h3>Geschiedenis</h3>
+    {shop.Orders.length ? shop.Orders.map(o=><div className="bookOwned" key={o.ID}><strong>{o.Label}</strong><p>{o.Name} · {o.Cost} zaden · {states[o.State]}</p>
+      <div className="sillButtons">
+        {o.State==="pending"&&!o.Mine&&<><button onClick={()=>void tend("redemption",o.ID,o.Version,{Title:"accepted"})}>Akkoord</button><button onClick={()=>void tend("redemption",o.ID,o.Version,{Title:"declined"})}>Afwijzen</button></>}
+        {["pending","accepted"].includes(o.State)&&o.Mine&&<button onClick={()=>void tend("redemption",o.ID,o.Version,{Title:"cancelled"})}>Annuleren</button>}
+        {o.State==="accepted"&&<button onClick={()=>void tend("redemption",o.ID,o.Version,{Title:"fulfilled"})}>Markeer uitgevoerd</button>}
+      </div>
+    </div>) : <p>Er is nog niets ingewisseld.</p>}
+  </div>;
+}
+export function RealPlants({ shop,today,tend,photo }: {shop:Shop;today:string;tend:Tend;photo:(id:string,v:number,file?:File)=>Promise<void>}){
+  const editor=(plant?:Real)=><form key={plant?.Version} onSubmit={e=>{
+    e.preventDefault();
+    const f=new FormData(e.currentTarget);
+    void tend("realPlant",plant?.ID ?? "new",plant?.Version ?? 1,{Title:String(f.get("name")),Quantity:String(f.get("notes")),From:String(f.get("acquired"))});
+  }}>
+    <label>Naam <input name="name" maxLength={64} required defaultValue={plant?.Name}/></label>
+    <label>In huis sinds <input name="acquired" type="date" max={today} defaultValue={plant?.Acquired ?? today} required/></label>
+    <label>Notities <textarea name="notes" maxLength={700} defaultValue={plant?.Notes}/></label>
+    <button>Plant bewaren</button>
+  </form>;
+  return <div className="realPlants">
+    <details><summary>Een echte plant toevoegen</summary>{editor()}</details>
+    {shop.Real.map(p=><details key={p.ID}><summary>{p.Name} · {p.Acquired}</summary>
+      {p.Photo&&<img loading="lazy" alt={p.Name} src={`/api/v1/plant-photo/${encodeURIComponent(p.ID)}?v=${p.Version}`}/>}
+      <p>{p.Notes}</p>
+      <details><summary>Naam, datum en notities bewerken</summary>{editor(p)}</details>
+      <form onSubmit={e=>{e.preventDefault();const file=new FormData(e.currentTarget).get("photo");if(file instanceof File&&file.size)void photo(p.ID,p.Version,file);}}>
+        <label>Foto kiezen (JPEG of PNG, maximaal 2 MB en 2048 × 2048)<input name="photo" type="file" accept="image/jpeg,image/png" required/></label>
+        <button>Foto bewaren</button>
+      </form>
+      {p.Photo&&<button className="option" onClick={()=>void photo(p.ID,p.Version)}>Foto verwijderen</button>}
+    </details>)}
+  </div>;
+}

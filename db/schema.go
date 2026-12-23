@@ -22,3 +22,6 @@ var Together string
 
 //go:embed 007_collection.sql
 var Collection string
+
+//go:embed 008_shop.sql
+var Shop string
