@@ -10,3 +10,6 @@ var Cat string
 
 //go:embed wereld.json
 var World string
+
+//go:embed planten-en-decor.json
+var GardenContent string

@@ -1,0 +1,263 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "ID": "pilea",
+      "Name": "Pannenkoekplant",
+      "Botanical": "Pilea peperomioides",
+      "Rarity": "Gewoon",
+      "Description": "Ronde bladeren aan lange stelen.",
+      "Hint": "Startplant voor de eerste bewoner.",
+      "Fit": "Pot · vensterbank"
+    },
+    {
+      "ID": "graslelie",
+      "Name": "Graslelie",
+      "Botanical": "Chlorophytum comosum",
+      "Rarity": "Gewoon",
+      "Description": "Frisse, gebogen bladeren met een lichte middenstreep.",
+      "Hint": "Rond 10 taken af.",
+      "Fit": "Pot of hanger · lichte plek"
+    },
+    {
+      "ID": "sansevieria",
+      "Name": "Sansevieria",
+      "Botanical": "Dracaena trifasciata",
+      "Rarity": "Bijzonder",
+      "Description": "Rechte, stevige bladeren met een gouden rand.",
+      "Hint": "Rond een afgesproken week samen af.",
+      "Fit": "Smalle pot · vloer of vensterbank"
+    },
+    {
+      "ID": "erwtenplant",
+      "Name": "Erwtenplant",
+      "Botanical": "Curio rowleyanus",
+      "Rarity": "Bijzonder",
+      "Description": "Hangende strengen met ronde blaadjes.",
+      "Hint": "Rond 10 volledige wasketens af.",
+      "Fit": "Hanger of hoge plank"
+    },
+    {
+      "ID": "calathea",
+      "Name": "Calathea",
+      "Botanical": "Goeppertia roseopicta",
+      "Rarity": "Gewoon",
+      "Description": "Ovale bladeren met fijne roze nerven.",
+      "Hint": "Startplant voor de tweede bewoner. Vijf maaltijdplannen openen een variant.",
+      "Fit": "Pot · indirect licht"
+    },
+    {
+      "ID": "monstera",
+      "Name": "Monstera",
+      "Botanical": "Monstera deliciosa",
+      "Rarity": "Gewoon",
+      "Description": "Brede groene bladeren met diepe insnijdingen.",
+      "Hint": "Jullie startplant. Een eigen stekje volgt bij de eerste volgroeide monstera.",
+      "Fit": "Pot · vensterbank of vloer"
+    },
+    {
+      "ID": "alocasia",
+      "Name": "Alocasia",
+      "Botanical": "Alocasia amazonica",
+      "Rarity": "Zeldzaam",
+      "Description": "Pijlvormige bladeren met lichte nerven.",
+      "Hint": "Voltooi 25 taken met gezamenlijke inspanning.",
+      "Fit": "Pot · indirect licht"
+    },
+    {
+      "ID": "orchidee",
+      "Name": "Orchidee",
+      "Botanical": "Phalaenopsis amabilis",
+      "Rarity": "Zeldzaam",
+      "Description": "Zachte bloemen boven brede bladeren.",
+      "Hint": "Rond vier gezamenlijke weken af. Die hoeven elkaar niet op te volgen.",
+      "Fit": "Pot · lichte plek"
+    },
+    {
+      "ID": "albo",
+      "Name": "Monstera albo",
+      "Botanical": "Monstera deliciosa ‘Albo Variegata’",
+      "Rarity": "Uitzonderlijk",
+      "Description": "De bladeren hebben per blad een andere crèmekleurige tekening.",
+      "Hint": "Draag in drie verschillende kalendermaanden bij.",
+      "Fit": "Pot · lichte plek"
+    },
+    {
+      "ID": "bonsai",
+      "Name": "Bonsai",
+      "Botanical": "Ficus microcarpa",
+      "Rarity": "Uitzonderlijk",
+      "Description": "Een brede kroon boven een gebogen stam.",
+      "Hint": "Vier het eerste jaar sinds jullie groeigeschiedenis begon.",
+      "Fit": "Lage schaal · lichte plek"
+    },
+    {
+      "ID": "varen",
+      "Name": "Krulvaren",
+      "Botanical": "Nephrolepis exaltata",
+      "Rarity": "Bijzonder",
+      "Description": "Lichtgroene blaadjes langs overhangende veren.",
+      "Hint": "Kweek samen drie volgroeide planten.",
+      "Fit": "Hanger · indirect licht"
+    },
+    {
+      "ID": "bergpalm",
+      "Name": "Bergpalm",
+      "Botanical": "Chamaedorea elegans",
+      "Rarity": "Zeldzaam",
+      "Description": "Een zachte waaier van uitgespreide groene deelbladen.",
+      "Hint": "Kweek samen acht volgroeide planten.",
+      "Fit": "Ruime pot · lichte plek"
+    }
+  ],
+  "items": [
+    {
+      "ID": "clay",
+      "Name": "Kleipot",
+      "Fit": "Vensterbank",
+      "Cost": 0
+    },
+    {
+      "ID": "blue",
+      "Name": "Keramieken pot",
+      "Fit": "Vensterbank",
+      "Cost": 4
+    },
+    {
+      "ID": "hanger",
+      "Name": "Hangpot",
+      "Fit": "Woonkamer",
+      "Cost": 5
+    },
+    {
+      "ID": "shelf",
+      "Name": "Eiken plank",
+      "Fit": "Woonkamer",
+      "Cost": 7
+    },
+    {
+      "ID": "can",
+      "Name": "Gieter",
+      "Fit": "Keuken",
+      "Cost": 4
+    },
+    {
+      "ID": "chair",
+      "Name": "Tuinbankje",
+      "Fit": "Balkon",
+      "Cost": 8
+    },
+    {
+      "ID": "garland",
+      "Name": "Raamslinger",
+      "Fit": "Raam",
+      "Cost": 5
+    },
+    {
+      "ID": "lantern",
+      "Name": "Seizoenslantaarn",
+      "Fit": "Balkon",
+      "Cost": 6
+    },
+    {
+      "ID": "variegated",
+      "Name": "Bonte bladvariant",
+      "Fit": "Vensterbank",
+      "Cost": 9
+    }
+  ],
+  "seasons": {
+    "lente": [
+      {
+        "ID": "tulp",
+        "Name": "Tulpen",
+        "Fit": "Bloemenbed",
+        "Cost": 3
+      },
+      {
+        "ID": "hyacint",
+        "Name": "Hyacinten",
+        "Fit": "Bloemenbed",
+        "Cost": 3
+      },
+      {
+        "ID": "narcis",
+        "Name": "Narcissen",
+        "Fit": "Bloemenvaas",
+        "Cost": 3
+      },
+      {
+        "ID": "lentevlag",
+        "Name": "Lentevlag",
+        "Fit": "Raam",
+        "Cost": 4
+      }
+    ],
+    "zomer": [
+      {
+        "ID": "zonnebloem",
+        "Name": "Zonnebloem",
+        "Fit": "Bloemenbed",
+        "Cost": 3
+      },
+      {
+        "ID": "citrus",
+        "Name": "Citrusboompje",
+        "Fit": "Terras",
+        "Cost": 5
+      },
+      {
+        "ID": "lavendel",
+        "Name": "Lavendel",
+        "Fit": "Bloemenbed",
+        "Cost": 3
+      },
+      {
+        "ID": "zomerstoel",
+        "Name": "Terrasstoel",
+        "Fit": "Terras",
+        "Cost": 5
+      }
+    ],
+    "herfst": [
+      {
+        "ID": "pompoen",
+        "Name": "Pompoen",
+        "Fit": "Terras",
+        "Cost": 3
+      },
+      {
+        "ID": "herfstblad",
+        "Name": "Herfsttakken",
+        "Fit": "Bloemenvaas",
+        "Cost": 3
+      },
+      {
+        "ID": "herfstlamp",
+        "Name": "Warme lantaarn",
+        "Fit": "Raam",
+        "Cost": 4
+      }
+    ],
+    "winter": [
+      {
+        "ID": "amaryllis",
+        "Name": "Amaryllis",
+        "Fit": "Bloemenvaas",
+        "Cost": 3
+      },
+      {
+        "ID": "miniatuurboom",
+        "Name": "Miniatuurboom",
+        "Fit": "Terras",
+        "Cost": 5
+      },
+      {
+        "ID": "lichtjes",
+        "Name": "Lichtslinger",
+        "Fit": "Dakrand",
+        "Cost": 4
+      }
+    ]
+  }
+}

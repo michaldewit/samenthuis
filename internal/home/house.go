@@ -75,13 +75,16 @@ func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) 
 		if err = rows.Scan(&o.ID, &o.Name, &o.Kind, &o.Model, &o.Seat, &o.Slot); err != nil {
 			return nil, err
 		}
-		if o.Kind == "decor" && o.Name == "" {
-			for _, group := range seasonal {
-				for _, candidate := range group {
-					if candidate.ID == o.Model {
-						o.Name = candidate.Name
+		if o.Name == "" {
+			if o.Kind == "plant" {
+				for _, plant := range species {
+					if plant.ID == o.Model {
+						o.Name = plant.Name
+						break
 					}
 				}
+			} else {
+				o.Name = decorNames[o.Model]
 			}
 		}
 		h.Objects = append(h.Objects, o)

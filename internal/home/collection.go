@@ -12,21 +12,6 @@ type Species struct {
 	ID, Name, Botanical, Rarity, Description, Hint, Fit string
 }
 
-var species = []Species{
-	{"pilea", "Pannenkoekplant", "Pilea peperomioides", "Gewoon", "Ronde bladeren aan lange stelen.", "Startplant voor de eerste bewoner.", "Pot · vensterbank"},
-	{"graslelie", "Graslelie", "Chlorophytum comosum", "Gewoon", "Frisse, gebogen bladeren met een lichte middenstreep.", "Rond 10 taken af.", "Pot of hanger · lichte plek"},
-	{"sansevieria", "Sansevieria", "Dracaena trifasciata", "Bijzonder", "Rechte, stevige bladeren met een gouden rand.", "Rond een afgesproken week samen af.", "Smalle pot · vloer of vensterbank"},
-	{"erwtenplant", "Erwtenplant", "Curio rowleyanus", "Bijzonder", "Hangende strengen met ronde blaadjes.", "Rond 10 volledige wasketens af.", "Hanger of hoge plank"},
-	{"calathea", "Calathea", "Goeppertia roseopicta", "Gewoon", "Ovale bladeren met fijne roze nerven.", "Startplant voor de tweede bewoner. Vijf maaltijdplannen openen een variant.", "Pot · indirect licht"},
-	{"monstera", "Monstera", "Monstera deliciosa", "Gewoon", "Brede groene bladeren met diepe insnijdingen.", "Jullie startplant. Een eigen stekje volgt bij de eerste volgroeide monstera.", "Pot · vensterbank of vloer"},
-	{"alocasia", "Alocasia", "Alocasia amazonica", "Zeldzaam", "Pijlvormige bladeren met lichte nerven.", "Voltooi 25 taken met gezamenlijke inspanning.", "Pot · indirect licht"},
-	{"orchidee", "Orchidee", "Phalaenopsis amabilis", "Zeldzaam", "Zachte bloemen boven brede bladeren.", "Rond vier gezamenlijke weken af. Die hoeven elkaar niet op te volgen.", "Pot · lichte plek"},
-	{"albo", "Monstera albo", "Monstera deliciosa ‘Albo Variegata’", "Uitzonderlijk", "De bladeren hebben per blad een andere crèmekleurige tekening.", "Draag in drie verschillende kalendermaanden bij.", "Pot · lichte plek"},
-	{"bonsai", "Bonsai", "Ficus microcarpa", "Uitzonderlijk", "Een brede kroon boven een gebogen stam.", "Vier het eerste jaar sinds jullie groeigeschiedenis begon.", "Lage schaal · lichte plek"},
-	{"varen", "Krulvaren", "Nephrolepis exaltata", "Bijzonder", "Lichtgroene blaadjes langs overhangende veren.", "Kweek samen drie volgroeide planten.", "Hanger · indirect licht"},
-	{"bergpalm", "Bergpalm", "Chamaedorea elegans", "Zeldzaam", "Een zachte waaier van uitgespreide groene deelbladen.", "Kweek samen acht volgroeide planten.", "Ruime pot · lichte plek"},
-}
-
 type Specimen struct {
 	ID, Species, Name, Resident, Source string
 	Seat, Version                       int

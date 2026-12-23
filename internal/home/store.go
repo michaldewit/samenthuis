@@ -125,6 +125,12 @@ func Open(path string) (*sql.DB, error) {
 	return d, nil
 }
 func Ready(d *sql.DB) error {
+	if gardenContentError != nil {
+		return gardenContentError
+	}
+	if worldError != nil {
+		return worldError
+	}
 	var rev int
 	return d.QueryRow("select rev from home,pragma_user_version where user_version=12 and id=1").Scan(&rev)
 }

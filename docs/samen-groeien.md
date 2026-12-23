@@ -89,7 +89,7 @@ Schema 12 registreert per browser en bewoner de laatst gemelde wachtrijtoestand 
 
 Het handmatige herbarium bewaart en herstelt eigen, ongeplaatste stekjes uit opslag. Het verandert groei, potten, eigendom en verdiende soorten niet. De twee extra soorten zijn krulvaren en bergpalm. Seizoenscollecties keren jaarlijks terug. Voorwerpen behouden ook in een ander seizoen hun naam, afbeelding en plek.
 
-De versieerbare catalogus `data/wereld.json` bevat zeven hoofdstukken, nieuwe plaatsingsankers en poses. Bestaande kamerposities blijven apart bereikbaar vanuit dezelfde Huis-weergave. Levenslange drempels tellen een bevestigde beurt eenmaal, ook na undo en redo, naast eerder verdiende stekjes. De productiesimulatie over drie jaren van elk 365 dagen gaf de volgende eerste ontgrendeldagen.
+Soorten, winkelvoorraad en seizoenen staan in `data/planten-en-decor.json`. De versieerbare catalogus `data/wereld.json` bevat zeven hoofdstukken, nieuwe plaatsingsankers en poses. Bestaande kamerposities blijven apart bereikbaar vanuit dezelfde Huis-weergave. Levenslange drempels tellen een bevestigde beurt eenmaal, ook na undo en redo, naast eerder verdiende stekjes. De productiesimulatie over drie jaren van elk 365 dagen gaf de volgende eerste ontgrendeldagen.
 
 | Patroon | Bevestigd | Vensterbank | Plantenhoek | Woonkamer | Keuken | Balkon | Tuin | Daktuin |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
