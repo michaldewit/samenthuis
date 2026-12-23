@@ -17,3 +17,20 @@
   border-inline-start: 2px solid #bc7956;
   padding-inline-start: 8px;
 }
+
+.plantArchiveHistory {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 14px;
+}
+.plantArchiveHistory li {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.plantArchiveHistory li + li {
+  margin-top: 6px;
+}
+.plantArchiveHistory li p {
+  margin-block: 4px;
+}

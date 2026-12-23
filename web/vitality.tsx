@@ -96,7 +96,8 @@ export function PlantCondition({ condition, archive, target, tend }: {
   };
   return (
     <div className="plantCondition" data-vitality={condition.State}>
-      <p><strong>Conditie · {condition.State === "dead" ? "In het archief" : stages[condition.State]}</strong> · {condition.Score}/100</p>
+      <p><strong>{condition.State === "dead" ? "In het archief" : "Conditie · "+stages[condition.State]}</strong>
+        {condition.State !== "dead" && ` · ${condition.Score}/100`}</p>
       {condition.State === "critical" && <>
         <p>Een bevestigde achterstallige beurt kan de conditie verbeteren.</p>
         {!!archive?.Until && <p>Herstelperiode tot {recoveryDate.format(archive.Until)}.</p>}

@@ -79,8 +79,8 @@ export function PlantBook({ book, seat, tend, climate, pending }: {
       <details><summary>Herbarium</summary>
         {archived.length ? archived.map(p=><button className="option" key={p.ID} onClick={()=>select(p.Species)}>
           {p.Name || book.Catalogue.find(item=>item.ID===p.Species)?.Name}
-        </button>) : <p>Hier kun je een zelfgekweekt stekje uit je opslag bewaren.</p>}
-        {!!book.ArchiveHistory?.length && <ul>
+        </button>) : !book.ArchiveHistory?.length && <p>Hier kun je een zelfgekweekt stekje uit je opslag bewaren.</p>}
+        {!!book.ArchiveHistory?.length && <ul className="plantArchiveHistory">
           {book.ArchiveHistory.map(record => {
             const shared = record.Seat === 0;
             const archive = shared ? climate?.SharedArchive : climate?.PersonalArchive;
