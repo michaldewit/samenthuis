@@ -171,6 +171,24 @@ try {
     .locator(".sheetBody > details")
     .filter({ hasText: "Katten voeren en water geven · aan" })
     .last();
+  const template = p.locator(".sheetBody > details").filter({
+    hasText: "Aanrecht en tafel afnemen · aan",
+  });
+  await template.locator("summary").first().click();
+  await template.locator("[name=title]").fill("Lichte proef");
+  await template.locator("[name=minutes]").fill("10");
+  await template.locator("[name=load]").selectOption("hoog");
+  await template.locator("[name=physical]").selectOption("licht");
+  await template.getByText("Opslaan voor volgende beurten").click();
+  const light = p.locator(".sheetBody > details").filter({
+    hasText: "Lichte proef · aan",
+  });
+  await light.locator("summary").first().click();
+  await light.getByText("Extra beurt").click();
+  await p
+    .locator("article")
+    .filter({ hasText: "Lichte proef" })
+    .waitFor({ state: "attached" });
   await row.locator("summary").first().click();
   await row.getByText("Rooster en komende zeven dagen").click();
   assert.ok((await row.locator("time").count()) > 0);
@@ -201,6 +219,14 @@ try {
   await dock.getByRole("button", { name: "Vandaag" }).click();
   console.log("OK dated schedule, open care, absence and cancellation");
   const card = (t) => p.locator("article").filter({ hasText: t });
+  await nowButton.click();
+  await text("Licht").click();
+  await card("Lichte proef").waitFor();
+  assert.equal(await card("Aanrecht en tafel afnemen").count(), 0);
+  await p.locator(".now").getByText("5 min", { exact: true }).click();
+  await p.getByText(/Geen passende taken/).waitFor();
+  await nowButton.click();
+  console.log("OK light physical effort with high mental load and old snapshot");
   const kitchen = card("Aanrecht en tafel afnemen");
   const details = kitchen.locator(".taskmain");
   await details.click();
