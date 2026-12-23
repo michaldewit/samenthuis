@@ -1,3 +1,4 @@
+import { Appreciation, Recap } from "./together";
 import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./growth";
 import { Now, levels, available, type Budget } from "./now";
 import {
@@ -160,6 +161,8 @@ const groups: [string, RegExp][] = [
 ];
 const api = "/api/v1/";
 function App() {
+  const [takeover, setTakeover] = useState<{id: string; version: number}>();
+  const [thanks, setThanks] = useState("");
   const [budget, change] = useState<Budget | null>(null);
   const [view, choose] = useState<View>("Vandaag");
   const [sheet, open] = useState("");
@@ -170,6 +173,7 @@ function App() {
 
   function visit(next: View) {
     close();
+    setTakeover(undefined);
     select("");
     change(null);
     filter("");
@@ -513,7 +517,7 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
@@ -872,7 +876,18 @@ function App() {
             )}
             {sheet === "sill" && state.garden?.Visible && (
               <Sheet message={message} title="Onze vensterbank" close={close}>
+                {state.garden.Together && <div className="sillButtons"><button onClick={()=>{setThanks("");open("flower");}}>Stuur een bloem</button><button onClick={()=>open("recap")}>Week in bloei</button></div>}
                 <Windowsill garden={state.garden} pending={queue.some(a => a.Kind === "done") || message.includes("Offline")} tend={tend}/>
+              </Sheet>
+            )}
+            {sheet === "flower" && state.garden?.Visible && state.garden.Together && (
+              <Sheet title="Stuur een bloem" close={close} message={message}>
+                <Appreciation model={state.garden.Together} recipient={state.garden.Plants.find(p=>p.Seat>0 && p.Seat!==state.garden?.Seat)?.Resident ?? "je huisgenoot"} task={thanks} tend={tend}/>
+              </Sheet>
+            )}
+            {sheet === "recap" && state.garden?.Visible && state.garden.Together && (
+              <Sheet title="Week in bloei" close={close} message={message}>
+                <Recap model={state.garden.Together} tend={tend}/>
               </Sheet>
             )}
             {sheet === "profile" && (
@@ -1433,6 +1448,7 @@ function App() {
                                   className="option"
                                   onClick={() => {
                                     close();
+                                    setTakeover(t);
                                     act(t, "take");
                                   }}
                                 >
@@ -1625,10 +1641,19 @@ function App() {
                 </button>
               </div>
             )}
+            {state.garden?.Visible && state.garden.Together && !message && !queue.length &&
+              !last && !sheet && !history && view === "Vandaag" &&
+              state.tasks.some(t=>t.id===takeover?.id && t.version===takeover.version+1 && t.status==="open" && t.who===state.session.Name) && (
+                <div className="sillButtons">
+                  <button onClick={()=>{setThanks(takeover!.id);setTakeover(undefined);open("flower");}}>Stuur een bloem</button>
+                  <button onClick={()=>setTakeover(undefined)}>Later</button>
+                </div>
+            )}
             {last && !history && (
               <div role="status" className="toast">
                 <span>{last.title} afgerond
                 {state.garden?.Visible && !message && !queue.length && <small className="growthNotice"> · Water voor de vensterbank</small>}</span>
+                {state.garden?.Visible && state.garden.Together && !message && !queue.length && <button onClick={()=>{setThanks(last.id);open("flower");}}>Stuur een bloem</button>}
                 <button
                   onClick={() => {
                     track(undefined);

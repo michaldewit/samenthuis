@@ -14,7 +14,7 @@ def manifest(version, commit, image):
         raise ValueError("Ongeldige commit")
     if not re.fullmatch(r"ghcr\.io/michaldewit/samenthuis@sha256:[0-9a-f]{64}", image):
         raise ValueError("Onverwacht image")
-    return dict(version=version, commit=commit, image=image, schema=5, minimum=3)
+    return dict(version=version, commit=commit, image=image, schema=6, minimum=3)
 
 
 def encode(item):

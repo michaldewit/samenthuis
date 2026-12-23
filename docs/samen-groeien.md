@@ -15,3 +15,11 @@ De Go-tests dekken replay, gedeelde inspanning, afwezigheid, undo, overloop, ste
 ## Volgend controlepunt
 
 Voer de mobiele proef en volledige PR-poort uit voor fase 1 en leg de schermen vast. Bouw vervolgens de wasbonus, bloemen en weekoverzichten op de bevestigde bronnen. Gebruik daarvoor schema 6 en een nieuwe PR boven fase 1.
+
+## Fase 2 · Samen Groeien
+
+Schema 6 voegt de bloemenhistorie en weekstekjes toe. De bonus voor een geldige wasketen is 10 gedeelde groei-eenheden. De projectie wordt na bevestiging en correctie opnieuw bepaald. Een weekstekje ontstaat op zijn vroegst zondag 18.00 uur. Alle werkelijk aangemaakte en toegewezen, niet afgezegde beurten in de week moeten klaar zijn. Dagen met afwezigheid van beide bewoners tellen buiten de voorwaarde. De recaps volgen de laatste twaalf weken. Tijd en namen komen van de server. Bloemen kosten geen saldo. Een bevestigde taak of overname biedt een bedankje en de vensterbank biedt een losse bloem.
+
+Go-proeven gebruiken een echte wasketen, één of twee uitvoerders, undo en herbevestiging, bloemenreplay en een week over de jaargrens. Fase 2 moet de eigen volledige PR-controle nog afronden.
+
+De beloning voor lang open werk hoort bij fase 4, wanneer zaden beschikbaar zijn. Projectdecoratie hoort bij fase 6, wanneer bestaande beurten tot een project kunnen worden gegroepeerd.

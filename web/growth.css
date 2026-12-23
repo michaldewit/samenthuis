@@ -28,3 +28,17 @@
 .sillPlant progress::-webkit-progress-value {background:#357c73}
 .sillPlant progress::-moz-progress-bar {background:#357c73}
 .sillView .streetCat {display:none}
+.bloom {display:inline-block;width:31px;height:46px;vertical-align:middle}
+.flowerOptions {display:flex;flex-wrap:wrap;gap:6px}
+.flowerOptions button {display:grid;justify-items:center;min-height:44px;padding:4px 7px;border:1px solid #d5e3e9;border-radius:10px;background:#f3f8fa}
+.flowerOptions button[aria-pressed="true"] {background:#e0f1e5;border-color:#4b8564}
+.appreciation li {display:flex;gap:10px;align-items:center;margin-bottom:8px;overflow-wrap:anywhere}
+.appreciation li p {margin:0}
+.appreciation ul {list-style:none;padding:0}
+.vase {width:max-content;min-width:110px;text-align:center;background:#eff8fc;border-radius:18px;padding:3px 9px}
+.vase div {position:relative;margin:-13px auto 0;width:72px;height:39px;border:2px solid #7da8ab;border-bottom-left-radius:22px;border-bottom-right-radius:22px;background:#c9e6ecb3}
+.recap select {min-height:44px;padding:5px 10px;background:#edf5fb;border-radius:8px}
+.recap dl {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.recap dl div,.weekCutting {background:#edf6f8;border-radius:12px;padding:10px}
+.recap dd {margin:0;font-weight:700}
+.toast {flex-wrap:wrap}

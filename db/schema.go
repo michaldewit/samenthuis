@@ -16,3 +16,6 @@ var Physical string
 
 //go:embed 005_growth.sql
 var Growth string
+
+//go:embed 006_together.sql
+var Together string

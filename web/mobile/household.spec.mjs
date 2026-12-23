@@ -107,6 +107,21 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await page.getByText("Naam bewaren").tap();
   await expect(page.getByRole("heading", { name: "Kleine ronde blaadjes" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await entry(page).tap();
+  await page.getByRole("dialog").getByRole("button", { name: "Stuur een bloem" }).tap();
+  await page.getByRole("button",{name:"Korenbloem"}).tap();
+  await page.getByRole("textbox",{name:"Bericht (optioneel)"}).fill("Dank voor het plannen.");
+  await page.getByRole("button",{name:"Verstuur naar Bo"}).tap();
+  await expect(page.getByText("Dank voor het plannen.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await entry(bo).tap();
+  await bo.getByRole("dialog").getByRole("button",{name:"Stuur een bloem"}).tap();
+  await expect(bo.getByText("Ada voor Bo")).toBeVisible();
+  await bo.keyboard.press("Escape");
+  await entry(bo).tap();
+  await bo.getByRole("button",{name:"Week in bloei"}).tap();
+  await expect(bo.getByRole("dialog",{name:"Week in bloei"})).toBeVisible();
+  await bo.keyboard.press("Escape");
   const task = before.tasks.find(
     (t) => t.title === "Aanrecht en tafel afnemen",
   );
