@@ -46,3 +46,5 @@ Zie [telefoonproeven](docs/emulatie.md) voor het verschil tussen OS-tests, brows
 Kies op Vandaag een tijd per taak en eventueel een maximum voor fysieke inspanning. Je ziet beschikbare eigen of vrije beurten die nu aan de beurt zijn. Open kattenzorg blijft apart zichtbaar. Zonder bekende fysieke inspanning verschijnt een taak alleen bij Alles. Stel de inspanning voor toekomstige beurten in via Beheer → Taaksjablonen. Mentale belasting blijft afzonderlijk.
 
 [Besloten proefinstallatie en telefoontest](docs/proefinstallatie.md)
+
+[Privé-uitrol op Proxmox](docs/uitrol.md) · Bouw en lokale goedkeuring zijn gescheiden. Publicatie en timer staan standaard uit.

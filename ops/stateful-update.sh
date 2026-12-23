@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 cd "${ST_HOME:?Installatiemap ontbreekt}"
-test "${ST_MAINTENANCE:-}" = closed
+case "${ST_MAINTENANCE:-}" in closed|tailscale) ;; *) exit 1 ;; esac
 exec 8>.update.lock
 flock -n 8
 unset ST_IMAGE
@@ -28,6 +28,10 @@ cp -p .env "$slot/previous"
 sed "s|^ST_IMAGE=.*|ST_IMAGE=$ref|" .env > "$slot/candidate"
 candidate=(docker compose --env-file "$slot/candidate")
 "${candidate[@]}" config --quiet
+if [[ $ST_MAINTENANCE == tailscale ]]; then
+  (set -C; : > maintenance)
+  tailscale serve --https=443 off
+fi
 docker compose stop app
 rollback(){
   trap - EXIT INT TERM

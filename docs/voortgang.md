@@ -26,3 +26,5 @@ De mobiele proef controleert ook dialoogfocus en herstel na bevestiging. De OS-p
 - Vandaag filtert op minuten per beurt en fysieke inspanning. Schema 4 bewaart oude momentopnamen. Een ontbrekende waarde blijft onbekend. Zie de Go-tests en tests/acceptance.mjs.
 - [Offline en procesherstel](emulatie.md) vereisen een voltooide lokale transactie, tonen opslagfouten en testen twee tabbladen en geforceerd stoppen. Geen garantie bij vroegtijdige stop of opslagverlies.
 - [Proefinstallatie](proefinstallatie.md) gebruikt tests/pilot.sh met een lokale image. De privé-VM, echte telefoons, sleutelcontrole en vrijgave blijven afzonderlijke stappen.
+
+Zie [uitrol](uitrol.md) voor main-releases, lokaal goedgekeurde digests en VM-installatie. tests/deployment.py, tests/signing.sh, tests/proxmox.sh en tests/stateful.sh dekken handtekeningen, weigering, installatiepad en rollback. De hypervisor en registry worden niet benaderd in deze proeven.

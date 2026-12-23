@@ -29,3 +29,13 @@ out = subprocess.run(["bash","-c", f"while read -r {assign}; do if ( {script} ) 
                      input="".join(" ".join(case)+"\n" for case in cases), text=True, capture_output=True, check=True)
 assert out.stdout.splitlines() == ["yes" if set(case)=={"success"} else "no" for case in cases]
 print("OK security-only config and 4096 gate outcomes")
+
+release = Path(".github/workflows/release.yml").read_text()
+assert "branches: [main]" in release and "workflow_call:" in gate
+assert "uses: ./.github/workflows/pr.yml" in release
+assert "needs.checks.result == 'success'" in release
+assert release.count("vars.RELEASE_ENABLED == 'true'") == 2
+assert release.count("format: spdx-json") == 2
+assert "release.json release.sig" in release
+assert "self-hosted" not in "".join(p.read_text() for p in Path(".github/workflows").glob("*.yml"))
+print("OK private release after complete gate")

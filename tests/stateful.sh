@@ -22,9 +22,9 @@ case "$*" in
 esac
 MOCK
 printf '%s\n' '#!/bin/sh' 'test "$FAIL" != signature' >cosign
-printf '%s\n' '#!/bin/sh' 'echo ok' >curl
+printf '%s\n' '#!/bin/sh' 'test "$FAIL" != health && echo ok' >curl
 chmod +x docker cosign curl
-for fault in signature backup start; do
+for fault in signature backup start health; do
  if FAIL=$fault bash "$root/ops/stateful-update.sh" "$next"; then exit 1;fi
  grep -Fxq original data/home.db
  grep -Fxq "ST_IMAGE=$old" .env
