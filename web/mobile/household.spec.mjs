@@ -129,6 +129,19 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await expect(page.getByText("Rond 10 taken af.")).toBeVisible();
   await expect(page.getByRole("button",{name:/Kweek met stekje/})).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await entry(page).tap();
+  await page.getByRole("button",{name:"Ons huis",exact:true}).tap();
+  const left = page.locator(".roomSlots section").filter({hasText:"Linker raam"});
+  await left.getByRole("button",{name:"Verplaatsen",exact:true}).tap();
+  await page.getByRole("button",{name:"Verplaats bevestigen"}).tap();
+  await expect(left).toContainText("Vrije plek");
+  await entry(bo).tap();
+  await bo.getByRole("button",{name:"Ons huis",exact:true}).tap();
+  await expect(bo.locator(".roomSlots section").filter({hasText:"Linker raam"})).toContainText("Vrije plek");
+  await page.getByRole("button",{name:"Verplaatsing ongedaan maken"}).tap();
+  await expect(left).toContainText("Kleine ronde blaadjes");
+  await bo.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
   const task = before.tasks.find(
     (t) => t.title === "Aanrecht en tafel afnemen",
   );

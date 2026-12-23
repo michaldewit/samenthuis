@@ -659,6 +659,64 @@
         "Quantity",
         "From"
       ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "homeMove"
+        },
+        "Version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "Title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "Kind",
+        "Version",
+        "Title"
+      ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "homeUndo"
+        },
+        "Version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "Kind",
+        "Version"
+      ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "homeLook"
+        },
+        "Version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "Enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "Kind",
+        "Version",
+        "Enabled"
+      ]
     }
   ]
 }

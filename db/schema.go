@@ -25,3 +25,6 @@ var Collection string
 
 //go:embed 008_shop.sql
 var Shop string
+
+//go:embed 009_house.sql
+var House string

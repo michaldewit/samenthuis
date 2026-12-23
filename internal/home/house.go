@@ -1,0 +1,163 @@
+package home
+
+import (
+	"database/sql"
+	"fmt"
+	"slices"
+	"time"
+)
+
+type Slot struct {
+	ID, Room, Label string
+	Gate            int
+}
+
+var slots = []Slot{
+	{"raam-0", "Woonkamer", "Groot raam", 0}, {"raam-1", "Woonkamer", "Linker raam", 0}, {"raam-2", "Woonkamer", "Rechter raam", 0},
+	{"plank", "Woonkamer", "Wandplank", 1}, {"hanger", "Woonkamer", "Hangplek", 3},
+	{"aanrecht", "Keuken", "Bij het kruidenrek", 1}, {"badrek", "Badkamer", "Naast de varen", 1},
+	{"nachtkast", "Slaapkamer", "Nachtkastje", 1}, {"balkon", "Balkon", "Balkonbank", 5},
+	{"dak", "Balkon", "Daktuin", 10},
+}
+
+type HouseObject struct {
+	ID, Name, Kind, Model, Slot string
+	Seat                        int
+}
+type House struct {
+	Version, Mature                          int
+	Everyday, FirstContribution, Anniversary bool
+	Season, Undo                             string
+	Slots                                    []Slot
+	Objects                                  []HouseObject
+}
+
+func season(t time.Time) string {
+	switch t.In(zone).Month() {
+	case time.March, time.April, time.May:
+		return "lente"
+	case time.June, time.July, time.August:
+		return "zomer"
+	case time.September, time.October, time.November:
+		return "herfst"
+	default:
+		return "winter"
+	}
+}
+func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) {
+	h := &House{Slots: slots, Objects: []HouseObject{}, Season: season(now)}
+	var since int64
+	err := d.QueryRow(`select version,everyday,(select count(*) from cutting)+(select count(*) from week_cutting),
+ exists(select 1 from growth_source),(select since from collection_clock),coalesce((select id from house_move m where m.revision=house_state.version and actor=? and not reversed),'')
+ from house_state`, actor).Scan(&h.Version, &h.Everyday, &h.Mature, &h.FirstContribution, &since, &h.Undo)
+	if err != nil {
+		return nil, err
+	}
+	anniversary := time.UnixMilli(since).In(zone).AddDate(1, 0, 0)
+	h.Anniversary = !now.Before(anniversary) && now.In(zone).Month() == anniversary.Month() && now.In(zone).Day() == anniversary.Day()
+	rows, err := d.Query(`select i.id,i.name,i.kind,i.model,i.seat,coalesce(p.slot,'')
+ from (select s.id,case when s.source='starter' then g.name else s.name end as name,
+ 'plant' as kind,s.species as model,s.seat from specimen s join plant g using(seat)
+ union all select id,'','decor',item,seat from decoration) i left join house_placement p on p.item=i.id
+ where i.kind='plant' or i.seat in (0,?) or p.slot is not null order by i.kind desc,i.id`, seat)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var o HouseObject
+		if err = rows.Scan(&o.ID, &o.Name, &o.Kind, &o.Model, &o.Seat, &o.Slot); err != nil {
+			return nil, err
+		}
+		h.Objects = append(h.Objects, o)
+	}
+	return h, rows.Err()
+}
+func displayPlant(tx *sql.Tx, actor string, a Action, now int64) int {
+	var seat, version int
+	if tx.QueryRow(`select m.seat,h.version from member m cross join house_state h join specimen p on p.seat=m.seat
+ join plant g on g.seat=p.seat where m.id=? and p.id=? and (case when p.source='starter' then g.version else p.version end)=?`, actor, a.Target, a.Version).Scan(&seat, &version) != nil {
+		return 409
+	}
+	a.Kind = "homeMove"
+	a.Version = version
+	a.Title = fmt.Sprintf("raam-%d", seat)
+	return changeHouse(tx, actor, a, now)
+}
+
+func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
+	var seat, version, mature int
+	if tx.QueryRow("select m.seat,h.version,(select count(*) from cutting)+(select count(*) from week_cutting) from member m cross join house_state h where m.id=?", actor).Scan(&seat, &version, &mature) != nil {
+		return 503
+	}
+	if version != a.Version {
+		return 409
+	}
+	if a.Kind == "homeLook" {
+		if a.Target != "home" {
+			return 400
+		}
+		if _, err := tx.Exec("update house_state set everyday=?,version=version+1", a.Enabled); err != nil {
+			return 503
+		}
+		return 200
+	}
+	var item, displaced string
+	var old, destination sql.NullString
+	if a.Kind == "homeUndo" {
+		if tx.QueryRow("select item,coalesce(displaced,''),before_slot,after_slot from house_move where id=? and actor=? and revision=? and not reversed", a.Target, actor, version).Scan(&item, &displaced, &old, &destination) != nil {
+			return 409
+		}
+		old, destination = destination, old
+		if _, err := tx.Exec("update house_move set reversed=1 where id=?", a.Target); err != nil {
+			return 503
+		}
+	} else {
+		item = a.Target
+		var owner int
+		if tx.QueryRow("select seat from specimen where id=? union all select seat from decoration where id=?", item, item).Scan(&owner) != nil {
+			return 409
+		}
+		if owner != 0 && owner != seat {
+			return 403
+		}
+		if a.Title != "opslag" {
+			pos := slices.IndexFunc(slots, func(s Slot) bool { return s.ID == a.Title })
+			if pos < 0 || slots[pos].Gate > mature {
+				return 409
+			}
+			destination = sql.NullString{String: a.Title, Valid: true}
+		}
+		if err := tx.QueryRow("select slot from house_placement where item=?", item).Scan(&old); err != nil && err != sql.ErrNoRows {
+			return 503
+		}
+		if destination == old {
+			return 409
+		}
+		if destination.Valid {
+			if err := tx.QueryRow("select item from house_placement where slot=?", destination.String).Scan(&displaced); err != nil && err != sql.ErrNoRows {
+				return 503
+			}
+		}
+		if _, err := tx.Exec("insert into house_move values(?,?,?,?,?,?,?,0)", a.ID, actor, version+1, item, old, destination, displaced); err != nil {
+			return 503
+		}
+	}
+	if _, err := tx.Exec("delete from house_placement where item in (?,?)", item, displaced); err != nil {
+		return 503
+	}
+	if destination.Valid {
+		if _, err := tx.Exec("insert into house_placement values(?,?)", item, destination.String); err != nil {
+			return 503
+		}
+	}
+	if old.Valid && displaced != "" {
+		if _, err := tx.Exec("insert into house_placement values(?,?)", displaced, old.String); err != nil {
+			return 503
+		}
+	}
+	if _, err := tx.Exec("update house_state set version=version+1"); err != nil {
+		return 503
+	}
+	return 200
+}

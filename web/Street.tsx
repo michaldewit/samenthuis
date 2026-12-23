@@ -7,6 +7,7 @@ function House({
   roof,
   kind = 0,
   growing = false,
+  windows,
 }: {
   x: number;
   y: number;
@@ -15,6 +16,7 @@ function House({
   roof: string;
   kind?: number;
   growing?: boolean;
+  windows?: Record<string,string>;
 }) {
   const top = [
     "M0 0L45 -45L90 0",
@@ -48,8 +50,8 @@ function House({
             <rect x="2" y="2" width="14" height="22" fill={navy} />
             <path d="M9 2v22M2 9h14" stroke="#fff9ee" strokeWidth="1.5" />
             <path d="M-2 26h22" stroke={shade} strokeWidth="3" />
-            {growing && s === 36 && n === 48 && (
-              <g><path d="M9 22v-9m0 6q-9 0-6-6 5-2 6 5m0 2q8-10 9-3 0 5-9 5" fill="#78c9a2" stroke="#78c9a2"/><path d="M5 21h9l-2 5H7Z" fill="#f89c79"/></g>
+            {n === 48 && (windows?.[s] || (growing && s === 36)) && (
+              <g><path d="M9 22v-9m0 6q-9 0-6-6 5-2 6 5m0 2q8-10 9-3 0 5-9 5" fill={windows?.[s] === "albo" ? "#e4e4aa" : windows?.[s] === "calathea" ? "#a2c5ae" : "#78c9a2"} stroke="#78c9a2"/><path d="M5 21h9l-2 5H7Z" fill="#f89c79"/></g>
             )}
             {(s + n + x) % 5 === 0 && (
               <>
@@ -95,7 +97,8 @@ function Tree({
     </g>
   );
 }
-export function Street({growing=false, interior=false}: {growing?:boolean; interior?:boolean} = {}) {
+export type StreetHome = {windows:Record<string,string>; winter?:boolean; anniversary?:boolean; roof?:boolean; balcony?:boolean;};
+export function Street({growing=false, interior=false, home, onHouse}: {growing?:boolean; interior?:boolean; home?:StreetHome; onHouse?:()=>void} = {}) {
   return (
     <svg className="street" viewBox="0 0 760 240" preserveAspectRatio={interior ? "xMidYMid slice" : undefined} aria-hidden="true">
       <circle cx="257" cy="93" r="52" fill="#ffcf59" />
@@ -122,7 +125,7 @@ export function Street({growing=false, interior=false}: {growing?:boolean; inter
         roof="#37548e"
         kind={1}
       />
-      <House growing={growing} x={426} y={86} c="#5c8ef5" shade="#3967d6" roof="#244881" />
+      <House growing={growing && !home} windows={home?.windows} x={426} y={86} c="#5c8ef5" shade="#3967d6" roof="#244881" />
       <House
         x={533}
         y={115}
@@ -131,6 +134,10 @@ export function Street({growing=false, interior=false}: {growing?:boolean; inter
         roof="#ed7758"
         kind={2}
       />
+      {home?.winter && <path d="M425 86l46-44 50 1-5 5h-44l-40 40Z" fill="#f7fbff"/>}
+      {home?.anniversary && <path d="M429 88q52 37 91 0m-78 10 2 10 9-5m11 3 4 10 8-6m12-1 6 8 5-11" stroke="#fbcc75" strokeWidth="3" fill="none"/>}
+      {home?.roof && <path d="M478 49q-5-19 6-16 7-13 11 0 13-4 11 16h-27Z" fill="#63b17e"/>}
+      {home?.balcony && <path d="M424 166h94v4h-94zm4-4q5-15 12-13 8 0 10 13zm67 0q7-17 16 0z" fill="#78bea1"/>}
       <g fill="#84cdb4">
         <circle cx="192" cy="221" r="40" />
         <circle cx="239" cy="219" r="32" />
@@ -180,6 +187,7 @@ export function Street({growing=false, interior=false}: {growing?:boolean; inter
       <g fill="#144967">
         <path d="M711 255Q627 232 659 208Q672 202 696 223Q657 155 690 164Q706 168 714 207Q715 114 744 146Q757 155 735 208Q759 158 785 181V260Z" />
       </g>
+      {onHouse && <path className="streetHouseTap" d="M425 86l46-44h44l38 44v151H425Z" fill="transparent" onClick={onHouse}/>}
     </svg>
   );
 }

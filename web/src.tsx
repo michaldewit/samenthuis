@@ -38,7 +38,7 @@ import {
   type View,
 } from "./ui";
 import { Editor, type Plan } from "./schedule";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 import { get, del } from "idb-keyval";
@@ -162,6 +162,7 @@ const groups: [string, RegExp][] = [
   ["Overig", /.*/],
 ];
 const api = "/api/v1/";
+const HousePanel = lazy(() => import("./house"));
 function App() {
   const [takeover, setTakeover] = useState<{id: string; version: number}>();
   const [thanks, setThanks] = useState("");
@@ -519,7 +520,7 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
@@ -573,6 +574,14 @@ function App() {
   const enterHistory = () => {
     visit("Vandaag");
     showHistory(true);
+  };
+  const household = state?.garden?.Visible ? state.garden.House : undefined;
+  const streetHome = household && {
+    windows:Object.fromEntries(household.Objects.filter(o=>o.Slot.startsWith("raam-")).map(o=>[[36,9,63][Number(o.Slot.slice(-1))],o.Model])),
+    winter: !household.Everyday && household.Season==="winter",
+    anniversary: !household.Everyday && household.Anniversary,
+    balcony: household.Objects.some(o=>o.Slot==="balkon"),
+    roof: household.Objects.some(o=>o.Slot==="dak"),
   };
   const blocked = new Set(queue.map((a) => a.Target));
   if (saving) blocked.add(saving.Target);
@@ -727,6 +736,8 @@ function App() {
               <Hero
                 today={state.today}
                 growing={state.garden?.Visible}
+                home={streetHome}
+                onHouse={household ? ()=>open("house") : undefined}
                 done={done}
                 total={active.filter((t) => t.status !== "skipped").length}
               />
@@ -893,6 +904,7 @@ function App() {
                 {state.garden.Together && <div className="sillButtons"><button onClick={()=>{setThanks("");open("flower");}}>Stuur een bloem</button><button onClick={()=>open("recap")}>Week in bloei</button></div>}
                 {state.garden.Book && <button className="option" onClick={()=>open("book")}>Plantenboek</button>}
                 {state.garden.Shop && <button className="option" onClick={()=>open("shop")}>Tuincentrum</button>}
+                {household && <button className="option" onClick={()=>open("house")}>Ons huis</button>}
                 <Windowsill garden={state.garden} pending={queue.some(a => a.Kind === "done") || message.includes("Offline")} tend={tend}/>
               </Sheet>
             )}
@@ -906,6 +918,9 @@ function App() {
                 {state.garden.Shop && <button className="option" onClick={()=>open("realPlants")}>Echte planten en foto’s</button>}
                 <PlantBook book={state.garden.Book} seat={state.garden.Seat} tend={tend}/>
               </Sheet>
+            )}
+            {sheet === "house" && household && state.garden && (
+              <Sheet title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel house={household} seat={state.garden.Seat} tend={tend} back={()=>open("sill")}/></Suspense></Sheet>
             )}
             {sheet === "shop" && state.garden?.Visible && state.garden.Shop && (
               <Sheet title="Tuincentrum" close={close} message={message}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Sheet>

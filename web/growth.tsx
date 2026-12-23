@@ -2,12 +2,13 @@ import { ChevronRight, Droplet, Sprout, Sun } from "lucide-react";
 import { useState } from "react";
 import { Street } from "./Street";
 import "./growth.css";
+import type { House } from "./house";
 import type { Shop } from "./shop";
 import { SpeciesArt, type Book } from "./collection";
 import type { Together } from "./together";
 
 type Plant = { Seat: number; Total: number; Version: number; Name: string; Resident: string; Pots: string[] | null };
-export type Garden = { Seat: number; Version: number; Visible: boolean; Plants: Plant[]; Stages: number[]; SunToday: boolean; Together?: Together; Book?: Book; Shop?: Shop };
+export type Garden = { Seat: number; Version: number; Visible: boolean; Plants: Plant[]; Stages: number[]; SunToday: boolean; Together?: Together; Book?: Book; Shop?: Shop; House?: House };
 export type Tend = (kind: string, target: string, version: number, fields: { Title?: string; Enabled?: boolean; Quantity?: string; Minutes?: number; From?: string }) => Promise<void>;
 const species = ["Monstera", "Pannenkoekplant", "Calathea"];
 const stages = ["Zaadje", "Ontkiemd", "Jong plantje", "In de groei", "Volwassen", "Volgroeid"];
@@ -62,7 +63,10 @@ export function Windowsill({ garden, pending, tend }: { garden: Garden; pending:
         <div className="sillForeground">
           {[1,0,2].map(seat => {
             const p = garden.Plants.find(plant => plant.Seat === seat);
-            const specimen = garden.Book?.Plants.find(plant=>plant.Seat===seat && plant.Displayed && plant.Source!=="starter");
+            const object = garden.House?.Objects.find(x=>x.Slot==="raam-"+seat);
+            if (garden.House && !object) return <span key={seat} className="emptySill"/>;
+            if (object?.Kind==="decor") return <span className="sillObject" key={object.ID}><Sprout/></span>;
+            const specimen = garden.Book?.Plants.find(plant=>object ? plant.ID===object.ID && plant.ID!=="starter-"+seat : plant.Seat===seat && plant.Displayed && plant.Source!=="starter");
             if (specimen) return <SpeciesArt key={specimen.ID} name={specimen.Species} level={5}/>;
             return p && <PlantArt key={seat} seat={seat} level={p.Pots?.length ? 5 : Math.max(0, garden.Stages.filter(n => n <= p.Total).length - 1)}/>;
           })}
