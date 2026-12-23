@@ -1,3 +1,4 @@
+import { seasonalArt, SeasonArt } from "./seasonArt";
 import { useState } from "react";
 import { Armchair, Flower2, Lamp, PanelTop, ShowerHead, Sprout } from "lucide-react";
 import type { Tend } from "./growth";
@@ -13,6 +14,7 @@ export type Shop = {
 };
 const states: Record<string,string> = {pending:"Wacht op akkoord",accepted:"Akkoord",declined:"Afgewezen",cancelled:"Geannuleerd · zaden terug",fulfilled:"Uitgevoerd",active:"Beschikbaar",disabled:"Uitgeschakeld",archived:"Gearchiveerd"};
 export function DecorIcon({ item }: { item: string }) {
+  if (seasonalArt.includes(item)) return <SeasonArt item={item}/>;
   const Icon = item==="can" ? ShowerHead : item==="chair" ? Armchair : item==="lantern" ? Lamp : item==="shelf" ? PanelTop : item==="garland" ? Flower2 : Sprout;
   return <Icon aria-hidden="true"/>;
 }

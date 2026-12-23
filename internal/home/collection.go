@@ -23,13 +23,15 @@ var species = []Species{
 	{"orchidee", "Orchidee", "Phalaenopsis amabilis", "Zeldzaam", "Zachte bloemen boven brede bladeren.", "Rond vier gezamenlijke weken af. Die hoeven elkaar niet op te volgen.", "Pot · lichte plek"},
 	{"albo", "Monstera albo", "Monstera deliciosa ‘Albo Variegata’", "Uitzonderlijk", "De bladeren hebben per blad een andere crèmekleurige tekening.", "Draag in drie verschillende kalendermaanden bij.", "Pot · lichte plek"},
 	{"bonsai", "Bonsai", "Ficus microcarpa", "Uitzonderlijk", "Een brede kroon boven een gebogen stam.", "Vier het eerste jaar sinds jullie groeigeschiedenis begon.", "Lage schaal · lichte plek"},
+	{"varen", "Krulvaren", "Nephrolepis exaltata", "Bijzonder", "Lichtgroene blaadjes langs overhangende veren.", "Kweek samen drie volgroeide planten.", "Hanger · indirect licht"},
+	{"bergpalm", "Bergpalm", "Chamaedorea elegans", "Zeldzaam", "Een zachte waaier van uitgespreide groene deelbladen.", "Kweek samen acht volgroeide planten.", "Ruime pot · lichte plek"},
 }
 
 type Specimen struct {
 	ID, Species, Name, Resident, Source string
 	Seat, Version                       int
 	Acquired                            int64
-	Displayed                           bool
+	Displayed, Stored, Archived         bool
 }
 type Book struct {
 	Catalogue    []Species
@@ -56,6 +58,8 @@ func unlockPlants(tx *sql.Tx, now time.Time) (int64, error) {
   union all select 'alocasia',0,'25 gezamenlijke afvinkingen' where (select count(*) from (select source from growth_credit where seat>0 group by source having count(*)=2))>=25
   union all select 'orchidee',0,'vier weken' where (select count(*) from week_cutting)>=4
   union all select 'albo',0,'drie kalendermaanden' where (select count(distinct substr(local_day,1,7)) from growth_credit where seat>0)>=3
+  union all select 'varen',0,'drie volgroeide planten' where (select count(*) from cutting)>=3
+  union all select 'bergpalm',0,'acht volgroeide planten' where (select count(*) from cutting)>=8
   union all select 'bonsai',0,'eerste verjaardag' where ?
  ) select species,seat,?,source from due`, !now.Before(anniversary), now.UnixMilli())
 	if err != nil {
@@ -69,14 +73,14 @@ func unlockPlants(tx *sql.Tx, now time.Time) (int64, error) {
 func plantBook(d reader, seat int) (*Book, error) {
 	b := &Book{Catalogue: species, Plants: []Specimen{}, Unlocked: []string{}, FreeCuttings: []int{}}
 	rows, err := d.Query(`select p.id,p.species,case when p.source='starter' then g.name else p.name end,
- coalesce(m.name,''),p.source,p.seat,case when p.source='starter' then g.version else p.version end,p.acquired,exists(select 1 from house_placement x where x.item=p.id and x.slot like 'raam-%')
+ coalesce(m.name,''),p.source,p.seat,case when p.source='starter' then g.version else p.version end,p.acquired,exists(select 1 from house_placement x where x.item=p.id and x.slot like 'raam-%'),not exists(select 1 from house_placement x where x.item=p.id),p.archived
  from specimen p join plant g using(seat) left join member m using(seat) order by p.acquired,p.id`)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var p Specimen
-		if err = rows.Scan(&p.ID, &p.Species, &p.Name, &p.Resident, &p.Source, &p.Seat, &p.Version, &p.Acquired, &p.Displayed); err != nil {
+		if err = rows.Scan(&p.ID, &p.Species, &p.Name, &p.Resident, &p.Source, &p.Seat, &p.Version, &p.Acquired, &p.Displayed, &p.Stored, &p.Archived); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -133,6 +137,18 @@ func collect(tx *sql.Tx, actor string, a Action, now int64) int {
 	var res sql.Result
 	var err error
 	switch a.Kind {
+	case "bookArchive":
+		res, err = tx.Exec(`update specimen set archived=?,version=version+1
+		  where id=? and seat=? and source<>'starter' and version=? and archived<>?
+		  and not exists(select 1 from house_placement where item=specimen.id)`,
+			a.Enabled, a.Target, seat, a.Version, a.Enabled)
+		if err == nil {
+			if n, _ := res.RowsAffected(); n == 1 {
+				if _, err = tx.Exec("update house_state set version=version+1"); err != nil {
+					return 503
+				}
+			}
+		}
 	case "bookName":
 		name := strings.TrimSpace(a.Title)
 		if utf8.RuneCountInString(name) > 32 {

@@ -3,7 +3,7 @@ import type { Tend } from "./growth";
 import { PlantArt } from "./botany";
 
 type Species = {ID:string; Name:string; Botanical:string; Rarity:string; Description:string; Hint:string; Fit:string};
-type Specimen = { ID:string; Species:string; Name:string; Resident:string; Source:string; Seat:number; Version:number; Acquired:number; Displayed:boolean };
+type Specimen = { ID:string; Species:string; Name:string; Resident:string; Source:string; Seat:number; Version:number; Acquired:number; Displayed:boolean; Stored:boolean; Archived:boolean };
 export type Book = {Catalogue:Species[]; Plants:Specimen[]; Unlocked:string[]; Next:string; FreeCuttings:number[]};
 const botanical: Record<string,{leaf:string;color:string;stem:string}> = {
   graslelie: {leaf:"M0 8Q-18 0-24-22Q-9-13 0 8Z",color:"#76a349",stem:"#dce8a3"},
@@ -12,6 +12,8 @@ const botanical: Record<string,{leaf:string;color:string;stem:string}> = {
   alocasia:{leaf:"M0 13Q-10 1-10-9L0-17L10-9Q11 1 0 13Z",color:"#316c64",stem:"#c3d6a6"},
   orchidee:{leaf:"M0 8Q-18 7-11-3Q-17-16-7-13Q0-21 7-13Q17-16 11-3Q18 7 0 8Z",color:"#ba71a6",stem:"#f4c1d0"},
   albo:{leaf:"M0 14Q-19 6-15-8Q-11-17 0-11Q12-18 16-8Q20 7 0 14Z",color:"#33795f",stem:"#f1efc8"},
+  varen:{leaf:"M0 12Q-6-4-21-9Q-12-22 0 12M0 5Q-4-12 1-27Q8-12 0 5M-1 9Q9-15 23-16Q17-1-1 9Z",color:"#69a66d",stem:"#c4d68f"},
+  bergpalm:{leaf:"M0 15Q-10-17-23-16Q-21-22-16-22L0 2L-12-26L-5-26L2 0L5-28L11-25L5 1L20-24L23-19L8 4L27-14L27-8L0 15Z",color:"#4c895d",stem:"#afc993"},
   bonsai:{leaf:"M-18 5Q-21-3-11-8Q-9-19 0-13Q11-16 14-9Q25-7 21 4Z",color:"#598351",stem:"#885945"},
 };
 export function SpeciesArt({name,level}:{name:string;level:number}) {
@@ -44,6 +46,7 @@ export function PlantBook({ book, seat, tend }: {book:Book;seat:number;tend:Tend
   const owned=book.Plants.filter(p=>p.Species===selected);
   const unlocked=book.Unlocked.includes(selected)||owned.some(p=>p.Seat===seat);
   const cycle=book.FreeCuttings[0];
+  const archived=book.Plants.filter(p=>p.Archived);
   return <div className="plantBook">
     {species ? <>
       <button className="option" onClick={()=>select("")}>Terug naar het plantenboek</button>
@@ -60,15 +63,26 @@ export function PlantBook({ book, seat, tend }: {book:Book;seat:number;tend:Tend
       {owned.map(p=><section className="bookOwned" key={p.ID}>
         <h4>{p.Name || species.Name}</h4>
         <p>{p.Resident || "Samen"} · {p.Source} · {new Date(p.Acquired).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam"})}</p>
-        {p.Seat===seat && <><form key={p.Version} onSubmit={e=>{e.preventDefault();void tend("bookName",p.ID,p.Version,{Title:String(new FormData(e.currentTarget).get("name"))});}}><label>Naam<input name="name" maxLength={32} defaultValue={p.Name}/></label><button>Naam bewaren</button></form>
+        {p.Archived && <p>In het herbarium</p>}
+        {p.Seat===seat && p.Stored && p.Source!=="starter" && <button className="option"
+          onClick={()=>void tend("bookArchive",p.ID,p.Version,{Enabled:!p.Archived})}>
+          {p.Archived?"Terug naar opslag":"Bewaar in het herbarium"}
+        </button>}
+        {p.Seat===seat && !p.Archived && <><form key={p.Version} onSubmit={e=>{e.preventDefault();void tend("bookName",p.ID,p.Version,{Title:String(new FormData(e.currentTarget).get("name"))});}}><label>Naam<input name="name" maxLength={32} defaultValue={p.Name}/></label><button>Naam bewaren</button></form>
           <button className="option" disabled={p.Displayed} onClick={()=>void tend("bookDisplay",p.ID,p.Version,{Title:"vensterbank"})}>{p.Displayed?"Staat op de vensterbank":"Zet op de vensterbank"}</button></>}
       </section>)}
-    </> : <div className="bookGrid">{book.Catalogue.map(item=>{
+    </> : <>
+      <details><summary>Herbarium</summary>
+        {archived.length ? archived.map(p=><button className="option" key={p.ID} onClick={()=>select(p.Species)}>
+          {p.Name || book.Catalogue.find(item=>item.ID===p.Species)?.Name}
+        </button>) : <p>Hier kun je een zelfgekweekt stekje uit je opslag bewaren.</p>}
+      </details>
+      <div className="bookGrid">{book.Catalogue.map(item=>{
       const acquired = book.Plants.some(p=>p.Species===item.ID);
       const ready = book.Unlocked.includes(item.ID);
       return <button className={acquired||ready?"":"lockedPlant"} key={item.ID} onClick={()=>select(item.ID)}>
         <SpeciesArt name={item.ID} level={5}/><strong>{item.Name}</strong><small>{acquired?"In jullie boek":ready?"Beschikbaar":"Nog te ontdekken"}</small>
       </button>;
-    })}</div>}
+    })}</div></>}
   </div>;
 }

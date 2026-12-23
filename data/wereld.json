@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "chapters": [
+    {"id":"vensterbank","name":"Onze vensterbank","room":"Woonkamer","scene":"window","cat":"sleeping","completed":0,"mature":0,"slots":[]},
+    {"id":"plantenhoek","name":"Onze plantenhoek","room":"Woonkamer","scene":"shelf","cat":"curious","completed":16,"mature":1,"slots":[{"id":"hoek-laag","label":"Lage eiken plank","x":34,"y":67}]},
+    {"id":"woonkamer","name":"Onze woonkamer","room":"Woonkamer","scene":"sofa","cat":"satisfied","completed":45,"mature":3,"slots":[{"id":"tafel-woon","label":"Bijzettafel","x":28,"y":70}]},
+    {"id":"keuken","name":"Onze keuken","room":"Keuken","scene":"counter","cat":"judging","completed":90,"mature":5,"slots":[{"id":"keuken-venster","label":"Keukenraam","x":64,"y":52}]},
+    {"id":"balkon","name":"Ons balkon","room":"Balkon","scene":"balcony","cat":"impressed","completed":180,"mature":8,"slots":[{"id":"balkon-hoek","label":"Hoek bij de balustrade","x":72,"y":76}]},
+    {"id":"tuin","name":"Onze tuin","room":"Tuin","scene":"garden","cat":"dramatic","completed":310,"mature":12,"slots":[{"id":"tuin-bank","label":"Naast de tuinbank","x":32,"y":74}]},
+    {"id":"daktuin","name":"Onze daktuin","room":"Balkon","scene":"roof","cat":"sleeping","completed":740,"mature":18,"slots":[{"id":"daktafel","label":"Dakterrastafel","x":67,"y":65}]}
+  ]
+}

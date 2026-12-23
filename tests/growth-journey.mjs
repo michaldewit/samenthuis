@@ -129,6 +129,15 @@ try {
   await a.getByRole("button",{name:/Kweek met stekje/}).tap();
   await a.getByText(/stekje ·/).waitFor();
   await screenshot("fase3-plant");
+  await a.getByRole("button",{name:"Bewaar in het herbarium",exact:true}).tap();
+  await a.getByText("In het herbarium",{exact:true}).waitFor();
+  await screenshot("2-0-herbarium");
+  const archived=(await get(a)).garden.Book.Plants.find(p=>p.Source==="stekje"&&p.Archived);
+  assert.ok(archived);
+  await a.getByRole("button",{name:"Terug naar opslag",exact:true}).tap();
+  await a.getByRole("button",{name:"Bewaar in het herbarium",exact:true}).waitFor();
+  assert.ok((await get(a)).garden.Book.Plants.some(p=>p.ID===archived.ID&&!p.Archived));
+
   await a.getByText("Terug naar het plantenboek",{exact:true}).tap();
   await screenshot("fase3-boek");
   await close(a);
@@ -154,6 +163,13 @@ try {
   await a.getByRole("button",{name:"Verplaats bevestigen"}).tap();
   await a.locator(".roomSlots").getByText("Keramieken pot",{exact:true}).waitFor();
   await screenshot("fase5-wonen");
+  await a.getByLabel("Hoofdstuk").selectOption("daktuin");
+  await a.getByText(/Beschikbaar na 740 bevestigde beurten/).waitFor();
+  await screenshot("2-0-daktuin-vergrendeld");
+  await a.getByLabel("Hoofdstuk").selectOption("vensterbank");
+  await a.locator('[data-chapter="vensterbank"] .chapterScene').waitFor();
+  await screenshot("2-0-wereld");
+
   await a.getByRole("button",{name:"Onze tuin en herinneringen"}).tap();
   await a.getByText("Samen aan een project").waitFor();
   const eligible=(await get(a)).tasks.filter(t=>t.status==="open"&&!t.care).slice(0,2);

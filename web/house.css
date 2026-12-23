@@ -12,3 +12,15 @@
 .roomSlots p {margin:2px 0}
 .roomSlots svg {display:block;width:43px;height:48px}
 .houseMove {border:1px solid #abced5;padding:8px;border-radius:13px}
+
+.chapterScene {position:relative;isolation:isolate;aspect-ratio:330 / 148;overflow:hidden;border-radius:15px;margin:8px 0}
+.chapterScene > svg {position:absolute;inset:0;width:100%;height:100%}
+.chapterScene > .street {inset:0;width:100%;height:76%;mask-image:none;opacity:.55}
+.chapterScene > .sillCat {inset:auto 3% 2% auto;width:18%;height:auto}
+.chapterObject {position:absolute;width:19%;transform:translate(-50%,-85%)}
+.chapterObject svg {display:block;width:100%;height:auto;color:#274c44}
+.chapterProgress {font-size:.875rem;color:#435c74}
+.chapterScene .streetCat {display:none}
+.chapterPicker {display:flex;align-items:center;gap:12px;margin-block:12px;font-size:.9rem}
+.chapterPicker select {flex:1;min-width:0;min-height:44px}
+.ourHouse > .sillButtons button {font-size:.875rem}

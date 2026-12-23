@@ -19,5 +19,6 @@
 !data/catalog.go
 !data/taken.nl.json
 !data/kat.json
+!data/wereld.json
 !api/*.go
 !api/action.schema.json

@@ -770,6 +770,14 @@
     },
     {
       "properties": {
+        "Kind": {"const": "bookArchive"},
+        "Version": {"type": "integer", "minimum": 1},
+        "Enabled": {"type": "boolean"}
+      },
+      "required": ["Kind", "Version", "Enabled"]
+    },
+    {
+      "properties": {
         "Kind": {
           "const": "growthPreference"
         },
