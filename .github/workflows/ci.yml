@@ -43,6 +43,8 @@ jobs:
             exit 1
           fi
           docker exec proef /samenthuis health
+      - name: Besloten Compose-proef met herstel en rollback
+        run: bash tests/pilot.sh samenthuis:test
       - name: Renovate-configuratie valideren
         run: |
           version=$(awk -F"'" '/^ +renovate-version: / {print $2}' .github/workflows/renovate.yml)

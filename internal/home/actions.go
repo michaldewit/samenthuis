@@ -8,7 +8,8 @@ import (
 )
 
 type Action struct {
-	Rule                              *Rule `json:",omitempty"`
+	Physical                          string `json:",omitempty"`
+	Rule                              *Rule  `json:",omitempty"`
 	At                                int64
 	Title, Load, From, Through        string
 	Minutes, Other                    *int
@@ -81,10 +82,15 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 		return calendar(tx, actor, a, time.UnixMilli(now))
 	}
 	if a.Kind == "edit" {
+		switch a.Physical {
+		case "", "licht", "gemiddeld", "zwaar", "onbekend":
+		default:
+			return 400
+		}
 		if a.Minutes == nil || *a.Minutes < 0 || *a.Minutes > 1440 || strings.TrimSpace(a.Title) == "" || len(a.Title) > 160 || (a.Load != "laag" && a.Load != "gemiddeld" && a.Load != "hoog") {
 			return 400
 		}
-		res, e := tx.Exec("update task set title=?,minutes=?,load=?,enabled=?,version=version+1 where id=? and version=?", a.Title, *a.Minutes, a.Load, a.Enabled, a.Target, a.Version)
+		res, e := tx.Exec("update task set title=?,minutes=?,load=?,physical=coalesce(nullif(?,''),physical),enabled=?,version=version+1 where id=? and version=?", a.Title, *a.Minutes, a.Load, a.Physical, a.Enabled, a.Target, a.Version)
 		if e != nil {
 			return 503
 		}

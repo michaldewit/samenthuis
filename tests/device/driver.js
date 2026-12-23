@@ -25,8 +25,11 @@
     );
   try {
     const marker = "device-probe";
-    if (location.search.includes("restart")) {
-      if (localStorage.getItem(marker) !== "queued")
+    if (
+      location.search.includes("restart") ||
+      location.search.includes("fast")
+    ) {
+      if (localStorage.getItem(marker) !== "ready")
         throw Error(
           "profile, active=" + Boolean(localStorage.getItem("active")),
         );
@@ -36,6 +39,10 @@
       );
       if (!navigator.serviceWorker.controller)
         throw Error("no controlling worker");
+      if (location.search.includes("fast")) {
+        await report("fast-recovered");
+        return;
+      }
       await report("reopened");
       await wait(
         () =>
@@ -69,6 +76,11 @@
       () => task() && localStorage.getItem("active"),
       "authenticated snapshot",
     );
+    // Let Chrome persist the session separately from the action under test.
+    localStorage.setItem(marker, "ready");
+    await report("signed-in");
+    if (/Android/.test(navigator.userAgent))
+      await new Promise((resolve) => setTimeout(resolve, 35000));
     await report("disconnect");
     let failed = false;
     try {
@@ -77,12 +89,14 @@
       failed = true;
     }
     if (!failed) throw Error("network not cut");
+    const started = performance.now();
     task().querySelector("button.check").click();
     await wait(
       () => body().includes("1 wachtend") && body().includes("Offline"),
       "queue",
     );
-    localStorage.setItem(marker, "queued");
+
+    await report("saved-ms " + Math.round(performance.now() - started));
     await report("queued");
   } catch (error) {
     await report("error " + error.message.slice(0, 80));

@@ -10,3 +10,6 @@ var Sessions string
 
 //go:embed 003_push.sql
 var Push string
+
+//go:embed 004_physical.sql
+var Physical string

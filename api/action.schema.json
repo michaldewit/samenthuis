@@ -238,6 +238,7 @@
           "maxLength": 160,
           "pattern": "\\S"
         },
+        "Physical": {"enum": ["onbekend","licht","gemiddeld","zwaar"]},
         "Load": {
           "enum": [
             "laag",

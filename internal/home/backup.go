@@ -3,6 +3,7 @@ package home
 import (
 	"database/sql"
 	"errors"
+	"github.com/michaldewit/samenthuis/db"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,8 +36,14 @@ func Copy(source, target string, restore bool) error {
 		return e
 	}
 	defer src.Close()
-	if e = Ready(src); e != nil {
+	var version int
+	if e = src.QueryRow("pragma user_version").Scan(&version); e != nil {
 		return e
+	}
+	if version != 3 {
+		if e = Ready(src); e != nil {
+			return e
+		}
 	}
 	tmp, e := os.MkdirTemp(filepath.Dir(target), ".controle-")
 	if e != nil {
@@ -55,6 +62,11 @@ func Copy(source, target string, restore bool) error {
 		return e
 	}
 	defer check.Close()
+	if version == 3 {
+		if _, e = check.Exec(db.Physical); e != nil {
+			return e
+		}
+	}
 	if restore {
 		if _, e = check.Exec(`begin immediate;delete from session;delete from subscription;update home set epoch=lower(hex(randomblob(16))),rev=rev+1;commit`); e != nil {
 			return e

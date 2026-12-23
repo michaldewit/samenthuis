@@ -17,13 +17,64 @@ if [[ "$1" == avd ]]; then
   adb reverse tcp:18081 tcp:18081
   adb shell pm path com.android.chrome | grep '^package:'
   package=com.android.chrome
-  open_app(){ adb shell am start -W -a android.intent.action.VIEW -d "$1" -p "$package"; }
+  launcher(){
+    adb shell dumpsys activity activities | grep -F 'ResumedActivity' | grep -F 'com.google.android.apps.nexuslauncher/'
+  }
+  wait_home(){
+    for attempt in {1..15}; do
+      if launcher; then return; fi
+      sleep 1
+    done
+    return 1
+  }
+  dispatch(){
+    adb shell am start -W -a android.intent.action.VIEW -d "$1" -p "$package"
+  }
+  open_app(){
+    local stage= form_pid redirected=no
+    case "$1" in
+      */__smoke) stage=smoke ;;
+      *fast) stage=fast-recovered ;;
+      *restart) stage=reopened ;;
+      *) stage=form ;;
+    esac
+    dispatch "$1"
+    form_pid=$(adb shell pidof "$package")
+    for check in {1..12}; do
+      if grep -q '^error ' "$PROGRESS"; then cat "$PROGRESS"; return 1; fi
+      if grep -Fxq "$stage" "$PROGRESS"; then return; fi
+      test "$(adb shell pidof "$package")" = "$form_pid" || return 1
+      # ChromeLauncherActivity is a trampoline, not the actual tab.
+      if adb shell dumpsys activity activities | grep -E 'ResumedActivity.*com.android.chrome/.*(ChromeTabbedActivity|FirstRunActivity)'; then return; fi
+      if [[ "$check" -ge 4 && "$redirected" == no ]] && launcher; then
+        if grep -Fxq "$stage" "$PROGRESS"; then return; fi
+        echo "Intent left Launcher foreground before $stage, refocusing Chrome PID $form_pid"
+        dispatch "$1"
+        test "$(adb shell pidof "$package")" = "$form_pid" || return 1
+        redirected=yes
+      fi
+      sleep 1
+    done
+    echo "Chrome did not become active for $stage"
+    return 1
+  }
   adb logcat -b crash -c
-  open_app "$ST_ORIGIN/__smoke" || true
+  open_app "$ST_ORIGIN/__smoke"
+  refocused=no
   for attempt in {1..14}; do
     sleep 2
     if grep -Fxq smoke "$PROGRESS"; then break; fi
     if ! adb shell pidof "$package"; then break; fi
+    # Before the first handshake only, return to the still-running browser
+    # if the cold AVD has returned to Launcher. Never restart a dead process.
+    if [[ "$refocused" == no ]] && launcher; then
+      pid=$(adb shell pidof "$package")
+      if grep -Fxq smoke "$PROGRESS"; then break; fi
+      echo "Launcher took focus before smoke, returning to Chrome PID $pid"
+      open_app "$ST_ORIGIN/__smoke"
+      test "$(adb shell pidof "$package")" = "$pid"
+      refocused=yes
+    fi
     if timeout 12 adb shell uiautomator dump /sdcard/probe.xml | grep -F "dumped to:"; then
       python3 tests/device/chrome-onboarding.py
     fi
@@ -49,11 +100,20 @@ else
   }
 fi
 open_app "$ST_ORIGIN/"
+wait_stage signed-in
 wait_stage queued
 if [[ "$1" == avd ]]; then
+  # Stop immediately after local acknowledgement. No waiting for sync.
+  adb shell am force-stop "$package"
+  if adb shell pidof "$package"; then exit 1; fi
+  echo "Chrome stopped at $(date -u +%FT%T.%3NZ)"
+  open_app "$ST_ORIGIN/?fast"
+  wait_stage fast-recovered
+fi
+if [[ "$1" == avd ]]; then
   adb shell input keyevent KEYCODE_HOME
-  # Exercise background persistence before Doze. Chrome batches profile writes.
-  sleep 35
+  wait_home
+  # Repeat while still offline after entering deep idle.
   adb shell dumpsys battery unplug
   adb shell dumpsys deviceidle force-idle
   adb shell dumpsys deviceidle get deep | grep -w IDLE
@@ -63,6 +123,7 @@ if [[ "$1" == avd ]]; then
   adb shell dumpsys battery reset
   adb shell input keyevent KEYCODE_WAKEUP
   adb shell wm dismiss-keyguard
+  wait_home
 else
   xcrun simctl terminate "$UDID" com.apple.mobilesafari
 fi

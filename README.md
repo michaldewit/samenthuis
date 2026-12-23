@@ -40,3 +40,9 @@ Alleen bij fouten uploadt GitHub beschikbare rapporten, traces en schermafbeeldi
 
 De [handmatige telefoonproef](docs/voortgang.md) blijft nodig voor installatie, OS-rechten, Web Push, batterijbeheer, procesbeëindiging en opslagverlies. Zie de Playwright-documentatie over [apparaatprofielen](https://playwright.dev/docs/emulation) en [CI](https://playwright.dev/docs/ci).
 Zie [telefoonproeven](docs/emulatie.md) voor het verschil tussen OS-tests, browserinstallatie en gesimuleerde meldingen, de tijdslimieten en de lokale opdrachten.
+
+### Wat kan ik nu doen?
+
+Kies op Vandaag een tijd per taak en eventueel een maximum voor fysieke inspanning. Je ziet beschikbare eigen of vrije beurten die nu aan de beurt zijn. Open kattenzorg blijft apart zichtbaar. Zonder bekende fysieke inspanning verschijnt een taak alleen bij Alles. Stel de inspanning voor toekomstige beurten in via Beheer → Taaksjablonen. Mentale belasting blijft afzonderlijk.
+
+[Besloten proefinstallatie en telefoontest](docs/proefinstallatie.md)

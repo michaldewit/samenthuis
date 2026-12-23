@@ -29,10 +29,20 @@ for i in {1..120}; do
   sleep 2
 done
 adb shell getprop sys.boot_completed | grep 1
+# sys.boot_completed can precede Launcher resuming and taking focus from Chrome.
+# Leave enough screen time for native onboarding. Doze is still forced below.
+adb shell settings put system screen_off_timeout 600000
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
+for i in {1..25}; do
+  if adb shell dumpsys activity activities | grep -E 'ResumedActivity.*[Ll]auncher'; then break; fi
+  sleep 1
+done
+adb shell dumpsys activity activities | grep -E 'ResumedActivity.*[Ll]auncher'
 adb shell dumpsys package com.android.chrome | grep versionName
 if ! bash tests/server.sh avd; then
+  adb shell dumpsys power | grep -E "mWakefulness=|mScreenOffTimeoutSetting=" || true
+  adb shell dumpsys activity exit-info com.android.chrome | head -35 || true
   adb logcat -b crash -d -t 80 || true
   adb shell dumpsys activity activities | grep -E 'ResumedActivity|topResumedActivity' || true
   adb shell uiautomator dump /sdcard/probe.xml >/dev/null || true
