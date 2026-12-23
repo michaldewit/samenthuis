@@ -1,3 +1,4 @@
+import { PlantBook } from "./collection";
 import { Appreciation, Recap } from "./together";
 import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./growth";
 import { Now, levels, available, type Budget } from "./now";
@@ -517,7 +518,7 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
@@ -877,12 +878,18 @@ function App() {
             {sheet === "sill" && state.garden?.Visible && (
               <Sheet message={message} title="Onze vensterbank" close={close}>
                 {state.garden.Together && <div className="sillButtons"><button onClick={()=>{setThanks("");open("flower");}}>Stuur een bloem</button><button onClick={()=>open("recap")}>Week in bloei</button></div>}
+                {state.garden.Book && <button className="option" onClick={()=>open("book")}>Plantenboek</button>}
                 <Windowsill garden={state.garden} pending={queue.some(a => a.Kind === "done") || message.includes("Offline")} tend={tend}/>
               </Sheet>
             )}
             {sheet === "flower" && state.garden?.Visible && state.garden.Together && (
               <Sheet title="Stuur een bloem" close={close} message={message}>
                 <Appreciation model={state.garden.Together} recipient={state.garden.Plants.find(p=>p.Seat>0 && p.Seat!==state.garden?.Seat)?.Resident ?? "je huisgenoot"} task={thanks} tend={tend}/>
+              </Sheet>
+            )}
+            {sheet === "book" && state.garden?.Visible && state.garden.Book && (
+              <Sheet title="Plantenboek" close={close} message={message}>
+                <PlantBook book={state.garden.Book} seat={state.garden.Seat} tend={tend}/>
               </Sheet>
             )}
             {sheet === "recap" && state.garden?.Visible && state.garden.Together && (

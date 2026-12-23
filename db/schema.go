@@ -19,3 +19,6 @@ var Growth string
 
 //go:embed 006_together.sql
 var Together string
+
+//go:embed 007_collection.sql
+var Collection string

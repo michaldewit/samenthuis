@@ -42,3 +42,12 @@
 .recap dl div,.weekCutting {background:#edf6f8;border-radius:12px;padding:10px}
 .recap dd {margin:0;font-weight:700}
 .toast {flex-wrap:wrap}
+.bookGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bookGrid button {display:grid;justify-items:center;min-width:0;overflow-wrap:anywhere;padding:8px 4px;border-radius:13px;background:#edf6f2;color:#203e55}
+.bookGrid button svg,.bookDetail svg {width:66px;height:72px}
+.bookGrid .lockedPlant svg {filter:grayscale(1) opacity(.55)}
+.bookGrid small {color:#3f5a6c}
+.bookDetail {display:grid;grid-template-columns:66px minmax(0,1fr);gap:12px;align-items:center}
+.bookDetail h3,.bookDetail p {margin:0}
+.bookOwned {border-top:1px solid #d7e3eb;margin-top:8px;padding:8px 0}
+.bookOwned h4 {margin:2px 0}

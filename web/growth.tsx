@@ -2,10 +2,11 @@ import { ChevronRight, Droplet, Sprout, Sun } from "lucide-react";
 import { useState } from "react";
 import { Street } from "./Street";
 import "./growth.css";
+import { SpeciesArt, type Book } from "./collection";
 import type { Together } from "./together";
 
 type Plant = { Seat: number; Total: number; Version: number; Name: string; Resident: string; Pots: string[] | null };
-export type Garden = { Seat: number; Version: number; Visible: boolean; Plants: Plant[]; Stages: number[]; SunToday: boolean; Together?: Together };
+export type Garden = { Seat: number; Version: number; Visible: boolean; Plants: Plant[]; Stages: number[]; SunToday: boolean; Together?: Together; Book?: Book };
 export type Tend = (kind: string, target: string, version: number, fields: { Title?: string; Enabled?: boolean; Quantity?: string }) => Promise<void>;
 const species = ["Monstera", "Pannenkoekplant", "Calathea"];
 const stages = ["Zaadje", "Ontkiemd", "Jong plantje", "In de groei", "Volwassen", "Volgroeid"];
@@ -60,6 +61,8 @@ export function Windowsill({ garden, pending, tend }: { garden: Garden; pending:
         <div className="sillForeground">
           {[1,0,2].map(seat => {
             const p = garden.Plants.find(plant => plant.Seat === seat);
+            const specimen = garden.Book?.Plants.find(plant=>plant.Seat===seat && plant.Displayed && plant.Source!=="starter");
+            if (specimen) return <SpeciesArt key={specimen.ID} name={specimen.Species} level={5}/>;
             return p && <PlantArt key={seat} seat={seat} level={p.Pots?.length ? 5 : Math.max(0, garden.Stages.filter(n => n <= p.Total).length - 1)}/>;
           })}
           <svg className="sillCat" viewBox="0 0 56 30" aria-hidden="true"><path d="M8 22q8-17 26-9l2-8 6 5 7-3 2 8q6 11-9 11H12Q1 26 3 17" fill="#384c67"/><path d="M43 18h2m4 0h1" stroke="#f6d88e" strokeLinecap="round"/></svg>
