@@ -76,7 +76,7 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 	m.HandleFunc("POST /api/v1/sync-observation", auth(syncObservation(d)))
 	m.HandleFunc("POST /api/v1/push", auth(subscribe(d)))
 	m.HandleFunc("POST /api/v1/logout", auth(func(w http.ResponseWriter, r *http.Request, s Session, k string) {
-		if _, e := d.Exec("delete from session where token=?", k); e != nil {
+		if e := closeSyncSession(d, k); e != nil {
 			w.WriteHeader(503)
 			return
 		}
@@ -112,7 +112,7 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 			w.WriteHeader(400)
 			return
 		}
-		code := Apply(d, s.Actor, a)
+		code := applySession(d, s.Actor, a, time.Now(), k)
 		var result string
 		if code == 200 && d.QueryRow("select result from receipt where actor=? and action_id=?", s.Actor, a.ID).Scan(&result) == nil {
 			w.Header().Set("Content-Type", "application/json")

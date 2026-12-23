@@ -140,7 +140,10 @@ func windowsill(d reader, actor string) (Garden, error) {
 	}
 	now := time.Now()
 	g.Climate, err = readGrowthClimate(d, g.Seat, g.Visible, now)
-	if err != nil || !g.Visible {
+	if err != nil {
+		return g, err
+	}
+	if err = readArchiveViews(d, actor, g.Seat, g.Climate, now); err != nil || !g.Visible {
 		return g, err
 	}
 	g.Stages = stages

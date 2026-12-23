@@ -25,6 +25,10 @@ func Apply(d *sql.DB, actor string, a Action) int {
 
 // applyAt is the same transactional path under a controlled test clock.
 func applyAt(d *sql.DB, actor string, a Action, clock time.Time) int {
+	return applySession(d, actor, a, clock, "")
+}
+
+func applySession(d *sql.DB, actor string, a Action, clock time.Time, session string) int {
 	if a.ID == "" || a.Target == "" {
 		return 400
 	}
@@ -54,7 +58,11 @@ func applyAt(d *sql.DB, actor string, a Action, clock time.Time) int {
 		return 503
 	}
 	now := clock.UnixMilli()
-	code = change(tx, actor, a, now)
+	if a.Kind == "vitalityArchive" {
+		code = archiveAction(tx, actor, a, clock, session)
+	} else {
+		code = change(tx, actor, a, now)
+	}
 	if code >= 500 {
 		return code
 	}
@@ -77,6 +85,9 @@ func applyAt(d *sql.DB, actor string, a Action, clock time.Time) int {
 			return 503
 		}
 		if _, e = tx.Exec("insert into activity select rev,?,?,?,?,'{}' from home", actor, a.Target, a.Kind, now); e != nil {
+			return 503
+		}
+		if err := reconcileArchives(tx, clock); err != nil {
 			return 503
 		}
 	}

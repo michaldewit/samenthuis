@@ -21,10 +21,11 @@ type Vitality struct {
 }
 
 type GrowthClimate struct {
-	PersonalOptIn, SharedOptIn bool
-	Personal, Shared           *Vitality
-	Sarcasm                    string
-	Cat                        *CatReaction
+	PersonalOptIn, SharedOptIn     bool
+	Personal, Shared               *Vitality
+	PersonalArchive, SharedArchive *ArchiveView
+	Sarcasm                        string
+	Cat                            *CatReaction
 }
 
 func changeGrowthPreference(tx *sql.Tx, actor string, a Action, now int64) int {
@@ -209,13 +210,13 @@ func readGrowthClimate(d reader, seat int, visible bool, now time.Time) (*Growth
 		return c, nil
 	}
 	if personal > 0 {
-		c.Personal, err = plantVitality(d, seat, personal, now)
+		c.Personal, err = vitalityAfterReset(d, seat, personal, now)
 		if err != nil {
 			return nil, err
 		}
 	}
 	if shared > 0 && partner > 0 {
-		c.Shared, err = plantVitality(d, 0, max(shared, partner), now)
+		c.Shared, err = vitalityAfterReset(d, 0, max(shared, partner), now)
 		if err != nil {
 			return nil, err
 		}

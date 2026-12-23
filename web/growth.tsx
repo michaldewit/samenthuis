@@ -74,7 +74,9 @@ export function Windowsill({ garden, pending, tend, children }: { children: Reac
           <PlantArt seat={plant.Seat} level={level} state={pending ? undefined : condition?.State}/>
           <div>
             <h3>{plant.Name || species[plant.Seat]}</h3>
-            {!pending && condition && <PlantCondition condition={condition}/>}
+            {!pending && condition && <PlantCondition condition={condition}
+              archive={own ? garden.Climate?.PersonalArchive : garden.Climate?.SharedArchive}
+              target={own ? "personal" : "shared"} tend={tend}/>}
             <p>{plant.Seat ? `Van ${plant.Resident}` : "Van jullie samen"} · {stages[level]}</p>
             <progress value={progress} max={100} aria-label={`Groei van ${plant.Name || species[plant.Seat]}`}/>
             <p data-testid={`plant-growth-${plant.Seat}`}>{plant.Seat ? <Droplet/> : <Sun/>} {progress} van 100 {plant.Seat ? "druppels" : "groei"}</p>

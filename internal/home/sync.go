@@ -59,6 +59,9 @@ func syncObservation(d *sql.DB) func(http.ResponseWriter, *http.Request, Session
 		if err == nil {
 			_, err = tx.Exec("insert or ignore into sync_session values(?,?,?)", token, s.Actor, observation.Device)
 		}
+		if err == nil && (observation.State != "empty" || bound == "") {
+			_, err = tx.Exec("update plant_archive_warning set consent_revision=null,consent_at=null where consent_revision is not null")
+		}
 		if err == nil {
 			err = tx.Commit()
 		}
@@ -68,4 +71,26 @@ func syncObservation(d *sql.DB) func(http.ResponseWriter, *http.Request, Session
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+func closeSyncSession(d *sql.DB, token string) error {
+	tx, err := d.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec(`insert or ignore into sync_unknown_session
+	  select token from session where token=? and token not in (select token from sync_session)`, token); err != nil {
+		return err
+	}
+	if _, err = tx.Exec("delete from sync_session where token=?", token); err != nil {
+		return err
+	}
+	if _, err = tx.Exec("delete from session where token=?", token); err != nil {
+		return err
+	}
+	if _, err = tx.Exec("update plant_archive_warning set consent_revision=null,consent_at=null where consent_revision is not null"); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

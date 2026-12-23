@@ -38,7 +38,7 @@ import {
   type View,
 } from "./ui";
 import { Editor, type Plan } from "./schedule";
-import { Fragment, Suspense, lazy, useEffect, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 import { get, del } from "idb-keyval";
@@ -208,7 +208,12 @@ function App() {
   }, [state?.session.Actor]);
   const [saving, save] = useState<Action>();
   const [storage, setStorage] = useState(true);
-  const [failed, retry] = useState<{ actor: string; action: Action }>();
+  const [failed, setFailed] = useState<{ actor: string; action: Action }>();
+  const unsaved = useRef<typeof failed>(undefined);
+  function retry(value?: typeof failed) {
+    unsaved.current = value;
+    setFailed(value);
+  }
   function run(fn: () => Promise<void>) {
     const stamp = generation;
     serial = serial
@@ -285,12 +290,14 @@ function App() {
             // An unavailable observation is never treated as synchronization.
           }
         };
+        let storageVerified = true;
         try {
           await cache(data);
           if (start !== generation) return;
           localStorage.setItem("active", actor);
           setStorage(true);
         } catch {
+          storageVerified = false;
           setStorage(false);
         }
         for (const a of q) {
@@ -345,7 +352,9 @@ function App() {
           show(await pending(actor));
           channel?.postMessage(actor);
         }
-        await observe((await pending(actor)).length ? "pending" : "empty");
+        const queueState = !storageVerified || unsaved.current?.actor === actor ? "unknown" :
+          (await pending(actor)).length ? "pending" : "empty";
+        await observe(queueState);
       } catch {
         setStorage(false);
       }
@@ -446,7 +455,7 @@ function App() {
         );
         return;
       }
-      retry(undefined);
+      if (path === "session" || ("ID" in body && body.ID === unsaved.current?.action.ID)) retry(undefined);
       notify("");
       await refresh();
     } catch {
@@ -548,9 +557,27 @@ function App() {
     )
       close();
   }, [state, sheet]);
-  const tend: Tend = (Kind,Target,Version,fields) => send("actions", {
-    Kind, Target, Version, Epoch: state!.session.Epoch, ID: crypto.randomUUID(), ...fields
-  });
+  const tend: Tend = async (Kind, Target, Version, fields) => {
+    const session = state?.session;
+    if (!session) return;
+    if (Kind === "vitalityArchive" && fields.Quantity === "confirm") {
+      try {
+        if (!storage || saving || unsaved.current || !remember(session.Actor) ||
+            (await pending(session.Actor)).length) throw Error();
+        const Device = await browserIdentity(session.Actor);
+        const report = await request("sync-observation", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF": session.CSRF },
+          body: JSON.stringify({ Device, State: "empty", Epoch: session.Epoch, Revision: session.Rev }),
+        });
+        if (!report.ok) throw Error();
+      } catch {
+        notify("Controleer de lokale synchronisatie voordat je archiveert.");
+        return;
+      }
+    }
+    await send("actions", { Kind, Target, Version, Epoch: session.Epoch, ID: crypto.randomUUID(), ...fields });
+  };
   async function loadWeek(day:string): Promise<GrowthWeek|undefined> {
     try {
       const response=await request("recap?day="+encodeURIComponent(day));
@@ -693,7 +720,7 @@ function App() {
             <button onClick={() => void send("actions", failed.action)}>
               Online opnieuw proberen
             </button>
-            <button onClick={() => retry(undefined)}>Verwerpen</button>
+            <button onClick={() => { retry(undefined); void refresh(); }}>Verwerpen</button>
           </aside>
         )}
         {loading && !state ? (
@@ -932,7 +959,7 @@ function App() {
             )}
             {sheet === "sill" && state.garden?.Visible && (
               <Sheet message={message} title="Onze vensterbank" close={close}>
-                <Windowsill garden={state.garden} pending={queue.length > 0 || Boolean(message)} tend={tend}>
+                <Windowsill garden={state.garden} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)} tend={tend}>
                   <div className="sillLinks">
                     {state.garden.Together && <>
                       <button onClick={()=>{setThanks("");open("flower");}}>Stuur een bloem</button>
@@ -953,7 +980,8 @@ function App() {
             {sheet === "book" && state.garden?.Visible && state.garden.Book && (
               <Sheet title="Plantenboek" close={close} message={message}>
                 {state.garden.Shop && <button className="option" onClick={()=>open("realPlants")}>Echte planten en foto’s</button>}
-                <PlantBook book={state.garden.Book} seat={state.garden.Seat} tend={tend}/>
+                <PlantBook book={state.garden.Book} seat={state.garden.Seat} tend={tend}
+                  climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
               </Sheet>
             )}
             {sheet === "house" && household && state.garden && (

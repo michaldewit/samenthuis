@@ -18,12 +18,20 @@ type Specimen struct {
 	Acquired                            int64
 	Displayed, Stored, Archived         bool
 }
+type ArchiveRecord struct {
+	Seat       int
+	ArchivedAt int64
+	RestoredAt int64
+	Reason     string
+}
+
 type Book struct {
-	Catalogue    []Species
-	Plants       []Specimen
-	Unlocked     []string
-	Next         string
-	FreeCuttings []int
+	ArchiveHistory []ArchiveRecord
+	Catalogue      []Species
+	Plants         []Specimen
+	Unlocked       []string
+	Next           string
+	FreeCuttings   []int
 }
 
 func unlockPlants(tx *sql.Tx, now time.Time) (int64, error) {
@@ -57,6 +65,9 @@ func unlockPlants(tx *sql.Tx, now time.Time) (int64, error) {
 
 func plantBook(d reader, seat int) (*Book, error) {
 	b := &Book{Catalogue: species, Plants: []Specimen{}, Unlocked: []string{}, FreeCuttings: []int{}}
+	if err := readArchiveHistory(d, seat, b); err != nil {
+		return nil, err
+	}
 	rows, err := d.Query(`select p.id,p.species,case when p.source='starter' then g.name else p.name end,
  coalesce(m.name,''),p.source,p.seat,case when p.source='starter' then g.version else p.version end,p.acquired,exists(select 1 from house_placement x where x.item=p.id and x.slot like 'raam-%'),not exists(select 1 from house_placement x where x.item=p.id),p.archived
  from specimen p join plant g using(seat) left join member m using(seat) order by p.acquired,p.id`)
@@ -166,4 +177,22 @@ func collect(tx *sql.Tx, actor string, a Action, now int64) int {
 		return 409
 	}
 	return 200
+}
+
+func readArchiveHistory(d reader, seat int, book *Book) error {
+	rows, err := d.Query(`select seat,archived_at,coalesce(restored_at,0),coalesce(restore_reason,'')
+	  from active_plant_archive where seat in (0,?) order by archived_at desc,id`, seat)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	book.ArchiveHistory = []ArchiveRecord{}
+	for rows.Next() {
+		var record ArchiveRecord
+		if err = rows.Scan(&record.Seat, &record.ArchivedAt, &record.RestoredAt, &record.Reason); err != nil {
+			return err
+		}
+		book.ArchiveHistory = append(book.ArchiveHistory, record)
+	}
+	return rows.Err()
 }

@@ -37,3 +37,6 @@ var Vitality string
 
 //go:embed 012_devices_and_archive.sql
 var DevicesAndArchive string
+
+//go:embed 013_active_archive.sql
+var ActiveArchive string

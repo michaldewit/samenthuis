@@ -1,10 +1,12 @@
 import { useState } from "react";
 import type { Tend } from "./growth";
+import type { Climate } from "./vitality";
 import { PlantArt } from "./botany";
 
 type Species = {ID:string; Name:string; Botanical:string; Rarity:string; Description:string; Hint:string; Fit:string};
 type Specimen = { ID:string; Species:string; Name:string; Resident:string; Source:string; Seat:number; Version:number; Acquired:number; Displayed:boolean; Stored:boolean; Archived:boolean };
-export type Book = {Catalogue:Species[]; Plants:Specimen[]; Unlocked:string[]; Next:string; FreeCuttings:number[]};
+export type Book = {
+  ArchiveHistory?: { Seat:number; ArchivedAt:number; RestoredAt:number; Reason:string }[];Catalogue:Species[]; Plants:Specimen[]; Unlocked:string[]; Next:string; FreeCuttings:number[]};
 const botanical: Record<string,{leaf:string;color:string;stem:string}> = {
   graslelie: {leaf:"M0 8Q-18 0-24-22Q-9-13 0 8Z",color:"#76a349",stem:"#dce8a3"},
   sansevieria:{leaf:"M0 13Q-8-1-2-25Q6-27 6-10Q8 4 0 13Z",color:"#527953",stem:"#dfc85f"},
@@ -40,7 +42,9 @@ export function SpeciesArt({name,level}:{name:string;level:number}) {
     })}
   </svg>;
 }
-export function PlantBook({ book, seat, tend }: {book:Book;seat:number;tend:Tend}) {
+export function PlantBook({ book, seat, tend, climate, pending }: {
+  book:Book; seat:number; tend:Tend; climate?:Climate; pending:boolean;
+}) {
   const [selected,select] = useState("");
   const species=book.Catalogue.find(x=>x.ID===selected);
   const owned=book.Plants.filter(p=>p.Species===selected);
@@ -76,6 +80,23 @@ export function PlantBook({ book, seat, tend }: {book:Book;seat:number;tend:Tend
         {archived.length ? archived.map(p=><button className="option" key={p.ID} onClick={()=>select(p.Species)}>
           {p.Name || book.Catalogue.find(item=>item.ID===p.Species)?.Name}
         </button>) : <p>Hier kun je een zelfgekweekt stekje uit je opslag bewaren.</p>}
+        {!!book.ArchiveHistory?.length && <ul>
+          {book.ArchiveHistory.map(record => {
+            const shared = record.Seat === 0;
+            const archive = shared ? climate?.SharedArchive : climate?.PersonalArchive;
+            return <li key={record.Seat + ":" + record.ArchivedAt}>
+              <p>{shared ? "Jullie plant" : "Mijn plant"} · {new Date(record.ArchivedAt).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam"})}</p>
+              {record.RestoredAt ?
+                <p>Hersteld op {new Date(record.RestoredAt).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam"})}</p> :
+                <><p>Tijdelijk in het archief</p>
+                  {!pending && archive?.Archived && <button className="option" onClick={() =>
+                    void tend("vitalityArchive", shared ? "shared" : "personal", archive.Revision+1, {Quantity:"restore"})}>
+                    Herstel deze plant
+                  </button>}
+                </>}
+            </li>;
+          })}
+        </ul>}
       </details>
       <div className="bookGrid">{book.Catalogue.map(item=>{
       const acquired = book.Plants.some(p=>p.Species===item.ID);
