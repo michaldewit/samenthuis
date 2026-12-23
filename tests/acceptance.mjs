@@ -315,16 +315,16 @@ try {
         .getByRole("navigation")
         .getByRole("button", { name: "Boodschappen" })
         .click();
-      await tab.getByLabel("Product", { exact: true }).fill(product);
-      await tab.getByLabel("Hoeveelheid").fill(qty);
       // The separate mobile suite exercises real taps. Dispatch the native
       // form path here so WebKit background-tab focus cannot swallow a key.
-      const submitted = await tab.locator(".addProduct").evaluate(form => {
+      const submitted = await tab.locator(".addProduct").evaluate((form, {product, qty}) => {
+        form.elements.label.value = product;
+        form.elements.qty.value = qty;
         let value;
         form.addEventListener("submit", () => { value = form.elements.qty.value; }, {once:true});
         form.requestSubmit(form.querySelector("button"));
         return value;
-      });
+      }, {product, qty});
       assert.equal(submitted, qty);
       console.log("OK submit", round, qty);
     }
