@@ -1,9 +1,9 @@
 import type { Tend } from "./growth";
 import "./vitality.css";
 
-type Stage = "healthy" | "thirsty" | "drooping" | "wilting" | "critical" | "dead";
+export type Stage = "healthy" | "thirsty" | "drooping" | "wilting" | "critical" | "dead";
 export type Vitality = { Score: number; State: Stage; RecoverUntil: number };
-type Pose = "sleeping" | "satisfied" | "judging" | "disappointed" | "dramatic" | "impressed" | "curious";
+export type Pose = "sleeping" | "satisfied" | "judging" | "disappointed" | "dramatic" | "impressed" | "curious";
 export type Climate = {
   PersonalOptIn: boolean;
   SharedOptIn: boolean;

@@ -25,6 +25,8 @@ elif [[ ${1:-} == standalone ]]; then
   node tests/device/standalone.mjs
 elif [[ ${1:-} == growth ]]; then
   node tests/growth-journey.mjs
+elif [[ ${1:-} == scene ]]; then
+  node tests/window-scene.mjs
 elif [[ ${1:-} == acceptance ]]; then
   node tests/acceptance.mjs
 elif [[ ${1:-} == browser ]]; then

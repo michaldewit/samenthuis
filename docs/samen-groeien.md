@@ -75,6 +75,14 @@ Afsterven staat uit. De server kent de wachtrij van niet-verbonden en oudere cli
 
 De kattenregels staan in data/kat.json. Aan elke situatie hangen prioriteit, vervaltijd, minimumperiode tussen tekstwissels en twee tonen. Refresh en herhaalberichten produceren binnen dezelfde periode dezelfde keuze. De kat krijgt geen saldo of eigen taken.
 
+### Vensterbank en kat · [concept-PR 21](https://github.com/michaldewit/samenthuis/pull/21)
+
+De scène opent via Vandaag → Onze vensterbank. Dezelfde straat staat achter witte kozijnen, gordijnen en een eiken vensterbank. De drie raamposities gebruiken de bestaande plaatsingen. In `web/botany.tsx` bepaalt de groeifase het aantal stelen. Conditie verandert buiging, bladstand, nerven en kleur. `web/windowArt.tsx` combineert de lichaamshouding, staart en gezichtsuitdrukking van de kat. De statische scène werkt ook bij verminderde beweging. De bundel groeide van 96,00 naar 98,29 kB gzip zonder extra afhankelijkheden.
+
+[Beeldproef en vergelijking met de eerdere versie](https://github.com/michaldewit/samenthuis/tree/3d3dbfa434844bc0d0c8998de232c9cc98a8961a/groei/2.0-raam). De startweergave gebruikt een nieuw proefhuishouden. De overige schermen gebruiken vaste snapshotgegevens om de zes conditietekeningen en zeven poses afzonderlijk te controleren. Afgestorven is uitsluitend een tekenproef.
+
+Na de webbuild draaien `bash tests/server.sh scene`, `bash tests/server.sh android` en `bash tests/server.sh growth` lokaal met Chromium. Gecontroleerd op 360, 400, 900 en 1280 px, inclusief aanraakdoelen, twee accounts, offline herstel en back-up. De scèneproef controleert SVG-verschillen en afmetingen. De beelden zijn handmatig beoordeeld. De seriële jaarproef draait sinds e741a8a als aparte verplichte CI-stap omdat SQLite onder de race-detector de tienminutengrens overschreed. De gelijktijdigheidstests blijven onder de race-detector.
+
 ### Hervatting
 
-Deze technische versie dient als basis voor de visuele beoordeling. Ontwerp herkenbare poses voor de zeven kattenreacties en aparte conditielagen voor de plant. Leg actuele 360- en 400-pixelweergaven vast en voer de mobiele regressiecontrole uit. De bestaande kattenschets is tijdens deze technische ronde behouden. Pas na beeldbeoordeling en verse vereiste controles is dit een merge-kandidaat.
+Bouw eerst het toestelregister en de controle op onopgeloste acties en conflicten. Test daarna waarschuwing, herstelperiode, toestemming en archiveren met behoud van eigendom. Behandel vervolgens de hoofdstukken uit de 2.0-specificatie. Vereis vóór samenvoegen actuele volledige controles, inclusief WebKit, Android Emulator en iOS Simulator. Voor deze visuele ronde ontbreken die controles door de limiet op GitHub-minuten en lokaal ontbrekende OS-runners en WebKit.

@@ -3,12 +3,73 @@
 .sillEntry small {color:#435f73;line-height:1.25}
 .sillThumb {height:49px;background:#e9f5ec;border-radius:12px;overflow:hidden;text-align:center}
 .sill svg,.sillThumb svg {width:100%;height:100%}
-.sillView {height:168px;position:relative;isolation:isolate;overflow:hidden;border:7px solid #fff;border-bottom:0;border-radius:17px;box-shadow:0 0 0 1px #d1e2ed;background:#e1effd}
-.sillView .street {position:absolute;width:100%;height:100%;inset:0;object-fit:cover}
-.sillFrame {position:absolute;inset:0;background:linear-gradient(90deg,transparent 48%,#fff 48%,#fff 51%,transparent 51%),linear-gradient(0deg,transparent 64%,#fff 64%,#fff 67%,transparent 67%)}
-.sillForeground {position:absolute;inset:auto 0 0;display:flex;justify-content:center;align-items:end;height:81px;border-bottom:12px solid #d9af80;background:linear-gradient(0deg,#edc99d 12px,transparent 12px)}
-.sillForeground > svg {height:79px;width:min(26%,96px)}
-.sillForeground .sillCat {position:absolute;right:1%;bottom:-4px;width:15%;height:auto}
+.sillView {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 360 / 205;
+  max-height: 320px;
+  border-radius: 18px;
+  background: #daeefa;
+}
+.sillView .street {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 81%;
+  mask-image: none;
+  opacity: .87;
+}
+.sillFrame { position: absolute; inset: 0 }
+.sillForeground {
+  position: absolute;
+  inset: 0 2% 11% 4%;
+  display: grid;
+  align-items: end;
+  grid-template-columns: 24% 28% 24% 24%;
+}
+.sillForeground > svg { width: 100%; height: auto }
+.sillForeground .sillCat { transform: translateY(6%) }
+.sillLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 12px;
+}
+.sheetBody .sillLinks button {
+  min-height: 44px;
+  flex: 1 0 auto;
+  font-size: .875rem;
+  background: #edf3fc;
+  color: #234e92;
+  padding: 6px 9px;
+  border-radius: 14px;
+}
+.sheetBody .sillLinks button:first-child { background: #f9ede5; color: #833f29 }
+.sheetBody .sill .catNotice {
+  position: relative;
+  margin: 8px 0;
+  border: none;
+  padding: 10px 14px;
+  background: #ecf5ef;
+  color: #305946;
+  border-radius: 14px;
+}
+.catNotice::before {
+  content: "";
+  position: absolute;
+  right: 12%;
+  top: -6px;
+  border: 7px solid transparent;
+  border-top: 0;
+  border-bottom-color: #ecf5ef;
+}
+@media (prefers-color-scheme: dark) {
+  .sillView { background: #a4bdd8 }
+  .sillView .street { filter: brightness(.78) }
+  .sheetBody .sill .catNotice { background: #274a43; color: #effbf5 }
+  .catNotice::before { border-bottom-color: #274a43 }
+}
 .sillPlant {display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px 12px;border-bottom:1px solid #e0e9f0;padding:12px 2px;overflow-wrap:anywhere}
 .sillPlant > svg,.sillCutting > svg {width:64px;height:72px}
 .sillPlant h3,.sillPlant p {margin:0 0 3px}
@@ -58,7 +119,7 @@
 .gardenShop .bookGrid [aria-pressed="true"] {outline:2px solid #317877;outline-offset:-2px}
 .realPlants img {display:block;max-width:100%;max-height:225px;object-fit:contain;border-radius:12px;margin:8px auto}
 .realPlants textarea {width:100%;min-height:88px}
-.emptySill,.sillObject {width:min(26%,96px)}
+.sillObject {text-align:center;color:#29586b}
 .sillForeground .sillObject svg {width:32px;height:36px}
 .street:has(.streetHouseTap) {z-index:0;pointer-events:none}
 .streetHouseTap {pointer-events:auto;cursor:pointer}

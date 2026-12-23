@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { PlantArt, type Tend } from "./growth";
+import type { Tend } from "./growth";
+import { PlantArt } from "./botany";
 
 type Species = {ID:string; Name:string; Botanical:string; Rarity:string; Description:string; Hint:string; Fit:string};
 type Specimen = { ID:string; Species:string; Name:string; Resident:string; Source:string; Seat:number; Version:number; Acquired:number; Displayed:boolean };

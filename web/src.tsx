@@ -912,11 +912,17 @@ function App() {
             )}
             {sheet === "sill" && state.garden?.Visible && (
               <Sheet message={message} title="Onze vensterbank" close={close}>
-                {state.garden.Together && <div className="sillButtons"><button onClick={()=>{setThanks("");open("flower");}}>Stuur een bloem</button><button onClick={()=>open("recap")}>Week in bloei</button></div>}
-                {state.garden.Book && <button className="option" onClick={()=>open("book")}>Plantenboek</button>}
-                {state.garden.Shop && <button className="option" onClick={()=>open("shop")}>Tuincentrum</button>}
-                {household && <button className="option" onClick={()=>open("house")}>Ons huis</button>}
-                <Windowsill garden={state.garden} pending={queue.length > 0 || Boolean(message)} tend={tend}/>
+                <Windowsill garden={state.garden} pending={queue.length > 0 || Boolean(message)} tend={tend}>
+                  <div className="sillLinks">
+                    {state.garden.Together && <>
+                      <button onClick={()=>{setThanks("");open("flower");}}>Stuur een bloem</button>
+                      <button onClick={()=>open("recap")}>Week in bloei</button>
+                    </>}
+                    {state.garden.Book && <button onClick={()=>open("book")}>Plantenboek</button>}
+                    {state.garden.Shop && <button onClick={()=>open("shop")}>Tuincentrum</button>}
+                    {household && <button onClick={()=>open("house")}>Ons huis</button>}
+                  </div>
+                </Windowsill>
               </Sheet>
             )}
             {sheet === "flower" && state.garden?.Visible && state.garden.Together && (
