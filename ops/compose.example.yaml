@@ -1,4 +1,4 @@
-# Beoogd contract. Het applicatie-image en de CLI moeten nog worden gebouwd.
+# Proefopstelling op localhost. Zie docs/proefinstallatie.md.
 name: samenthuis
 services:
   app:

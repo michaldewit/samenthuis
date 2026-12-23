@@ -8,7 +8,7 @@ export testdir="$(mktemp -d)"
 ST_DB="$testdir/hersteld.db" ./samenthuis restore "$testdir/proef.db"
 ```
 
-Backup maakt via VACUUM INTO een zelfstandige kopie. Beide opdrachten controleren schema, integriteit en verwijzingen vóór publicatie. Het doelbestandssysteem moet harde koppelingen ondersteunen. Herstel gebruikt een onveranderlijk exportbestand met dezelfde schemaversie en vernieuwt de epoch. Meld opnieuw aan, vergelijk beide accounts, boodschappen, zorgmomenten en weekbalans. Controleer oude wachtrijen handmatig. Plan externe kopieën en test deze afzonderlijk.
+Backup maakt via VACUUM INTO een zelfstandige kopie. Beide opdrachten controleren schema, integriteit en verwijzingen vóór publicatie. Het doelbestandssysteem moet harde koppelingen ondersteunen. Herstel gebruikt een onveranderlijk exportbestand met schema 4 of het voorgaande schema 3 en vernieuwt de epoch. Meld opnieuw aan, vergelijk beide accounts, boodschappen, zorgmomenten en weekbalans. Controleer oude wachtrijen handmatig. Plan externe kopieën en test deze afzonderlijk.
 
 ## Updateproef
 
@@ -19,3 +19,5 @@ Houd tijdens onderhoud de proxy en alle andere schrijvers dicht. Controleer eers
 ## Web Push
 
 Standaard uit. Voor een afzonderlijke HTTPS-proef zijn ST_PUSH=on, ST_VAPID_PUBLIC, ST_VAPID_PRIVATE en ST_VAPID_CONTACT nodig in de container. Lever ze via afgeschermde lokale configuratie. Gebruik voor contact een beheermailadres. Activeer vervolgens per telefoon. In de Amsterdamse periode 08.00–08.59 probeert de server eenmaal per abonnement een generieke melding te sturen. Controleer weigeren en intrekken op beide apparaten. Herstel verwijdert abonnementen. Geen sleutels of echte adressen in de repository.
+
+[Compose-proef met herstel en rollback](proefinstallatie.md)

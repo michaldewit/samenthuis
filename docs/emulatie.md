@@ -11,7 +11,12 @@ Elke pull request gebruikt twee tijdelijke browserprofielen en twee virtuele tel
 
 ## Bewijs en grenzen
 
-Android opent eerst gewone HTML in Chrome met standaardinstellingen. Pas als JavaScript op die pagina werkt, start de app. De proef laat Chrome 35 seconden op de achtergrond voordat Doze en de gedwongen stop volgen. Dit controleert herstel na achtergrondgebruik. Een onderbreking direct na de tik kan nog tot gegevensverlies leiden.
+Android opent eerst gewone HTML in Chrome met standaardinstellingen. Na inloggen krijgt alleen het profiel 35 seconden vóór de offline tik. De proef logt de tijd van tik tot lokale bevestiging. Zodra de runner die bevestiging ziet (pollinterval één seconde), stopt hij Chrome geforceerd en controleert de wachtrij offline. Daarna volgt een tweede stop na Home en Doze. Bewaak ook het actieve profiel. Een ontbrekend profiel bemoeilijkt herstel, maar bewijst op zichzelf geen verloren IndexedDB-record.
+
+
+Voorheen kon een tabblad de lokale opslag laten wachten op het synchronisatieslot. Een onzichtbaar WebKit-tabblad kon ook achterlopen bij het tonen van twee wijzigingen. De acceptatieproef houdt dat slot nu bewust bezet tijdens lokaal opslaan, brengt elk tabblad naar voren en vereist de juiste telling en het conflictresultaat in beide fasen. Hij breekt ook een echte schrijftransactie af. Deze scenario’s testen de kwetsbare volgorde. De oude logs bewijzen geen unieke oorzaak.
+
+Tijdens opslaan kan de tik nog verloren gaan. Pas na de IndexedDB-transactie verschijnt een wachtende actie. Strikte duurzaamheid is een verzoek aan de browser. Ook daarna kan het apparaat opslag verwijderen. Alleen het serverresultaat bevestigt synchronisatie.
 
 De OS-proeven starten de gewone Go-binary met een lege database en synthetische accounts. Een tijdelijke proxy op de loopback-interface voegt tests aan de geleverde JavaScript-bundel toe. De tests bedienen de echte formulieren via het DOM. Tijdens de storing sluit de proxy de gegevensverbinding en weigert ook de appbestanden. Alleen het proefkanaal blijft bereikbaar. Een mislukte snapshot, één wachtende actie na de processtop, een actieve service worker en precies één boeking van acht minuten na herstel zijn verplicht. Dit meet geen radiosignaal of batterijverbruik.
 

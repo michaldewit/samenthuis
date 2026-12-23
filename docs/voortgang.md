@@ -20,3 +20,9 @@ De [telefoonproeven](emulatie.md) omvatten twee virtuele telefoons en een zelfst
 
 [Schermontwerp](ontwerp.md) · tests/acceptance.mjs controleert navigatie, toetsenbordfocus, aanraakdoelen en breedte op 360, 400 en 900 px.
 De mobiele proef controleert ook dialoogfocus en herstel na bevestiging. De OS-proef gebruikt de afvinkcirkel en controleert het account via de profielknop.
+
+### Voorbereiding proefweek
+
+- Vandaag filtert op minuten per beurt en fysieke inspanning. Schema 4 bewaart oude momentopnamen. Een ontbrekende waarde blijft onbekend. Zie de Go-tests en tests/acceptance.mjs.
+- [Offline en procesherstel](emulatie.md) vereisen een voltooide lokale transactie, tonen opslagfouten en testen twee tabbladen en geforceerd stoppen. Geen garantie bij vroegtijdige stop of opslagverlies.
+- [Proefinstallatie](proefinstallatie.md) gebruikt tests/pilot.sh met een lokale image. De privé-VM, echte telefoons, sleutelcontrole en vrijgave blijven afzonderlijke stappen.
