@@ -108,3 +108,5 @@ Alle geregistreerde browsers moeten een lege wachtrij op de huidige revisie en e
 ### Hervatting en samenvoegen
 
 Draai de verplichte PR-controles opnieuw zodra de GitHub-minuten terugkeren. Gebruik `gh run rerun RUN_ID` voor de laatste Pull request-run van PR 21 en controleer dat alle zeven jobs op dezelfde kandidaat groen staan. De lokale proef `bash tests/server.sh archive` oefent de instellingen, waarschuwing, archief en herstel door de interface. De Go-proeven oefenen twee toestemmingen, replay, stale revisies, afwezigheid, conflicten, oude sessies en late bevestiging. Chromium emuleert de mobiele weergave. Linux WebKit, Android Emulator en iOS Simulator vereisen aanvullend bewijs.
+
+Draai in de wegwerp-VM `bash tests/local-ci.sh "$(git rev-parse HEAD)"` voor een rapport per Linux-controle. De hosted samenvoegcontrole blijft vereist. Zie [de CI-instructies](ci-op-proxmox.md).

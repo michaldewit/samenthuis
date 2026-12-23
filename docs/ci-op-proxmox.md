@@ -7,7 +7,18 @@ Gebruik de bestaande GitHub-hosted configuratie voor de samenvoegcontrole. Een g
 1. Maak op een apart VLAN een wegwerp-VM met Ubuntu 24.04. Gebruik een onprivileged testaccount zonder sudo, Docker-socket, hostmounts, gedeelde mappen, SSH-sleutels, Tailscale of productiedata. KVM vraagt om een VM met CPU-type host en geneste virtualisatie op de fysieke host. Geef alleen toegang tot `/dev/kvm`. Controleer met `test -r /dev/kvm && test -w /dev/kvm`.
 2. Blokkeer inkomende toegang. Blokkeer uitgaand verkeer naar LAN, alle private adressen, link-local, gatewaybeheer en Proxmox. Laat uitsluitend DNS via de aangewezen resolver en HTTPS via een gefilterde uitgaande verbinding toe voor GitHub Actions, bron- en pakketregistries en noodzakelijke browser-, Go- en Android-downloads. Gebruik een aparte VM voor containertests met eigen daemon. Geef nooit een host- of productie-Docker-socket door.
 3. Bouw de schone VM vooraf met Go en Node volgens de huidige workflows, Playwright-systeemlibs en de gepinde Android SDK-componenten uit `tests/device/start-android.sh`. Breng voor een lokale test de precieze PR-revisie via een gecontroleerd bronarchief binnen. Bewaar de SHA en de uitvoer buiten de VM. Herstel het schone VM-image na één testronde.
-4. Draai lokaal de webbuild, jaarproef, `go test -race ./...` en de bestaande Apple/Android-browserproeven. Draai per project `PROJECT=iphone bash tests/server.sh iphone` en `PROJECT=android bash tests/server.sh android`, met de bijbehorende browser geïnstalleerd. Draai ook `bash tests/server.sh growth`, `bash tests/server.sh scene`, `bash tests/server.sh archive` en `bash tests/server.sh acceptance` met beide projectwaarden. Stel de SDK-map in als `ANDROID_HOME` en maak per proefsessie een tijdelijk `RUNNER_TEMP` met `export RUNNER_TEMP="$(mktemp -d)"`. Voer `bash tests/device/start-android.sh` uit met de gewone testgebruiker. Het script controleert KVM-toegang. De vooraf ingerichte VM verleent die toegang aan de KVM-groep. Alleen de GitHub-hosted workflow zet zelf een ACL op zijn wegwerprunner. Gebruik alleen synthetische gegevens en registreer wat echt is uitgevoerd.
+4. Installeer de gepinde Playwright-browsers uit de lockfile met `npm --prefix web ci` en `web/node_modules/.bin/playwright install chromium webkit`. Installeer de systeemlibs tijdens de VM-voorbereiding. Zorg ook voor Cosign, Trivy, OpenSSL, Python, curl, een C-compiler en systemd-analyze. Stel `ANDROID_HOME` in voor de SDK.
+
+## Eén lokaal commando
+
+Voer in de checkout van de te toetsen kandidaat uit:
+
+```bash
+set -o pipefail
+bash tests/local-ci.sh "$(git rev-parse HEAD)" | tee controle.tsv
+```
+
+Het commando test een tijdelijk Git-archief van de opgegeven SHA. Het schrijft SHA, controle, status en eventuele toelichting als TSV naar stdout, met testlogs op stderr. Ontbrekende vereisten, mislukte browserstarts en falende tests geven een foutcode. Chromium en WebKit gebruiken de geïnstalleerde Playwright-browsers. macOS/iOS en de containerimagecontrole staan apart als `NOT_RUN` en vereisen aanvullend bewijs. De Linux-samenvatting is beperkt tot de uitgevoerde Linux-controles.
 
 ## Optionele GitHub-registratie
 
