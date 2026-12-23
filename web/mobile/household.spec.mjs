@@ -122,6 +122,13 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await bo.getByRole("button",{name:"Week in bloei"}).tap();
   await expect(bo.getByRole("dialog",{name:"Week in bloei"})).toBeVisible();
   await bo.keyboard.press("Escape");
+  await entry(page).tap();
+  await page.getByRole("button",{name:"Plantenboek"}).tap();
+  await page.getByRole("button",{name:/^Graslelie/}).tap();
+  await expect(page.getByText("Chlorophytum comosum")).toBeVisible();
+  await expect(page.getByText("Rond 10 taken af.")).toBeVisible();
+  await expect(page.getByRole("button",{name:/Kweek met stekje/})).toHaveCount(0);
+  await page.keyboard.press("Escape");
   const task = before.tasks.find(
     (t) => t.title === "Aanrecht en tafel afnemen",
   );
