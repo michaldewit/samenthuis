@@ -10,6 +10,8 @@ Type=oneshot
 ExecStart=/usr/bin/python3 -EsB /opt/samenthuis/deploy.py apply
 TimeoutStartSec=20min
 UMask=0077
+CacheDirectory=samenthuis
+Environment=HOME=/var/cache/samenthuis DOCKER_CONFIG=/root/.docker
 NoNewPrivileges=true
 ProtectSystem=strict
 ReadWritePaths=/srv/samenthuis

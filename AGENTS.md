@@ -8,3 +8,4 @@ in tests en automatisering in .github. Volg README voor de bouwvolgorde.
 Gebruik de gerichte werkwijzen in .agents/skills. Werk het bewijs in docs/voortgang.md bij.
 Geen geheimen, productiegegevens, publicatie of installatie bij een ontwikkelproef.
 Volg bij schermwijzigingen docs/ontwerp.md en de vaardigheid mobiel.
+Volg voor VM, releases en lokale promotie docs/uitrol.md en de vaardigheid vrijgave.

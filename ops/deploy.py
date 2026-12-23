@@ -85,15 +85,21 @@ def install(item, names):
             "Tailscale is niet gereed")
     require(not json.loads(output("tailscale", "serve", "status", "--json") or "{}"),
             "Gebruik een eigen VM zonder Serve-configuratie")
+    secrets = []
+    for name in names:
+        require(name.strip() == name and 0 < len(name.encode()) <= 48, "Ongeldige naam")
+        pw = getpass.getpass(f"Wachtwoord voor {name}: ")
+        require(14 <= len(pw.encode()) <= 256 and pw == getpass.getpass("Nogmaals: "),
+                "Controleer het wachtwoord (14–256 bytes)")
+        secrets.append(pw)
+    Path("maintenance").touch(exist_ok=False)
     for folder in ("data", "exports"):
         os.mkdir(folder, 0o700)
         os.chown(folder, 10001, 10001)
     shutil.copyfile(HERE / "compose.example.yaml", "compose.yaml")
     Path(".env").write_text(f"ST_IMAGE={item['image']}\nST_ORIGIN=https://{host}\n")
     run(*COMPOSE, "config", "--quiet")
-    for name in names:
-        pw = getpass.getpass(f"Wachtwoord voor {name}: ")
-        require(pw and pw == getpass.getpass("Nogmaals: "), "Wachtwoordcontrole mislukt")
+    for name, pw in zip(names, secrets):
         run(*COMPOSE, "run", "--pull", "never", "-T", "--rm", "--no-deps", "app", "add", name,
             input=(pw + "\n").encode())
     run(*COMPOSE, "up", "--pull", "never", "--wait", "--wait-timeout", "75", "-d")
@@ -132,7 +138,6 @@ def deploy(args):
     check(item)
     audit(f"start {args.action} {item['version']} {item['image']}")
     if initial:
-        Path("maintenance").touch(exist_ok=False)
         install(item, args.names)
     else:
         update(old, item)

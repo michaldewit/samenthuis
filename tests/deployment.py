@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as path:
     install = argparse.Namespace(action="install", names=["Ada", "Bo"])
     with patch.object(app, "check"), patch.object(app, "run") as shell, \
          patch.object(app, "output", side_effect=['{"BackendState":"Running","Self":{"DNSName":"demo.test.ts.net."}}', '{}']), \
-         patch.object(app.getpass, "getpass", return_value="fictief"), patch.object(app.os, "chown"):
+         patch.object(app.getpass, "getpass", return_value="fictieve-testzin"), patch.object(app.os, "chown"):
         app.deploy(apply)
         shell.assert_not_called()
         rejected(app.approve, Path("."), "v1.0.2")

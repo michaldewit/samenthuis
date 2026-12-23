@@ -467,7 +467,7 @@ Gebruik per regel een afzonderlijk issue met de genoemde acceptatieproef. Gebrui
 | ci.yml | Via pr.yml, main, handmatig en vóór publicatie | Python-modelproef met SQLite en back-up, Go vet, racecontrole, Compose-validatie, container starten en readiness controleren en de Renovate-configuratie valideren. Alleen leesrechten. |
 | security.yml | Via pr.yml, dagelijks 05.39 UTC, handmatig en vóór publicatie | Trivy scant bestanden en een lokaal gebouwd image. HIGH en CRITICAL blokkeren de betreffende job. |
 | renovate.yml | Eigen bot om 05.17, 11.17, 17.17 en 23.17 UTC en handmatig op main | Een push met gewijzigde Renovate-configuratie controleert alleen de inrichting. De geplande runs werken met een tijdelijk token. |
-| release.yml | Tag vX.Y.Z uit de geschiedenis van main | Herhaal CI en Security. Bouw beide platformen, scan de twee concrete archieven, genereer SPDX per platform en publiceer een getekende index met digest en release notes. |
+| release.yml | main, handmatig of vX.Y.Z op de main-tip | Na activering volledige PR-controle, beide platforms, SPDX, ondertekende index en manifest. Zie [uitrol](uitrol.md). |
 
 De database- en herstelproef zit in CI. Voeg na de bouw van de webapp TypeScript-controle, Vitest en Playwright voor Chromium en WebKit toe. De huidige workflows bewijzen nog geen mobiele werking. De workflows refereren aan de gebruikte externe Actions via volledige commit-SHA’s. Hercontroleer voorstellen om die versies te wijzigen.
 
@@ -492,7 +492,7 @@ Trivy blokkeert bij HIGH en CRITICAL. Bevindingen die alleen Trivy ziet, een kwe
 
 ### Versiebeheer en toekomstige automatisering
 
-Gebruik bij een goedgekeurde commit op main een expliciete SemVer-tag. De workflow maakt automatisch release notes. De beheerder kiest het versienummer. Behoud de vorige digest en bijbehorende back-up tot na de herstelproef. Volledig automatische upgrades passen pas na een geteste migratie en terugzetprocedure.
+Volg voor automatische versies en optionele expliciete tags de [uitrolprocedure](uitrol.md). Bewaar de vorige digest en bijbehorende back-up.
 
 ## 14. Verificatie en open punten
 
