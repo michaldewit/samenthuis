@@ -31,6 +31,10 @@ jobs:
         run: bash tests/signing.sh
       - name: Webinterface
         run: npm --prefix web ci && npm --prefix web run build
+      - name: Controleer afhankelijkheden en testprojecten
+        run: |
+          python3 tests/dependencies.py
+          web/node_modules/.bin/playwright test --config web/mobile/playwright.config.mjs --list
       - name: Server testen
         run: |
           go vet ./...

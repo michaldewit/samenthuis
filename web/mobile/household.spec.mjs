@@ -1,4 +1,4 @@
-import { test, expect, devices } from "@playwright/test";
+import { test, expect, devices } from "playwright/test";
 const url = process.env.ST_ORIGIN;
 const card = (page, title) =>
   page.locator("article").filter({ hasText: title });

@@ -28,3 +28,5 @@ De mobiele proef controleert ook dialoogfocus en herstel na bevestiging. De OS-p
 - [Proefinstallatie](proefinstallatie.md) gebruikt tests/pilot.sh met een lokale image. De privé-VM, echte telefoons, sleutelcontrole en vrijgave blijven afzonderlijke stappen.
 
 Zie [uitrol](uitrol.md) voor main-releases, lokaal goedgekeurde digests en VM-installatie. tests/deployment.py, tests/signing.sh, tests/proxmox.sh en tests/stateful.sh dekken handtekeningen, weigering, installatiepad en rollback. De hypervisor en registry worden niet benaderd in deze proeven.
+
+[Afhankelijkheden en onderhoud](afhankelijkheden.md) · tests/dependencies.py controleert de bouw, Go-imports en vaste referenties. De twee browserprojecten gebruiken dezelfde Playwright-installatie.
