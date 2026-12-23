@@ -34,7 +34,7 @@ import {
   type View,
 } from "./ui";
 import { Editor, type Plan } from "./schedule";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 import { get, del } from "idb-keyval";
@@ -1203,147 +1203,250 @@ function App() {
                 )}
                 <div className="panel rows">
                   {visible.map((t, i) => (
-                    <article
-                      key={t.id}
-                      className={history ? "past" : "taskrow"}
-                    >
+                    <Fragment key={t.id}>
+                      {" "}
                       {budget && i === choices.length && !!t.care && (
                         <h2 className="careTitle">
                           Kattenzorg · altijd zichtbaar
                         </h2>
                       )}
-                      {history ? (
-                        <>
-                          <b>{t.title}</b>
-                          <p>
-                            {t.who || "Samen"} · {t.minutes} min · {t.day}
-                          </p>
-                        </>
-                      ) : null}
-                      {["open", "review"].includes(t.status) ? (
-                        <>
-                          <button
-                            aria-haspopup="dialog"
-                            className="taskmain"
-                            onClick={() => open(t.id)}
-                          >
-                            <Tile title={t.title} care={t.care} />
-                            <span className="copy">
-                              <strong>{t.title}</strong>
-                              <span className="sub">
-                                <Clock3 />
-                                {t.slot.includes(":") && t.slot.length <= 12
-                                  ? t.slot + " · "
-                                  : ""}
-                                {t.minutes} min
-                                {budget && " · " + (t.physical ?? "onbekend")}
-                                {t.day !== state.today ? " · " + t.day : ""}
-                              </span>
-                              {blocked.has(t.id) && (
-                                <small>
-                                  Lokaal opgeslagen · wacht op synchronisatie
-                                </small>
-                              )}
-                              {!!t.review && (
-                                <small>
-                                  Controle nodig · stem eerst samen af
-                                </small>
-                              )}
-                              {t.due > Date.now() && (
-                                <small>
-                                  gepland{" "}
-                                  {new Date(t.due).toLocaleString("nl-NL", {
-                                    timeZone: "Europe/Amsterdam",
-                                  })}
-                                </small>
-                              )}
-                              {!!t.care && (
-                                <small>
-                                  {careHint(
-                                    state.templates.find(
-                                      (v) => v.id === t.template,
-                                    ),
-                                  )}
-                                </small>
-                              )}
-                            </span>
-                            <span className="person">
-                              <Avatar
-                                name={t.who}
-                                n={names.indexOf(t.who || "")}
-                              />
-                              <span>{t.who || "Samen"}</span>
-                            </span>
-                          </button>
-                          <Circle
-                            label={"Afvinken · " + t.title}
-                            disabled={queue.some((a) => a.Target === t.id)}
-                            click={() => finish(t)}
-                          />
-                          {sheet === t.id && (
-                            <Sheet
-                              message={message}
-                              close={close}
-                              title={t.title}
+                      <article className={history ? "past" : "taskrow"}>
+                        {history ? (
+                          <>
+                            <b>{t.title}</b>
+                            <p>
+                              {t.who || "Samen"} · {t.minutes} min · {t.day}
+                            </p>
+                          </>
+                        ) : null}
+                        {["open", "review"].includes(t.status) ? (
+                          <>
+                            <button
+                              aria-haspopup="dialog"
+                              className="taskmain"
+                              onClick={() => open(t.id)}
                             >
-                              <small>
-                                Fysieke inspanning · {t.physical ?? "onbekend"}
-                              </small>
-                              <div className="taskrow">
-                                <Tile title={t.title} care={t.care} />
-                                <div>
-                                  <strong>{date(t.day)}</strong>
+                              <Tile title={t.title} care={t.care} />
+                              <span className="copy">
+                                <strong>{t.title}</strong>
+                                <span className="sub">
+                                  <Clock3 />
+                                  {t.slot.includes(":") && t.slot.length <= 12
+                                    ? t.slot + " · "
+                                    : ""}
+                                  {t.minutes} min
+                                  {budget && " · " + (t.physical ?? "onbekend")}
+                                  {t.day !== state.today ? " · " + t.day : ""}
+                                </span>
+                                {blocked.has(t.id) && (
                                   <small>
-                                    {t.minutes} min ·{" "}
-                                    {t.slot.length <= 12 ? t.slot : "extra"}
+                                    Lokaal opgeslagen · wacht op synchronisatie
                                   </small>
-                                </div>
-                              </div>
-                              <dl>
-                                <div>
-                                  <dt>Verantwoordelijk</dt>
-                                  <dd>{t.who || "Samen"}</dd>
-                                </div>
-                              </dl>
-                              {!!t.care && (
-                                <p>
-                                  {careHint(
-                                    state.templates.find(
-                                      (v) => v.id === t.template,
-                                    ),
-                                  )}
-                                  . Controleer bij twijfel samen.
-                                </p>
-                              )}
-                              <div className="checklist">
-                                {t.steps.map((step) => (
-                                  <label key={step}>
-                                    <input type="checkbox" />
-                                    {step}
-                                  </label>
-                                ))}
-                              </div>
-                              <button
-                                className="primary full"
-                                disabled={queue.some((a) => a.Target === t.id)}
-                                onClick={() => finish(t)}
+                                )}
+                                {!!t.review && (
+                                  <small>
+                                    Controle nodig · stem eerst samen af
+                                  </small>
+                                )}
+                                {t.due > Date.now() && (
+                                  <small>
+                                    gepland{" "}
+                                    {new Date(t.due).toLocaleString("nl-NL", {
+                                      timeZone: "Europe/Amsterdam",
+                                    })}
+                                  </small>
+                                )}
+                                {!!t.care && (
+                                  <small>
+                                    {careHint(
+                                      state.templates.find(
+                                        (v) => v.id === t.template,
+                                      ),
+                                    )}
+                                  </small>
+                                )}
+                              </span>
+                              <span className="person">
+                                <Avatar
+                                  name={t.who}
+                                  n={names.indexOf(t.who || "")}
+                                />
+                                <span>{t.who || "Samen"}</span>
+                              </span>
+                            </button>
+                            <Circle
+                              label={"Afvinken · " + t.title}
+                              disabled={queue.some((a) => a.Target === t.id)}
+                              click={() => finish(t)}
+                            />
+                            {sheet === t.id && (
+                              <Sheet
+                                message={message}
+                                close={close}
+                                title={t.title}
                               >
-                                <Check />
-                                Afronden
-                              </button>
+                                <small>
+                                  Fysieke inspanning ·{" "}
+                                  {t.physical ?? "onbekend"}
+                                </small>
+                                <div className="taskrow">
+                                  <Tile title={t.title} care={t.care} />
+                                  <div>
+                                    <strong>{date(t.day)}</strong>
+                                    <small>
+                                      {t.minutes} min ·{" "}
+                                      {t.slot.length <= 12 ? t.slot : "extra"}
+                                    </small>
+                                  </div>
+                                </div>
+                                <dl>
+                                  <div>
+                                    <dt>Verantwoordelijk</dt>
+                                    <dd>{t.who || "Samen"}</dd>
+                                  </div>
+                                </dl>
+                                {!!t.care && (
+                                  <p>
+                                    {careHint(
+                                      state.templates.find(
+                                        (v) => v.id === t.template,
+                                      ),
+                                    )}
+                                    . Controleer bij twijfel samen.
+                                  </p>
+                                )}
+                                <div className="checklist">
+                                  {t.steps.map((step) => (
+                                    <label key={step}>
+                                      <input type="checkbox" />
+                                      {step}
+                                    </label>
+                                  ))}
+                                </div>
+                                <button
+                                  className="primary full"
+                                  disabled={queue.some(
+                                    (a) => a.Target === t.id,
+                                  )}
+                                  onClick={() => finish(t)}
+                                >
+                                  <Check />
+                                  Afronden
+                                </button>
+                                <details>
+                                  <summary>Afronden met minuten</summary>
+                                  <form
+                                    onSubmit={(e) => {
+                                      e.preventDefault();
+                                      const f = new FormData(e.currentTarget);
+                                      close();
+                                      void manage("done", t, {
+                                        Minutes: Number(f.get("me")),
+                                        Other: Number(f.get("other")),
+                                      });
+                                    }}
+                                  >
+                                    <label>
+                                      Mijn minuten
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max="1440"
+                                        name="me"
+                                        required
+                                      />
+                                    </label>
+                                    <label>
+                                      Ander
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        max="1440"
+                                        name="other"
+                                        defaultValue="0"
+                                      />
+                                    </label>
+                                    <button>Afronden met minuten</button>
+                                  </form>
+                                </details>
+                                <button
+                                  className="option"
+                                  onClick={() => {
+                                    close();
+                                    act(t, "take");
+                                  }}
+                                >
+                                  <Hand />
+                                  Overnemen
+                                </button>
+                                <button
+                                  className="option"
+                                  onClick={() => {
+                                    close();
+                                    act(t, "later");
+                                  }}
+                                >
+                                  <CalendarClock />
+                                  Morgen
+                                </button>
+                                <button
+                                  className="option"
+                                  onClick={() => {
+                                    close();
+                                    act(t, "skip");
+                                  }}
+                                >
+                                  <Minus />
+                                  Overslaan
+                                </button>
+                              </Sheet>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <strong>
+                              {t.status === "done" ? "✓ Klaar" : "Overgeslagen"}
+                            </strong>{" "}
+                            {t.child ? (
                               <details>
-                                <summary>Afronden met minuten</summary>
+                                <summary>Minuten corrigeren</summary>
+                                <p>
+                                  De volgende stap ‘{t.child.title}’ is{" "}
+                                  {t.child.status === "done"
+                                    ? "afgerond"
+                                    : t.child.status === "skipped"
+                                      ? "overgeslagen"
+                                      : "al aangemaakt"}
+                                  . Die stap blijft behouden.
+                                </p>
+                                {t.records.map((v, i) => (
+                                  <p key={i}>
+                                    {v.old ? "Vervallen" : "Geldig"} · {v.name}{" "}
+                                    · {v.minutes} min ·{" "}
+                                    {new Date(v.at).toLocaleString("nl-NL")}
+                                  </p>
+                                ))}
                                 <form
+                                  key={t.version}
                                   onSubmit={(e) => {
                                     e.preventDefault();
                                     const f = new FormData(e.currentTarget);
-                                    close();
-                                    void manage("done", t, {
-                                      Minutes: Number(f.get("me")),
-                                      Other: Number(f.get("other")),
-                                    });
+                                    if (
+                                      confirm(
+                                        "Alleen de minuten van deze stap vervangen?",
+                                      )
+                                    )
+                                      void manage("correct", t, {
+                                        Minutes: Number(f.get("me")),
+                                        Other: Number(f.get("other")),
+                                      });
                                   }}
                                 >
+                                  <p>
+                                    Vul de juiste totale minuten per persoon in.
+                                    Gebruik tweemaal nul om de tijd volledig te
+                                    schrappen.
+                                  </p>
                                   <label>
                                     Mijn minuten
                                     <input
@@ -1352,144 +1455,44 @@ function App() {
                                       max="1440"
                                       name="me"
                                       required
+                                      defaultValue={
+                                        t.records.find(
+                                          (v) =>
+                                            !v.old &&
+                                            v.actor === state.session.Actor,
+                                        )?.minutes || 0
+                                      }
                                     />
                                   </label>
                                   <label>
-                                    Ander
+                                    Minuten van de ander
                                     <input
                                       type="number"
                                       min="0"
                                       max="1440"
                                       name="other"
-                                      defaultValue="0"
+                                      required
+                                      defaultValue={
+                                        t.records.find(
+                                          (v) =>
+                                            !v.old &&
+                                            v.actor !== state.session.Actor,
+                                        )?.minutes || 0
+                                      }
                                     />
                                   </label>
-                                  <button>Afronden met minuten</button>
+                                  <button>Minuten vervangen</button>
                                 </form>
                               </details>
-                              <button
-                                className="option"
-                                onClick={() => {
-                                  close();
-                                  act(t, "take");
-                                }}
-                              >
-                                <Hand />
-                                Overnemen
+                            ) : (
+                              <button onClick={() => act(t, "undo")}>
+                                Ongedaan maken
                               </button>
-                              <button
-                                className="option"
-                                onClick={() => {
-                                  close();
-                                  act(t, "later");
-                                }}
-                              >
-                                <CalendarClock />
-                                Morgen
-                              </button>
-                              <button
-                                className="option"
-                                onClick={() => {
-                                  close();
-                                  act(t, "skip");
-                                }}
-                              >
-                                <Minus />
-                                Overslaan
-                              </button>
-                            </Sheet>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          <strong>
-                            {t.status === "done" ? "✓ Klaar" : "Overgeslagen"}
-                          </strong>{" "}
-                          {t.child ? (
-                            <details>
-                              <summary>Minuten corrigeren</summary>
-                              <p>
-                                De volgende stap ‘{t.child.title}’ is{" "}
-                                {t.child.status === "done"
-                                  ? "afgerond"
-                                  : t.child.status === "skipped"
-                                    ? "overgeslagen"
-                                    : "al aangemaakt"}
-                                . Die stap blijft behouden.
-                              </p>
-                              {t.records.map((v, i) => (
-                                <p key={i}>
-                                  {v.old ? "Vervallen" : "Geldig"} · {v.name} ·{" "}
-                                  {v.minutes} min ·{" "}
-                                  {new Date(v.at).toLocaleString("nl-NL")}
-                                </p>
-                              ))}
-                              <form
-                                key={t.version}
-                                onSubmit={(e) => {
-                                  e.preventDefault();
-                                  const f = new FormData(e.currentTarget);
-                                  if (
-                                    confirm(
-                                      "Alleen de minuten van deze stap vervangen?",
-                                    )
-                                  )
-                                    void manage("correct", t, {
-                                      Minutes: Number(f.get("me")),
-                                      Other: Number(f.get("other")),
-                                    });
-                                }}
-                              >
-                                <p>
-                                  Vul de juiste totale minuten per persoon in.
-                                  Gebruik tweemaal nul om de tijd volledig te
-                                  schrappen.
-                                </p>
-                                <label>
-                                  Mijn minuten
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    max="1440"
-                                    name="me"
-                                    required
-                                    defaultValue={
-                                      t.records.find(
-                                        (v) =>
-                                          !v.old &&
-                                          v.actor === state.session.Actor,
-                                      )?.minutes || 0
-                                    }
-                                  />
-                                </label>
-                                <label>
-                                  Minuten van de ander
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    max="1440"
-                                    name="other"
-                                    required
-                                    defaultValue={
-                                      t.records.find(
-                                        (v) =>
-                                          !v.old &&
-                                          v.actor !== state.session.Actor,
-                                      )?.minutes || 0
-                                    }
-                                  />
-                                </label>
-                                <button>Minuten vervangen</button>
-                              </form>
-                            </details>
-                          ) : (
-                            <button onClick={() => act(t, "undo")}>
-                              Ongedaan maken
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </article>
+                            )}
+                          </>
+                        )}
+                      </article>
+                    </Fragment>
                   ))}
                 </div>
                 {!history && finished.length > 0 && (

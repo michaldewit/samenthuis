@@ -106,6 +106,10 @@ try {
     await p.locator("article").filter({ hasText: "Katten voeren" }).count(),
     2,
   );
+  const careBox = await p
+    .locator(".careTitle + article .taskmain")
+    .boundingBox();
+  assert.ok(careBox.width >= 200 && careBox.height < 300);
   await text("Alles").click();
   await text("15 min").first().click();
   await p

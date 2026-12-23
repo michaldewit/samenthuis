@@ -1697,7 +1697,3 @@ h1:focus {
   padding: 12px 0 0;
   color: var(--blue);
 }
-.taskrow:has(.careTitle) {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
