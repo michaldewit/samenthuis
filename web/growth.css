@@ -1,0 +1,30 @@
+.sillEntry {display:grid;grid-template-columns:52px minmax(0,1fr) 22px;align-items:center;gap:12px;width:100%;min-height:66px;text-align:left;color:#18375e;margin:10px 0;padding:5px 13px}
+.sillEntry strong,.sillEntry small {display:block}
+.sillEntry small {color:#435f73;line-height:1.25}
+.sillThumb {height:49px;background:#e9f5ec;border-radius:12px;overflow:hidden;text-align:center}
+.sill svg,.sillThumb svg {width:100%;height:100%}
+.sillView {height:168px;position:relative;isolation:isolate;overflow:hidden;border:7px solid #fff;border-bottom:0;border-radius:17px;box-shadow:0 0 0 1px #d1e2ed;background:#e1effd}
+.sillView .street {position:absolute;width:100%;height:100%;inset:0;object-fit:cover}
+.sillFrame {position:absolute;inset:0;background:linear-gradient(90deg,transparent 48%,#fff 48%,#fff 51%,transparent 51%),linear-gradient(0deg,transparent 64%,#fff 64%,#fff 67%,transparent 67%)}
+.sillForeground {position:absolute;inset:auto 0 0;display:flex;justify-content:center;align-items:end;height:81px;border-bottom:12px solid #d9af80;background:linear-gradient(0deg,#edc99d 12px,transparent 12px)}
+.sillForeground > svg {height:79px;width:min(26%,96px)}
+.sillForeground .sillCat {position:absolute;right:1%;bottom:-4px;width:15%;height:auto}
+.sillPlant {display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px 12px;border-bottom:1px solid #e0e9f0;padding:12px 2px;overflow-wrap:anywhere}
+.sillPlant > svg,.sillCutting > svg {width:64px;height:72px}
+.sillPlant h3,.sillPlant p {margin:0 0 3px}
+.sillPlant p svg {width:16px;height:16px;vertical-align:middle;color:#317877}
+.sillPlant progress {width:100%;max-width:260px;height:10px;accent-color:#357c73}
+.sillPlant details,.sillCutting,.sillAction {grid-column:1 / -1}
+.sillPlant summary,.sillAction {min-height:44px;align-content:center}
+.sillCutting {display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px;background:#edf6f8;border-radius:14px}
+.sillButtons {display:flex;flex-wrap:wrap;gap:4px}
+.sillButtons button,.sillAction {min-height:44px;color:#234c80;background:#e1eff9;padding:5px 10px;border-radius:10px}
+.sillPending {padding:8px 10px;background:#fff0d7;border-radius:10px}
+.sillSetting p {font-size:.875rem;color:#405672;padding-inline:10px}
+.sheetBody .sillPlant p {margin:2px 0;font-size:.9rem}
+.sillPlant p > svg {display:inline-block;margin-right:3px}
+.sillPlant progress {appearance:none;display:block;margin:7px 0 5px;border:0;border-radius:999px;overflow:hidden;background:#deece5}
+.sillPlant progress::-webkit-progress-bar {background:#deece5}
+.sillPlant progress::-webkit-progress-value {background:#357c73}
+.sillPlant progress::-moz-progress-bar {background:#357c73}
+.sillView .streetCat {display:none}

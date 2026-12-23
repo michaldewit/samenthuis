@@ -114,6 +114,7 @@ def update(old, item):
         schema = db.execute("pragma user_version").fetchone()[0]
     finally:
         db.close()
+    require(item["schema"] >= old["schema"], "Geen schemadaling")
     require(item["minimum"] <= schema <= item["schema"], "Incompatibele database")
     require(shutil.disk_usage(".").free > 3 * sum(p.stat().st_size for p in Path("data").iterdir()),
             "Onvoldoende ruimte voor rollback")

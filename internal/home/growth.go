@@ -1,0 +1,199 @@
+package home
+
+import (
+	"database/sql"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+// V1 applies only to confirmations made after migration 005.
+const cycleSize, sunlight = 100, 20
+
+var stages = []int{0, 10, 25, 50, 80, cycleSize}
+
+func drops(minutes int) int {
+	for _, b := range [][2]int{{10, 5}, {20, 10}, {30, 15}, {45, 20}} {
+		if minutes <= b[0] {
+			return b[1]
+		}
+	}
+	return 30
+}
+
+func grow(tx *sql.Tx, a Action, now int64) error {
+	var date string
+	switch a.Kind {
+	case "done", "correct":
+		var id, task string
+		var at int64
+		var estimate, extra int
+		err := tx.QueryRow(`select c.id,c.done_at,p.task_id,coalesce(o.snapshot->>'minutes',0),o.slot=o.id and o.parent_id is null
+    from completion c join occurrence o on o.id=c.occurrence_id join schedule p on p.id=o.schedule_id
+    where o.id=? and c.undone_at is null`, a.Target).Scan(&id, &at, &task, &estimate, &extra)
+		if err != nil {
+			return err
+		}
+		date = day(time.UnixMilli(at))
+		if a.Kind == "correct" {
+			// Preserve original eligibility and rule inputs. Historic chores have no source.
+			_, err = tx.Exec(`insert into growth_source select ?,g.local_day,g.rule,g.estimate,g.task,g.discretionary,g.base
+   from completion c join growth_source g on g.completion_id=c.id where c.occurrence_id=? order by c.rowid desc limit 1`, id, a.Target)
+		} else {
+			_, err = tx.Exec("insert into growth_source values(?,?,1,?,?,?,?)", id, date, estimate, task, extra, drops(estimate))
+		}
+		if err != nil {
+			return err
+		}
+	case "undo":
+		err := tx.QueryRow("select local_day from growth_credit where source=? and seat>0 limit 1", a.Target).Scan(&date)
+		if err == sql.ErrNoRows {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	case "absence", "editAbsence", "cancelAbsence":
+		// Calendar edits preserve earlier dates. Include accepted clock skew into tomorrow.
+		for _, d := range []string{day(time.UnixMilli(now)), day(time.UnixMilli(now).Add(5 * time.Minute))} {
+			if d == date {
+				continue
+			}
+			if err := reconcile(tx, d, now); err != nil {
+				return err
+			}
+			date = d
+		}
+		return nil
+	default:
+		return nil
+	}
+	return reconcile(tx, date, now)
+}
+
+// Rebuild only the affected Amsterdam day, in stable occurrence order. Joint
+// work shares one pool. The spare drop alternates by immutable occurrence rowid.
+func reconcile(tx *sql.Tx, date string, now int64) error {
+	if _, err := tx.Exec("delete from growth_credit where local_day=?", date); err != nil {
+		return err
+	}
+	_, err := tx.Exec(`insert into growth_credit
+ with live as (
+  select g.*,c.occurrence_id,c.performer,o.rowid as serial,
+  row_number() over(partition by g.task,g.discretionary order by o.rowid) as repeat
+  from growth_source g join completion c on c.id=g.completion_id join occurrence o on o.id=c.occurrence_id
+  where g.local_day=? and c.undone_at is null and g.rule=1
+ ), split as (
+  select l.*,m.seat,count(*) over(partition by l.completion_id) as people,
+  case when not discretionary or repeat=1 then base else max(2,base/repeat) end as amount
+  from live l join effort e on e.completion_id=l.completion_id join member m on m.id=e.person
+  where e.minutes>0 or (e.person=l.performer and not exists(select 1 from effort f where f.completion_id=l.completion_id and f.minutes>0))
+ )
+ select rule,occurrence_id,seat,local_day,amount/people + case when people=2 and serial%2=seat%2 then amount%2 else 0 end from split`, date)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(`insert into growth_credit
+ select 1,?,0,?,max(?) from member m
+ where not exists(select 1 from absence a where a.member_id=m.id and ? between a.from_day and a.through_day)
+ having count(*)>0 and (select count(*) from member)=2 and
+ count(*)=sum(exists(select 1 from growth_credit g where g.seat=m.seat and g.local_day=?))`, date, date, sunlight, date, date)
+	if err != nil {
+		return err
+	}
+	// A correction never deletes a cutting. The next unearned threshold stays fixed.
+	_, err = tx.Exec(`insert or ignore into cutting
+ with recursive earned(seat,n,last) as (
+ select seat,1,sum(units)/? from growth_credit group by seat
+ union all select seat,n+1,last from earned where n<last
+ ) select seat,n,? from earned where n<=last`, cycleSize, now)
+	return err
+}
+
+type Plant struct {
+	Seat, Total, Version int
+	Name, Resident       string
+	Pots                 []string
+}
+type Garden struct {
+	Seat, Version int
+	Visible       bool
+	Plants        []Plant
+	Stages        []int
+	SunToday      bool
+}
+
+func windowsill(d reader, actor string) (Garden, error) {
+	var g Garden
+	err := d.QueryRow("select seat,visible,version from plant join member using(seat) where member.id=?", actor).Scan(&g.Seat, &g.Visible, &g.Version)
+	if err != nil || !g.Visible {
+		return g, err
+	}
+	g.Stages = stages
+	err = d.QueryRow("select exists(select 1 from growth_credit where seat=0 and local_day=?)", day(time.Now())).Scan(&g.SunToday)
+	if err != nil {
+		return g, err
+	}
+	rows, err := d.Query(`select p.seat,p.name,coalesce(m.name,''),p.version,coalesce((select sum(units) from growth_credit where seat=p.seat),0),
+ case when c.cycle is null then '' else coalesce(x.pot,'glas') end from plant p left join member m using(seat) left join cutting c using(seat) left join placement x on x.seat=p.seat and x.cycle=c.cycle
+ where p.seat=0 or m.id is not null order by p.seat,c.cycle`)
+	if err != nil {
+		return g, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var p Plant
+		var pot string
+		if err = rows.Scan(&p.Seat, &p.Name, &p.Resident, &p.Version, &p.Total, &pot); err != nil {
+			return g, err
+		}
+		if len(g.Plants) == 0 || g.Plants[len(g.Plants)-1].Seat != p.Seat {
+			g.Plants = append(g.Plants, p)
+		}
+		// Only real cutting rows should contribute to the ordered collection.
+		if pot != "" {
+			last := &g.Plants[len(g.Plants)-1]
+			last.Pots = append(last.Pots, pot)
+		}
+	}
+	return g, rows.Err()
+}
+
+func tend(tx *sql.Tx, actor string, a Action) int {
+	var seat int
+	if tx.QueryRow("select seat from member where id=?", actor).Scan(&seat) != nil {
+		return 403
+	}
+	var res sql.Result
+	var err error
+	switch a.Kind {
+	case "garden":
+		if a.Target != "self" {
+			return 400
+		}
+		res, err = tx.Exec("update plant set visible=?,version=version+1 where seat=? and version=?", a.Enabled, seat, a.Version)
+	case "renamePlant":
+		title := strings.TrimSpace(a.Title)
+		if a.Target != "self" || utf8.RuneCountInString(title) > 32 {
+			return 400
+		}
+		res, err = tx.Exec("update plant set name=?,version=version+1 where seat=? and version=?", title, seat, a.Version)
+	case "pot":
+		if a.Target == "home" {
+			seat = 0
+		} else if a.Target != "self" {
+			return 403
+		}
+		if a.Title != "zee" && a.Title != "klei" {
+			return 400
+		}
+		res, err = tx.Exec(`insert or ignore into placement select seat,cycle,? from cutting where seat=? and cycle=?`, a.Title, seat, a.Version)
+	}
+	if err != nil {
+		return 503
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return 409
+	}
+	return 200
+}

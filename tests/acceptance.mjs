@@ -333,7 +333,7 @@ try {
         submitted,
         tab
           .getByRole("button", { name: "Toevoegen", exact: true })
-          [process.env.PROJECT ? "tap" : "click"](),
+          .press("Enter"),
       ]);
       console.log("OK submit", round, qty);
     }

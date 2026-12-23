@@ -6,6 +6,7 @@ function House({
   shade,
   roof,
   kind = 0,
+  growing = false,
 }: {
   x: number;
   y: number;
@@ -13,6 +14,7 @@ function House({
   shade: string;
   roof: string;
   kind?: number;
+  growing?: boolean;
 }) {
   const top = [
     "M0 0L45 -45L90 0",
@@ -46,6 +48,9 @@ function House({
             <rect x="2" y="2" width="14" height="22" fill={navy} />
             <path d="M9 2v22M2 9h14" stroke="#fff9ee" strokeWidth="1.5" />
             <path d="M-2 26h22" stroke={shade} strokeWidth="3" />
+            {growing && s === 36 && n === 48 && (
+              <g><path d="M9 22v-9m0 6q-9 0-6-6 5-2 6 5m0 2q8-10 9-3 0 5-9 5" fill="#78c9a2" stroke="#78c9a2"/><path d="M5 21h9l-2 5H7Z" fill="#f89c79"/></g>
+            )}
             {(s + n + x) % 5 === 0 && (
               <>
                 <path d="M1 22q-5-12 5-6 2-10 7-1 10-5 5 7Z" fill="#258a7f" />
@@ -90,9 +95,9 @@ function Tree({
     </g>
   );
 }
-export function Street() {
+export function Street({growing=false, interior=false}: {growing?:boolean; interior?:boolean} = {}) {
   return (
-    <svg className="street" viewBox="0 0 760 240" aria-hidden="true">
+    <svg className="street" viewBox="0 0 760 240" preserveAspectRatio={interior ? "xMidYMid slice" : undefined} aria-hidden="true">
       <circle cx="257" cy="93" r="52" fill="#ffcf59" />
       <g fill="#fff" opacity=".88">
         <path d="M24 111q4-17 25-15c12-37 63-32 68-4q29-4 33 19Z" />
@@ -117,7 +122,7 @@ export function Street() {
         roof="#37548e"
         kind={1}
       />
-      <House x={426} y={86} c="#5c8ef5" shade="#3967d6" roof="#244881" />
+      <House growing={growing} x={426} y={86} c="#5c8ef5" shade="#3967d6" roof="#244881" />
       <House
         x={533}
         y={115}
@@ -156,7 +161,7 @@ export function Street() {
         />
       </g>
       <path d="M423 240h357v-12H423Z" fill="#537bba" />
-      <g transform="translate(550 228)" fill="#223759">
+      <g className="streetCat" transform="translate(550 228)" fill="#223759">
         <path d="M-15 0q-10-12 5-45l25-3Q37-25 29 0Z" />
         <path d="M-21-78l13 11q8-2 17 0l14-10-2 21C24-29-25-30-22-55Z" />
         <path

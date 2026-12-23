@@ -147,6 +147,11 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 			w.WriteHeader(503)
 			return
 		}
+		garden, err := windowsill(tx, s.Actor)
+		if err != nil {
+			w.WriteHeader(503)
+			return
+		}
 		var templates string
 		totals, err := balance(tx, time.Now())
 		if err != nil || tx.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'physical',physical,'enabled',enabled,'care',category='Katten','by',(select m.name from completion c join occurrence o on o.id=c.occurrence_id join member m on m.id=c.performer join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null order by c.done_at desc limit 1),'last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
@@ -162,6 +167,6 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"absences": json.RawMessage(absences), "today": day(time.Now()), "plans": plans, "push": publicKey(), "templates": json.RawMessage(templates), "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": json.RawMessage(tasks)})
+		json.NewEncoder(w).Encode(map[string]any{"garden": garden, "absences": json.RawMessage(absences), "today": day(time.Now()), "plans": plans, "push": publicKey(), "templates": json.RawMessage(templates), "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": json.RawMessage(tasks)})
 	}
 }

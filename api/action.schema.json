@@ -238,7 +238,14 @@
           "maxLength": 160,
           "pattern": "\\S"
         },
-        "Physical": {"enum": ["onbekend","licht","gemiddeld","zwaar"]},
+        "Physical": {
+          "enum": [
+            "onbekend",
+            "licht",
+            "gemiddeld",
+            "zwaar"
+          ]
+        },
         "Load": {
           "enum": [
             "laag",
@@ -365,6 +372,70 @@
       "required": [
         "Kind",
         "Version"
+      ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "garden"
+        },
+        "Version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "Enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "Kind",
+        "Version",
+        "Enabled"
+      ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "renamePlant"
+        },
+        "Version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "Title": {
+          "type": "string",
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "Kind",
+        "Version",
+        "Title"
+      ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "pot"
+        },
+        "Version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "Title": {
+          "enum": [
+            "zee",
+            "klei"
+          ]
+        }
+      },
+      "required": [
+        "Kind",
+        "Version",
+        "Title"
       ]
     }
   ]

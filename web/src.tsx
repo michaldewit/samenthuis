@@ -1,3 +1,4 @@
+import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./growth";
 import { Now, levels, available, type Budget } from "./now";
 import {
   HardDrive,
@@ -117,6 +118,7 @@ type Template = {
   version: number;
 };
 type State = {
+  garden?: Garden;
   absences: {
     id: string;
     actor: string;
@@ -511,13 +513,16 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
     )
       close();
   }, [state, sheet]);
+  const tend: Tend = (Kind,Target,Version,fields) => send("actions", {
+    Kind, Target, Version, Epoch: state!.session.Epoch, ID: crypto.randomUUID(), ...fields
+  });
   const day = selected || state?.today || "";
   const shopping = state?.items.filter((i) => i.state === "open") ?? [];
   const names = state?.balance.map((b) => b.name) ?? [];
@@ -703,6 +708,7 @@ function App() {
             {view === "Vandaag" && !history ? (
               <Hero
                 today={state.today}
+                growing={state.garden?.Visible}
                 done={done}
                 total={active.filter((t) => t.status !== "skipped").length}
               />
@@ -864,9 +870,15 @@ function App() {
                 )}
               </section>
             )}
+            {sheet === "sill" && state.garden?.Visible && (
+              <Sheet message={message} title="Onze vensterbank" close={close}>
+                <Windowsill garden={state.garden} pending={queue.some(a => a.Kind === "done") || message.includes("Offline")} tend={tend}/>
+              </Sheet>
+            )}
             {sheet === "profile" && (
               <Sheet message={message} title="Beheer" close={close}>
                 <p>Je bekijkt het huishouden als {state.session.Name}.</p>
+                {state.garden && <SillToggle garden={state.garden} tend={tend}/>}
                 <button className="option" onClick={() => open("absence")}>
                   <CalendarOff />
                   Afwezigheid
@@ -1214,6 +1226,9 @@ function App() {
                     }}
                     count={choices.length}
                   />
+                )}
+                {view === "Vandaag" && !history && state.garden?.Visible && (
+                  <SillEntry garden={state.garden} open={() => open("sill")}/>
                 )}
                 {!history && !budget && (
                   <div className="heading">
@@ -1612,7 +1627,8 @@ function App() {
             )}
             {last && !history && (
               <div role="status" className="toast">
-                {last.title} afgerond
+                <span>{last.title} afgerond
+                {state.garden?.Visible && !message && !queue.length && <small className="growthNotice"> · Water voor de vensterbank</small>}</span>
                 <button
                   onClick={() => {
                     track(undefined);
