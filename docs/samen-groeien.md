@@ -23,3 +23,9 @@ Schema 6 voegt de bloemenhistorie en weekstekjes toe. De bonus voor een geldige 
 Go-proeven gebruiken een echte wasketen, één of twee uitvoerders, undo en herbevestiging, bloemenreplay en een week over de jaargrens. Fase 2 moet de eigen volledige PR-controle nog afronden.
 
 De beloning voor lang open werk hoort bij fase 4, wanneer zaden beschikbaar zijn. Projectdecoratie hoort bij fase 6, wanneer bestaande beurten tot een project kunnen worden gegroepeerd.
+
+## Fase 3 · Plantenboek
+
+Schema 7 bewaart een lokale catalogus met tien soorten, vaste namen, zeldzaamheid, groeiers, herkomst en plaatskeuze. De starters houden hun bestaande naam en identiteit. Vrijspelen, één stekje gebruiken en tonen op de vensterbank zijn afzonderlijke wijzigingen. Voor al opgebouwde huishoudens gebruikt de jubileumklok de eerste bevestigde groeibron als oudste aantoonbare datum. Voor een leeg huishouden gebruikt hij de migratiedatum. Go-tests controleren ontgrendelen, eigendom, herhaling, een schrikkeljaar en herstel.
+
+Het volgende fasewerk is fase 4. Voeg een aparte zaadportemonnee met transacties toe en bewaar foto's authentiek achter de sessie, buiten snapshots.

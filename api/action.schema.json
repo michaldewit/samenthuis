@@ -486,6 +486,32 @@
         "Title",
         "Version"
       ]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "enum": [
+            "bookName",
+            "bookNext",
+            "bookCutting",
+            "bookDisplay"
+          ]
+        },
+        "Version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "Title": {
+          "type": "string",
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "Kind",
+        "Version",
+        "Title"
+      ]
     }
   ]
 }

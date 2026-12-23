@@ -125,6 +125,7 @@ type Garden struct {
 	Stages        []int
 	SunToday      bool
 	Together      *Together
+	Book          *Book
 }
 
 func windowsill(d reader, actor string) (Garden, error) {
@@ -165,6 +166,10 @@ func windowsill(d reader, actor string) (Garden, error) {
 	}
 	rows.Close()
 	g.Together, err = togetherView(d, time.Now())
+	if err != nil {
+		return g, err
+	}
+	g.Book, err = plantBook(d, g.Seat)
 	return g, err
 }
 

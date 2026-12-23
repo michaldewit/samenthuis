@@ -59,6 +59,9 @@ func Apply(d *sql.DB, actor string, a Action) int {
 		if err := rewardWeeks(tx, time.UnixMilli(now)); err != nil {
 			return 503
 		}
+		if _, err := unlockPlants(tx, time.UnixMilli(now)); err != nil {
+			return 503
+		}
 		if _, e = tx.Exec("update home set rev=rev+1"); e != nil {
 			return 503
 		}
@@ -76,6 +79,8 @@ func Apply(d *sql.DB, actor string, a Action) int {
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	switch a.Kind {
+	case "bookName", "bookNext", "bookCutting", "bookDisplay":
+		return collect(tx, actor, a, now)
 	case "flower", "weekPot":
 		return appreciate(tx, actor, a, now)
 	case "garden", "renamePlant", "pot":
