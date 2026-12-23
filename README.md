@@ -48,3 +48,5 @@ Kies op Vandaag een tijd per taak en eventueel een maximum voor fysieke inspanni
 [Besloten proefinstallatie en telefoontest](docs/proefinstallatie.md)
 
 [Privé-uitrol op Proxmox](docs/uitrol.md) · Bouw en lokale goedkeuring zijn gescheiden. Publicatie en timer staan standaard uit.
+
+Zie [afhankelijkheden](docs/afhankelijkheden.md) voor de inventaris en onderhoudsproef.
