@@ -226,7 +226,9 @@ try {
   await p.locator(".now").getByText("5 min", { exact: true }).click();
   await p.getByText(/Geen passende taken/).waitFor();
   await nowButton.click();
-  console.log("OK light physical effort with high mental load and old snapshot");
+  console.log(
+    "OK light physical effort with high mental load and old snapshot",
+  );
   const kitchen = card("Aanrecht en tafel afnemen");
   const details = kitchen.locator(".taskmain");
   await details.click();
@@ -265,56 +267,135 @@ try {
   await text("Terug").click();
   await card("Was verwerken").waitFor();
   console.log("OK corrected laundry time and retained child");
-  const q = await ctx.newPage();
-  await q.goto(url);
-  await q.getByLabel("Beheer, Ada").waitFor();
-  await ctx.setOffline(true);
-  async function add(tab, qty) {
-    await tab
-      .getByRole("navigation")
-      .getByRole("button", { name: "Boodschappen" })
-      .click();
-    await tab.getByLabel("Product", { exact: true }).fill("Proefbrood");
-    await tab.getByLabel("Hoeveelheid").fill(qty);
-    await tab.getByRole("button", { name: "Toevoegen", exact: true }).click();
-  }
-  // Wait for each IndexedDB commit in the writing tab. Mobile WebKit may
-  // suspend background tabs, so check the other view on actual activation.
-  await p.bringToFront();
-  // Hold the network lock: local commits must still finish, even in another tab.
-  await q.evaluate(
-    () =>
-      new Promise((ready) =>
-        navigator.locks.request(
-          "samenthuis-sync",
-          () =>
-            new Promise((resolve) => {
-              window.releaseSync = resolve;
-              ready();
-            }),
+  for (let round = 1; round <= 2; round++) {
+    const q = await ctx.newPage();
+    await q.goto(url);
+    await q.getByLabel("Beheer, Ada").waitFor();
+    const product = "Proefbrood" + round;
+    // An in-flight snapshot can move the submit button when the offline banner
+    // appears. Confirm the failed network AND rendered offline state before taps.
+    await ctx.setOffline(true);
+    for (const tab of [p, q]) {
+      await tab.bringToFront();
+      assert.equal(
+        await tab.evaluate(() =>
+          fetch("/api/v1/snapshot").then(
+            () => false,
+            () => true,
+          ),
         ),
-      ),
-  );
-  await add(p, "1");
-  await p.getByText(/Lokaal opgeslagen · 1 wachtend/).waitFor();
-  await q.evaluate(() => window.releaseSync());
-  await q.bringToFront();
-  await q.getByText(/1 wachtend/).waitFor();
-  await add(q, "2");
-  await q.getByText(/2 wachtend/).waitFor();
-  await p.bringToFront();
-  await p.getByText(/2 wachtend/).waitFor();
-  await ctx.setOffline(false);
-  await p.getByText(/Conflict controleren/).click();
-  await p.getByText(/wachtend/).waitFor({ state: "detached" });
-  await q.bringToFront();
-  await q.getByText(/wachtend/).waitFor({ state: "detached" });
-  await q
-    .locator(".food")
-    .filter({ hasText: /Proefbrood1/ })
-    .waitFor();
-  await q.close();
-  console.log("OK conflicting offline edits in two tabs");
+        true,
+      );
+      await tab
+        .locator(".notice")
+        .filter({ hasText: /Offline/ })
+        .first()
+        .waitFor();
+    }
+    const persisted = (tab) =>
+      tab.evaluate(async () => {
+        const read = (r) =>
+          new Promise((resolve, reject) => {
+            r.onsuccess = () => resolve(r.result);
+            r.onerror = () => reject(r.error);
+          });
+        const db = await read(indexedDB.open("keyval-store"));
+        try {
+          const store = db.transaction("keyval").objectStore("keyval");
+          const list = await read(
+            store.get("queue:" + localStorage.getItem("active")),
+          );
+          return (list || []).map((a) => [a.Target, a.Quantity]);
+        } finally {
+          db.close();
+        }
+      });
+    async function add(tab, qty) {
+      await tab
+        .getByRole("navigation")
+        .getByRole("button", { name: "Boodschappen" })
+        .click();
+      await tab.getByLabel("Product", { exact: true }).fill(product);
+      await tab.getByLabel("Hoeveelheid").fill(qty);
+      const submitted = tab.waitForEvent("console", {
+        predicate: (m) => m.text() === "product-submit-" + qty,
+      });
+      await tab.locator(".addProduct").evaluate((form) => {
+        form.addEventListener(
+          "submit",
+          () => {
+            console.log("product-submit-" + form.elements.qty.value);
+          },
+          { once: true },
+        );
+      });
+      await Promise.all([
+        submitted,
+        tab
+          .getByRole("button", { name: "Toevoegen", exact: true })
+          [process.env.PROJECT ? "tap" : "click"](),
+      ]);
+      console.log("OK submit", round, qty);
+    }
+    // Wait for each IndexedDB commit in the writing tab. Mobile WebKit may
+    // suspend background tabs, so check the other view on actual activation.
+    await p.bringToFront();
+    // Hold the network lock: local commits must still finish, even in another tab.
+    await q.evaluate(
+      () =>
+        new Promise((ready) =>
+          navigator.locks.request(
+            "samenthuis-sync",
+            () =>
+              new Promise((resolve) => {
+                window.releaseSync = resolve;
+                ready();
+              }),
+          ),
+        ),
+    );
+    await add(p, "1");
+    await p.getByText(/Lokaal opgeslagen · 1 wachtend/).waitFor();
+    assert.deepEqual(await persisted(p), [[product, "1"]]);
+    await q.evaluate(() => window.releaseSync());
+    await q.bringToFront();
+    await q.getByText(/1 wachtend/).waitFor();
+    await add(q, "2");
+    try {
+      await q.getByText(/2 wachtend/).waitFor();
+    } catch (error) {
+      console.log(
+        "IndexedDB",
+        await persisted(q),
+        await q.evaluate(() => ({
+          online: navigator.onLine,
+          visible: document.visibilityState,
+          status: [
+            ...document.querySelectorAll("main > aside, main > .notice"),
+          ].map((el) => el.innerText),
+        })),
+      );
+      throw error;
+    }
+    assert.deepEqual(await persisted(q), [
+      [product, "1"],
+      [product, "2"],
+    ]);
+    await p.bringToFront();
+    await p.getByText(/2 wachtend/).waitFor();
+    await ctx.setOffline(false);
+    await p.getByText(/Conflict controleren/).click();
+    await p.getByText(/wachtend/).waitFor({ state: "detached" });
+    await q.bringToFront();
+    await q.getByText(/wachtend/).waitFor({ state: "detached" });
+    await q
+      .locator(".food")
+      .filter({ hasText: product + "1" })
+      .waitFor();
+    assert.deepEqual(await persisted(q), []);
+    await q.close();
+    console.log("OK conflicting offline edits in two tabs");
+  }
   await dock.getByRole("button", { name: "Vandaag" }).click();
   await p.evaluate(() => {
     const put = IDBObjectStore.prototype.put;

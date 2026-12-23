@@ -37,3 +37,7 @@ bash tests/server.sh standalone
 ```
 
 De OS-jobs gebruiken tests/device/start-android.sh en tests/device/start-ios.sh. Zie .github/workflows/device.yml voor de runnerkeuze. De scripts vereisen respectievelijk de Android SDK met KVM of Xcode met een iPhone-runtime. De Android-job past alleen op de tijdelijke CI-runner de toegang tot KVM aan.
+
+Bij een koude Android-start kan het beginscherm nog voor Chrome verschijnen. Wacht op de actieve launcher en geef de eerste configuratie voldoende schermtijd. Alleen vóór het eerste HTML-signaal kan de proef eenmalig naar hetzelfde nog draaiende Chrome-proces terugkeren als de launcher aantoonbaar de voorgrond heeft. Een proceswissel of ontbrekend signaal faalt. Na de start van de app wordt geen scenario opnieuw gestart.
+
+De tabbladproef controleert vóór invoer dat de snapshot in beide tabbladen faalt en de offline melding zichtbaar is. Zo verplaatst de melding de verzendknop niet tijdens de tik. Beide onafhankelijke producten moeten slagen. Per product controleert de proef de formulierverzending, twee opgeslagen hoeveelheden in IndexedDB, de tellers in beide tabbladen, één conflict en een lege wachtrij na afhandeling.

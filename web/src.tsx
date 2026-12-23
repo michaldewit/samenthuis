@@ -325,6 +325,7 @@ function App() {
     void refresh().finally(() => load(false));
     const reload = () => void refresh();
     window.addEventListener("online", reload);
+    window.addEventListener("offline", reload);
     window.addEventListener("focus", reload);
     window.addEventListener("storage", () => {
       generation++;
@@ -346,6 +347,7 @@ function App() {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", reload);
+      window.removeEventListener("offline", reload);
       window.removeEventListener("focus", reload);
       if (channel) channel.onmessage = null;
     };

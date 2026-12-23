@@ -19,11 +19,22 @@ if [[ "$1" == avd ]]; then
   package=com.android.chrome
   open_app(){ adb shell am start -W -a android.intent.action.VIEW -d "$1" -p "$package"; }
   adb logcat -b crash -c
-  open_app "$ST_ORIGIN/__smoke" || true
+  open_app "$ST_ORIGIN/__smoke"
+  refocused=no
   for attempt in {1..14}; do
     sleep 2
     if grep -Fxq smoke "$PROGRESS"; then break; fi
     if ! adb shell pidof "$package"; then break; fi
+    # Before the first handshake only, return to the still-running browser
+    # if the cold AVD has returned to Launcher. Never restart a dead process.
+    if [[ "$refocused" == no ]] && adb shell dumpsys activity activities | grep -E 'ResumedActivity.*[Ll]auncher'; then
+      pid=$(adb shell pidof "$package")
+      if grep -Fxq smoke "$PROGRESS"; then break; fi
+      echo "Launcher took focus before smoke, returning to Chrome PID $pid"
+      open_app "$ST_ORIGIN/__smoke"
+      test "$(adb shell pidof "$package")" = "$pid"
+      refocused=yes
+    fi
     if timeout 12 adb shell uiautomator dump /sdcard/probe.xml | grep -F "dumped to:"; then
       python3 tests/device/chrome-onboarding.py
     fi
