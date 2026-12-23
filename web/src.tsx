@@ -1,3 +1,4 @@
+import { Now, levels, available, type Budget } from "./now";
 import {
   HardDrive,
   LogOut,
@@ -79,6 +80,7 @@ function careHint(t?: Template) {
 }
 type Task = {
   template?: string;
+  available?: number;
   child?: { title: string; status: string };
   records: {
     at: number;
@@ -90,6 +92,7 @@ type Task = {
   review: boolean;
   care: number;
   load: string;
+  physical?: string;
   steps: string[];
   day: string;
   slot: string;
@@ -107,6 +110,7 @@ type Template = {
   title: string;
   minutes: number;
   load: string;
+  physical?: string;
   enabled: number;
   care: number;
   last: number | null;
@@ -154,6 +158,7 @@ const groups: [string, RegExp][] = [
 ];
 const api = "/api/v1/";
 function App() {
+  const [budget, change] = useState<Budget | null>(null);
   const [view, choose] = useState<View>("Vandaag");
   const [sheet, open] = useState("");
   const [selected, select] = useState("");
@@ -164,6 +169,7 @@ function App() {
   function visit(next: View) {
     close();
     select("");
+    change(null);
     filter("");
     track(undefined);
     choose(next);
@@ -187,6 +193,7 @@ function App() {
     track(undefined);
     filter("");
     select("");
+    change(null);
   }, [state?.session.Actor]);
   const [storage, setStorage] = useState(true);
   const [failed, retry] = useState<{ actor: string; action: Action }>();
@@ -522,16 +529,29 @@ function App() {
     visit("Vandaag");
     showHistory(true);
   };
+  const blocked = new Set(queue.map((a) => a.Target));
+  const now = Date.now();
+  const choices =
+    budget && state
+      ? state.tasks.filter((t) => available(t, budget, blocked, now))
+      : [];
   const visible =
-    state?.tasks.filter((t) =>
-      history
-        ? !["open", "review"].includes(t.status)
-        : ["open", "review"].includes(t.status) &&
-          (t.care ||
-            ((!owner || (t.who || "Samen") === owner) &&
-              (!quick || t.minutes <= 15) &&
-              (!light || t.load === "laag"))),
-    ) ?? [];
+    budget && state
+      ? [
+          ...choices,
+          ...state.tasks.filter(
+            (t) => t.care && ["open", "review"].includes(t.status),
+          ),
+        ]
+      : (state?.tasks.filter((t) =>
+          history
+            ? !["open", "review"].includes(t.status)
+            : ["open", "review"].includes(t.status) &&
+              (t.care ||
+                ((!owner || (t.who || "Samen") === owner) &&
+                  (!quick || t.minutes <= 15) &&
+                  (!light || t.load === "laag"))),
+        ) ?? []);
   return (
     <>
       <header>
@@ -972,6 +992,7 @@ function App() {
                           Minutes: Number(f.get("minutes")),
                           Enabled: f.has("enabled"),
                           Load: f.get("load"),
+                          Physical: f.get("physical"),
                         });
                       }}
                     >
@@ -991,10 +1012,21 @@ function App() {
                         />
                       </label>
                       <label>
-                        Inspanning{" "}
+                        Mentale belasting{" "}
                         <select name="load" defaultValue={t.load}>
                           {["laag", "gemiddeld", "hoog"].map((l) => (
                             <option key={l}>{l}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Fysieke inspanning
+                        <select
+                          name="physical"
+                          defaultValue={t.physical ?? "onbekend"}
+                        >
+                          {levels.map((v) => (
+                            <option key={v}>{v}</option>
                           ))}
                         </select>
                       </label>
@@ -1049,7 +1081,7 @@ function App() {
                   aria-pressed={light}
                   onClick={() => limit(!light)}
                 >
-                  Licht werk
+                  Lage mentale belasting
                 </button>
                 <p>Zorgtaken blijven altijd zichtbaar.</p>
                 <button className="primary full" onClick={close}>
@@ -1132,14 +1164,26 @@ function App() {
                 className="tasks"
                 hidden={view === "Planning" && day !== state.today}
               >
-                {!history && (
+                {view === "Vandaag" && !history && (
+                  <Now
+                    budget={budget}
+                    change={(v) => {
+                      change(v);
+                      filter("");
+                      toggle(false);
+                      limit(false);
+                    }}
+                    count={choices.length}
+                  />
+                )}
+                {!history && !budget && (
                   <div className="heading">
                     <h2>{view === "Planning" ? "Vandaag" : "Taken"}</h2>
                     <button className="filter" onClick={() => open("filter")}>
                       <SlidersHorizontal />
                       {owner || "Iedereen"}
                       {quick ? " · 15 min" : ""}
-                      {light ? " · licht" : ""}
+                      {light ? " · mentaal laag" : ""}
                       <ChevronDown />
                     </button>
                     <button className="primary" onClick={() => open("add")}>
@@ -1148,7 +1192,7 @@ function App() {
                     </button>
                   </div>
                 )}
-                {!visible.length && (
+                {!budget && !visible.length && (
                   <p className="empty">
                     {history
                       ? "Nog geen historie."
@@ -1158,11 +1202,16 @@ function App() {
                   </p>
                 )}
                 <div className="panel rows">
-                  {visible.map((t) => (
+                  {visible.map((t, i) => (
                     <article
                       key={t.id}
                       className={history ? "past" : "taskrow"}
                     >
+                      {budget && i === choices.length && !!t.care && (
+                        <h2 className="careTitle">
+                          Kattenzorg · altijd zichtbaar
+                        </h2>
+                      )}
                       {history ? (
                         <>
                           <b>{t.title}</b>
@@ -1187,8 +1236,14 @@ function App() {
                                   ? t.slot + " · "
                                   : ""}
                                 {t.minutes} min
+                                {budget && " · " + (t.physical ?? "onbekend")}
                                 {t.day !== state.today ? " · " + t.day : ""}
                               </span>
+                              {blocked.has(t.id) && (
+                                <small>
+                                  Lokaal opgeslagen · wacht op synchronisatie
+                                </small>
+                              )}
                               {!!t.review && (
                                 <small>
                                   Controle nodig · stem eerst samen af
@@ -1231,6 +1286,9 @@ function App() {
                               close={close}
                               title={t.title}
                             >
+                              <small>
+                                Fysieke inspanning · {t.physical ?? "onbekend"}
+                              </small>
                               <div className="taskrow">
                                 <Tile title={t.title} care={t.care} />
                                 <div>

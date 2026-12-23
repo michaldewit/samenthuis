@@ -1650,3 +1650,54 @@ h1:focus {
     max-width: 57%;
   }
 }
+.now {
+  padding: 4px 14px;
+  margin-bottom: 14px;
+}
+.now > button {
+  width: 100%;
+  color: var(--blue);
+  justify-content: flex-start;
+  font-weight: 650;
+  font-size: 0.95rem;
+}
+.now > button span {
+  margin-left: auto;
+  font-size: 0.81rem;
+}
+.now legend {
+  font-weight: 600;
+  margin: 8px 0;
+  font-size: 0.92rem;
+}
+.now .options {
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.now .options button {
+  min-width: 48px;
+  padding: 0 3px;
+  font-size: 0.82rem;
+}
+.now .options button[aria-pressed="true"] {
+  color: white;
+  background: var(--blue);
+}
+.now p {
+  color: var(--blue);
+  margin: 10px 0;
+  font-weight: 600;
+}
+.now .options button:nth-child(3):nth-last-child(2) {
+  flex: 1.5;
+}
+.careTitle {
+  flex-basis: 100%;
+  font-size: 1rem;
+  padding: 12px 0 0;
+  color: var(--blue);
+}
+.taskrow:has(.careTitle) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}

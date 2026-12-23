@@ -7,7 +7,7 @@ import (
 )
 
 func catalog(tx *sql.Tx) error {
-	_, e := tx.Exec(`insert or ignore into task
+	_, e := tx.Exec(`insert or ignore into task(id,title,category,checklist,owner,minutes,load,enabled,version)
  select value->>'id',value->>'title',value->>'category',value->'checklist',case when value->>'rotation'='fixed' then member.id end,value->>'minutes',value->>'load',value->>'trial',1 from json_each(?,'$.tasks'),member where seat=1`, data.Catalog)
 	if e != nil {
 		return e
@@ -19,7 +19,7 @@ func catalog(tx *sql.Tx) error {
 func extra(tx *sql.Tx, task string, parent any, chain string) int {
 	id := token()
 	res, e := tx.Exec(`insert into occurrence(id,schedule_id,original_day,slot,due_at,chain,parent_id,snapshot,planned,assigned,owner_at_plan)
- select ?,id,?,?,?, ?,?,json_object('minutes',minutes,'load',load,'title',title,'checklist',json(checklist)),owner,owner,owner from task where id=? and enabled=1`, id, day(time.Now()), id, time.Now().UnixMilli(), chain, parent, task)
+ select ?,id,?,?,?, ?,?,json_object('minutes',minutes,'load',load,'physical',physical,'title',title,'checklist',json(checklist)),owner,owner,owner from task where id=? and enabled=1`, id, day(time.Now()), id, time.Now().UnixMilli(), chain, parent, task)
 	if e != nil {
 		return 503
 	}

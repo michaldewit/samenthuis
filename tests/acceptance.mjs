@@ -97,6 +97,23 @@ try {
   await p
     .getByRole("button", { name: "Afvinken · Vaatwasser uitruimen" })
     .waitFor();
+  const nowButton = p.getByRole("button", { name: /Wat kan ik nu doen/ });
+  await nowButton.click();
+  await p.locator(".now").getByText("5 min", { exact: true }).click();
+  await text("Licht").click();
+  await p.getByText(/Geen passende taken/).waitFor();
+  assert.equal(
+    await p.locator("article").filter({ hasText: "Katten voeren" }).count(),
+    2,
+  );
+  await text("Alles").click();
+  await text("15 min").first().click();
+  await p
+    .locator(".taskmain")
+    .filter({ hasText: "Vaatwasser uitruimen" })
+    .getByText(/onbekend/)
+    .waitFor();
+  await nowButton.click();
   const firstTask = p
     .locator(".taskrow")
     .filter({ hasText: "Vaatwasser uitruimen" });
@@ -136,13 +153,13 @@ try {
   await dismiss();
   await p.locator(".heading .filter").click();
   await text("Ik heb 15 minuten").click();
-  await text("Licht werk").click();
+  await text("Lage mentale belasting").click();
   assert.equal(
     await p.locator("article").filter({ hasText: "Katten voeren" }).count(),
     2,
   );
   await text("Ik heb 15 minuten").click();
-  await text("Licht werk").click();
+  await text("Lage mentale belasting").click();
   await text("Toepassen").click();
   await dock.getByRole("button", { name: "Planning" }).click();
   await text("Taaksjablonen beheren").click();

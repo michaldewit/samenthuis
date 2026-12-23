@@ -113,7 +113,7 @@ func Plan(d *sql.DB, now time.Time) error {
 			for _, slot := range rule.Slots {
 				due := slotTime(t, slot)
 				_, e = tx.Exec(`insert into occurrence(id,schedule_id,original_day,slot,due_at,owner_at_plan,planned,assigned,snapshot,status)
- select ?,p.id,?,?,?,t.owner,p.next_person,case when exists(select 1 from absence where member_id=p.next_person and ? between from_day and through_day) then (select m.id from member m where m.id<>p.next_person and disabled=0 and not exists(select 1 from absence where member_id=m.id and ? between from_day and through_day)) else p.next_person end,json_object('minutes',t.minutes,'title',t.title,'load',t.load,'checklist',json(t.checklist)),case when p.missed='review' and ?<? then 'review' else 'open' end
+ select ?,p.id,?,?,?,t.owner,p.next_person,case when exists(select 1 from absence where member_id=p.next_person and ? between from_day and through_day) then (select m.id from member m where m.id<>p.next_person and disabled=0 and not exists(select 1 from absence where member_id=m.id and ? between from_day and through_day)) else p.next_person end,json_object('minutes',t.minutes,'title',t.title,'load',t.load,'physical',t.physical,'checklist',json(t.checklist)),case when p.missed='review' and ?<? then 'review' else 'open' end
  from schedule p join task t on t.id=p.task_id where p.id=?`, token(), day(t), slot, due.UnixMilli(), day(t), day(t), day(t), day(now), s.id)
 				if e != nil {
 					return e
