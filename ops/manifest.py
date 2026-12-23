@@ -14,7 +14,7 @@ def manifest(version, commit, image):
         raise ValueError("Ongeldige commit")
     if not re.fullmatch(r"ghcr\.io/michaldewit/samenthuis@sha256:[0-9a-f]{64}", image):
         raise ValueError("Onverwacht image")
-    return dict(version=version, commit=commit, image=image, schema=4, minimum=3)
+    return dict(version=version, commit=commit, image=image, schema=5, minimum=3)
 
 
 def encode(item):
@@ -29,6 +29,8 @@ def verify(key, path, sig):
                    check=True, stdout=subprocess.DEVNULL)
     item = json.loads(data)
     expected = manifest(item["version"], item["commit"], item["image"])
+    if item.get("schema") in range(4, expected["schema"]):
+        expected["schema"] = item["schema"]
     if encode(expected) != data:
         raise ValueError("Onbekend formaat of incompatibel schema")
     return expected

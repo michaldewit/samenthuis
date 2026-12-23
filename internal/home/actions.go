@@ -53,6 +53,9 @@ func Apply(d *sql.DB, actor string, a Action) int {
 		return code
 	}
 	if code == 200 {
+		if err := grow(tx, a, now); err != nil {
+			return 503
+		}
 		if _, e = tx.Exec("update home set rev=rev+1"); e != nil {
 			return 503
 		}
@@ -69,6 +72,10 @@ func Apply(d *sql.DB, actor string, a Action) int {
 	return code
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
+	switch a.Kind {
+	case "garden", "renamePlant", "pot":
+		return tend(tx, actor, a)
+	}
 	if a.Kind == "correct" {
 		return correct(tx, actor, a, now)
 	}
@@ -179,7 +186,7 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 		done = a.At
 	}
 	var mins int
-	e := tx.QueryRow("update occurrence set status='done',version=version+1 where id=? and version=? and status in ('open','review') returning json_extract(snapshot,'$.minutes')", a.Target, a.Version).Scan(&mins)
+	e := tx.QueryRow("update occurrence set status='done',version=version+1 where id=? and version=? and status in ('open','review') returning coalesce(json_extract(snapshot,'$.minutes'),0)", a.Target, a.Version).Scan(&mins)
 	if e == sql.ErrNoRows {
 		return 409
 	}

@@ -197,15 +197,17 @@ export function Hero({
   today,
   done,
   total,
+  growing,
 }: {
   today: string;
   done: number;
   total: number;
+  growing?: boolean;
 }) {
   let pct = Math.round((done * 100) / Math.max(1, total));
   return (
     <section className="hero">
-      <Street />
+      <Street growing={growing} />
       <div className="intro">
         <h1 tabIndex={-1}>Vandaag</h1>
         <p>{date(today)}</p>

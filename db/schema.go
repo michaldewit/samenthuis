@@ -13,3 +13,6 @@ var Push string
 
 //go:embed 004_physical.sql
 var Physical string
+
+//go:embed 005_growth.sql
+var Growth string

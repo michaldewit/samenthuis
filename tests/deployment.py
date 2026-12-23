@@ -67,7 +67,7 @@ with tempfile.TemporaryDirectory() as path:
         app.approve(Path("."), "v1.0.2")
         rejected(app.deploy, install)
         db = sqlite3.connect("data/home.db")
-        db.execute("pragma user_version=5")
+        db.execute("pragma user_version=99")
         rejected(app.deploy, apply)
         db.execute("pragma user_version=4")
         db.close()

@@ -94,6 +94,19 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
     })
     .toBeGreaterThan(before.session.Rev);
   await expect(card(bo, first)).toHaveCount(0);
+  const entry = (tab) => tab.getByRole("button", { name: /^Onze vensterbank/ });
+  await entry(bo).tap();
+  await expect(bo.getByTestId("plant-growth-1")).toHaveText("5 van 100 druppels");
+  await expect(bo.getByLabel("Groei van Monstera")).toHaveAttribute("value", "0");
+  await bo.keyboard.press("Escape");
+  await expect(entry(bo)).toBeFocused();
+  await entry(page).tap();
+  await expect(page.getByTestId("plant-growth-1")).toContainText("5 van 100");
+  await page.getByText("Plant een naam geven").tap();
+  await page.getByRole("textbox", { name: "Naam" }).fill("Kleine ronde blaadjes");
+  await page.getByText("Naam bewaren").tap();
+  await expect(page.getByRole("heading", { name: "Kleine ronde blaadjes" })).toBeVisible();
+  await page.keyboard.press("Escape");
   const task = before.tasks.find(
     (t) => t.title === "Aanrecht en tafel afnemen",
   );
@@ -121,6 +134,7 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   );
   const third = "Vaatwasser inruimen";
   await expect(card(page, third)).toBeVisible();
+  const water = (await snapshot(page)).garden.Plants.find(p => p.Seat === 1).Total;
   await context.setOffline(true);
   const disconnected = () =>
     page.evaluate(async () => {
@@ -137,6 +151,10 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
     .tap();
   await expect(page.getByText(/1 wachtend/)).toBeVisible();
   await expect(page.locator(".toast")).toHaveCount(0);
+  await entry(page).tap();
+  await expect(page.getByText(/Wacht op synchronisatie/)).toBeVisible();
+  await expect(page.getByTestId("plant-growth-1")).toContainText(water + " van 100");
+  await page.keyboard.press("Escape");
   await item(page, "2");
   await expect(page.getByText(/2 wachtend/)).toBeVisible();
   await page.reload();
@@ -173,6 +191,10 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   ).toBeVisible();
   await expect(page.getByText(/wachtend/)).toHaveCount(0);
   await page.getByLabel("Beheer, Ada").tap();
+  await page.getByText("Samen Groeien verbergen").tap();
+  await expect(page.getByText("Samen Groeien tonen")).toBeVisible();
+  await expect(entry(page)).toHaveCount(0);
+  await expect(entry(bo)).toBeVisible();
   await page.getByText("Uitloggen").tap();
   await expect(page.getByText("Aanmelden")).toBeVisible();
   await context.setOffline(true);
