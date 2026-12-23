@@ -738,12 +738,16 @@
             "minLength": 1,
             "maxLength": 128
           }
+        },
+        "Version": {
+          "const": 1
         }
       },
       "required": [
         "Kind",
         "Title",
-        "Targets"
+        "Targets",
+        "Version"
       ]
     }
   ]
