@@ -17,7 +17,47 @@ if [[ "$1" == avd ]]; then
   adb reverse tcp:18081 tcp:18081
   adb shell pm path com.android.chrome | grep '^package:'
   package=com.android.chrome
-  open_app(){ adb shell am start -W -a android.intent.action.VIEW -d "$1" -p "$package"; }
+  launcher(){
+    adb shell dumpsys activity activities | grep -F 'ResumedActivity' | grep -F 'com.google.android.apps.nexuslauncher/'
+  }
+  wait_home(){
+    for attempt in {1..15}; do
+      if launcher; then return; fi
+      sleep 1
+    done
+    return 1
+  }
+  dispatch(){
+    adb shell am start -W -a android.intent.action.VIEW -d "$1" -p "$package"
+  }
+  open_app(){
+    local stage= form_pid redirected=no
+    case "$1" in
+      */__smoke) stage=smoke ;;
+      *fast) stage=fast-recovered ;;
+      *restart) stage=reopened ;;
+      *) stage=form ;;
+    esac
+    dispatch "$1"
+    form_pid=$(adb shell pidof "$package")
+    for check in {1..12}; do
+      if grep -q '^error ' "$PROGRESS"; then cat "$PROGRESS"; return 1; fi
+      if grep -Fxq "$stage" "$PROGRESS"; then return; fi
+      test "$(adb shell pidof "$package")" = "$form_pid" || return 1
+      # ChromeLauncherActivity is a trampoline, not the actual tab.
+      if adb shell dumpsys activity activities | grep -E 'ResumedActivity.*com.android.chrome/.*(ChromeTabbedActivity|FirstRunActivity)'; then return; fi
+      if [[ "$check" -ge 4 && "$redirected" == no ]] && launcher; then
+        if grep -Fxq "$stage" "$PROGRESS"; then return; fi
+        echo "Intent left Launcher foreground before $stage, refocusing Chrome PID $form_pid"
+        dispatch "$1"
+        test "$(adb shell pidof "$package")" = "$form_pid" || return 1
+        redirected=yes
+      fi
+      sleep 1
+    done
+    echo "Chrome did not become active for $stage"
+    return 1
+  }
   adb logcat -b crash -c
   open_app "$ST_ORIGIN/__smoke"
   refocused=no
@@ -27,7 +67,7 @@ if [[ "$1" == avd ]]; then
     if ! adb shell pidof "$package"; then break; fi
     # Before the first handshake only, return to the still-running browser
     # if the cold AVD has returned to Launcher. Never restart a dead process.
-    if [[ "$refocused" == no ]] && adb shell dumpsys activity activities | grep -E 'ResumedActivity.*[Ll]auncher'; then
+    if [[ "$refocused" == no ]] && launcher; then
       pid=$(adb shell pidof "$package")
       if grep -Fxq smoke "$PROGRESS"; then break; fi
       echo "Launcher took focus before smoke, returning to Chrome PID $pid"
@@ -72,6 +112,7 @@ if [[ "$1" == avd ]]; then
 fi
 if [[ "$1" == avd ]]; then
   adb shell input keyevent KEYCODE_HOME
+  wait_home
   # Repeat while still offline after entering deep idle.
   adb shell dumpsys battery unplug
   adb shell dumpsys deviceidle force-idle
@@ -82,6 +123,7 @@ if [[ "$1" == avd ]]; then
   adb shell dumpsys battery reset
   adb shell input keyevent KEYCODE_WAKEUP
   adb shell wm dismiss-keyguard
+  wait_home
 else
   xcrun simctl terminate "$UDID" com.apple.mobilesafari
 fi
