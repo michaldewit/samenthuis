@@ -22,6 +22,13 @@ jobs:
         run: python3 tests/controle.py
       - name: Test lokale update met simulaties
         run: bash tests/update-proef.sh && bash tests/stateful.sh && python3 tests/gate.py
+      - name: Lokale promotie, manifest en Proxmox-preflight
+        run: python3 tests/deployment.py && bash tests/proxmox.sh && systemd-analyze verify ops/samenthuis.service ops/samenthuis.timer
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.5'
+      - name: Onderteken lokaal met een tijdelijke testsleutel
+        run: bash tests/signing.sh
       - name: Webinterface
         run: npm --prefix web ci && npm --prefix web run build
       - name: Server testen

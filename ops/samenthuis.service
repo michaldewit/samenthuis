@@ -1,0 +1,19 @@
+[Unit]
+Description=Door beheerder gekozen SamenThuis-release toepassen
+After=docker.service tailscaled.service network-online.target
+ConditionPathExists=/srv/samenthuis/approved/release.json
+ConditionPathExists=/srv/samenthuis/current/release.json
+ConditionPathExists=!/srv/samenthuis/maintenance
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -EsB /opt/samenthuis/deploy.py apply
+TimeoutStartSec=20min
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/samenthuis
+ProtectHome=read-only
+PrivateTmp=true
+ProtectKernelTunables=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK

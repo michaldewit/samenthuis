@@ -1,6 +1,8 @@
 name: Private release
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
     tags: ['v*.*.*']
 permissions:
   contents: read
@@ -9,12 +11,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   checks:
-    uses: ./.github/workflows/ci.yml
-  security:
-    uses: ./.github/workflows/security.yml
+    if: github.event.repository.private && github.repository == 'michaldewit/samenthuis' && vars.RELEASE_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+    uses: ./.github/workflows/pr.yml
   publish:
-    needs: [checks, security]
-    if: github.event.repository.private && github.repository == 'michaldewit/samenthuis' && vars.RELEASE_ENABLED == 'true'
+    needs: checks
+    if: needs.checks.result == 'success' && github.event.repository.private && github.repository == 'michaldewit/samenthuis' && vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -22,7 +23,7 @@ jobs:
       packages: write
     env:
       IMAGE: ghcr.io/michaldewit/samenthuis
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.0.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,7 +34,11 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          git merge-base --is-ancestor HEAD origin/main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            ! git rev-parse --verify --quiet "refs/tags/$TAG" || exit 1
+          fi
+          echo "SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
@@ -41,10 +46,10 @@ jobs:
       - name: Bouw twee platformen zonder emulatie
         run: |
           for arch in amd64 arm64; do
-            docker buildx build --platform "linux/$arch" --provenance=false \
+            docker buildx build --platform "linux/$arch" --provenance=false --build-arg SOURCE_DATE_EPOCH \
               --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-              --tag "$IMAGE:$TAG-$arch" --output "type=docker,dest=/tmp/$arch.tar" .
+              --tag "$IMAGE:$TAG-$arch" --output "type=docker,rewrite-timestamp=true,dest=/tmp/$arch.tar" .
           done
       - name: Scan amd64
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -105,6 +110,9 @@ jobs:
           test -n "$COSIGN_PRIVATE_KEY" && test -n "$COSIGN_PASSWORD" || exit 1
           cosign sign --yes --key env://COSIGN_PRIVATE_KEY --use-signing-config=false --tlog-upload=false "$REF"
           cosign verify --key /tmp/cosign.pub --insecure-ignore-tlog "$REF" >/dev/null
+          python3 ops/manifest.py create "$TAG" "$GITHUB_SHA" "$REF" > release.json
+          cosign sign-blob --yes --use-signing-config=false --tlog-upload=false --new-bundle-format=false --key env://COSIGN_PRIVATE_KEY --output-signature release.sig release.json
+          python3 ops/manifest.py verify /tmp/cosign.pub release.json release.sig
       - name: Maak release met beide SBOMs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,6 +120,8 @@ jobs:
           docker buildx imagetools create --tag "$IMAGE:$TAG" "$REF"
           test "$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '$1 == "Digest:" && !seen++ {print $2}')" = "${REF##*@}"
           echo "$REF" > image.txt
-          gh release create "$TAG" --verify-tag --generate-notes --title "SamenThuis $TAG" image.txt sbom-*.spdx.json
+          args=(--target "$GITHUB_SHA")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then args=(--verify-tag); fi
+          gh release create "$TAG" "${args[@]}" --generate-notes --title "SamenThuis $TAG" image.txt release.json release.sig sbom-*.spdx.json
       - if: always()
         run: docker logout ghcr.io
