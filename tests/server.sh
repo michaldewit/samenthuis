@@ -27,6 +27,8 @@ elif [[ ${1:-} == growth ]]; then
   node tests/growth-journey.mjs
 elif [[ ${1:-} == scene ]]; then
   node tests/window-scene.mjs
+elif [[ ${1:-} == archive ]]; then
+  node tests/active-archive.mjs
 elif [[ ${1:-} == acceptance ]]; then
   node tests/acceptance.mjs
 elif [[ ${1:-} == browser ]]; then

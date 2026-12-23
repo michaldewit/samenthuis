@@ -38,7 +38,7 @@ jobs:
       - name: Samen Groeien van afvinken tot jaaroverzicht
         env:
           ST_GROWTH_IMAGES: ${{ runner.temp }}/groei
-        run: bash tests/server.sh growth && bash tests/server.sh scene
+        run: bash tests/server.sh growth && bash tests/server.sh scene && bash tests/server.sh archive
       - name: Bewaar synthetische Samen Groeien-schermen
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

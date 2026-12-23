@@ -85,7 +85,7 @@ Na de webbuild draaien `bash tests/server.sh scene`, `bash tests/server.sh andro
 
 ### Toestellen, hoofdstukken en herbarium
 
-Schema 12 registreert per browser en bewoner de laatst gemelde wachtrijtoestand achter dezelfde sessie- en CSRF-controles als mutaties. Oude revisies en epochs worden geweigerd. Herstel wisselt de epoch en verwijdert sessiekoppelingen. Een opgeslagen melding kan verouderd zijn zodra een tab afsluit of lokaal schrijft. Oudere clients en opgeschoonde browseropslag kunnen onbekende acties bevatten. Daarom blijven automatische en bevestigde sterfte uitgeschakeld. Het herstelvenster blijft informatief.
+Schema 12 registreert per browser en bewoner de laatst gemelde wachtrijtoestand achter dezelfde sessie- en CSRF-controles als mutaties. Oude revisies en epochs worden geweigerd. Herstel wisselt de epoch en verwijdert sessiekoppelingen. Een opgeslagen melding kan verouderd zijn zodra een tab afsluit of lokaal schrijft. Oudere clients en opgeschoonde browseropslag kunnen onbekende acties bevatten. Schema 13 gebruikt deze meldingen uitsluitend voor een herstelbaar plantarchief.
 
 Het handmatige herbarium bewaart en herstelt eigen, ongeplaatste stekjes uit opslag. Het verandert groei, potten, eigendom en verdiende soorten niet. De twee extra soorten zijn krulvaren en bergpalm. Seizoenscollecties keren jaarlijks terug. Voorwerpen behouden ook in een ander seizoen hun naam, afbeelding en plek.
 
@@ -99,6 +99,12 @@ Soorten, winkelvoorraad en seizoenen staan in `data/planten-en-decor.json`. De v
 
 Het [CI-plan voor een wegwerp-VM](ci-op-proxmox.md) beschrijft Linux-verificatie met optionele eenmalige runnerregistratie. De samenvoegcontrole en iOS-job behouden de bestaande hosted routing.
 
-### Hervatting
+### Herstelbaar archief voor de actieve plant
 
-Vóór samenvoegen zijn actuele volledige controles nodig, inclusief WebKit, Android Emulator en iOS Simulator. De GitHub-minutenlimiet en de lokale hardware- en downloadbeperkingen verhinderen dat bewijs op dit checkpoint. Een latere sterfteroute vereist een protocol dat alle bekende clients daadwerkelijk kan stilzetten, de afwezigheid van oudere wachtrijen kan aantonen en toestemming kan intrekken na correctie of nieuwe lokale activiteit.
+Beide archiefinstellingen staan standaard uit. Na de expliciete waarschuwing loopt per bewoner een herstelperiode van 48 echte uren. De server herberekent de conditie en controleert afwezigheid, voorkeuren, waarschuwing en revisie bij elke bevestiging. Voor een gedeelde plant bevestigen beide bewoners zelfstandig. De eerste bevestiging geldt vijf minuten op één revisie. Een nieuw besluit, een onbekende sessie, een gemelde wachtrij of conflict maakt de doorgang ongeldig.
+
+Alle geregistreerde browsers moeten een lege wachtrij op de huidige revisie en epoch hebben gemeld in de afgelopen 45 seconden. Iedere browser moet een geldige gekoppelde sessie hebben. Een ongekoppelde oude sessie blokkeert ook na uitloggen of terugzetten. Een browser die net wegvalt of schrijfacties buiten het bereik van de server kan bewaren, is daarmee technisch niet wereldwijd uit te sluiten. Daarom is de uitkomst uitsluitend een omkeerbare weergave en logboekregel. Groei, bezit, plaatsingen, stekjes en zaden krijgen geen aparte transactie. De bewoner kan kosteloos herstellen vanaf de vensterbank of het herbarium. Bij een bevestigde late taak of correctie kan de server herstel direct afleiden, inclusief verbeteringen die op de eerdere archiefdatum hadden gegolden.
+
+### Hervatting en samenvoegen
+
+Draai de verplichte PR-controles opnieuw zodra de GitHub-minuten terugkeren. Gebruik `gh run rerun RUN_ID` voor de laatste Pull request-run van PR 21 en controleer dat alle zeven jobs op dezelfde kandidaat groen staan. De lokale proef `bash tests/server.sh archive` oefent de instellingen, waarschuwing, archief en herstel door de interface. De Go-proeven oefenen twee toestemmingen, replay, stale revisies, afwezigheid, conflicten, oude sessies en late bevestiging. Chromium emuleert de mobiele weergave. Linux WebKit, Android Emulator en iOS Simulator vereisen aanvullend bewijs.
