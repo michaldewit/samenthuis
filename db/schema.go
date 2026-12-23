@@ -34,3 +34,6 @@ var Garden string
 
 //go:embed 011_vitality.sql
 var Vitality string
+
+//go:embed 012_devices_and_archive.sql
+var DevicesAndArchive string

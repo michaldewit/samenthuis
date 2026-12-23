@@ -73,6 +73,7 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 	}
 	m.HandleFunc("GET /api/v1/plant-photo/{plant}", auth(plantPhoto(d)))
 	m.HandleFunc("POST /api/v1/plant-photo/{plant}", auth(plantPhoto(d)))
+	m.HandleFunc("POST /api/v1/sync-observation", auth(syncObservation(d)))
 	m.HandleFunc("POST /api/v1/push", auth(subscribe(d)))
 	m.HandleFunc("POST /api/v1/logout", auth(func(w http.ResponseWriter, r *http.Request, s Session, k string) {
 		if _, e := d.Exec("delete from session where token=?", k); e != nil {

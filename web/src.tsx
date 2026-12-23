@@ -46,6 +46,7 @@ import {
   exclusive,
   cache,
   pending,
+  browserIdentity,
   enqueue,
   remove,
   type Action,
@@ -270,6 +271,20 @@ function App() {
       try {
         const q = await pending(actor);
         show(q);
+        let confirmed = data.session;
+        const observe = async (State: string) => {
+          try {
+            const Device = await browserIdentity(actor);
+            if (start !== generation) return;
+            await request("sync-observation", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-CSRF": confirmed.CSRF },
+              body: JSON.stringify({ Device, State, Epoch: confirmed.Epoch, Revision: confirmed.Rev }),
+            });
+          } catch {
+            // An unavailable observation is never treated as synchronization.
+          }
+        };
         try {
           await cache(data);
           if (start !== generation) return;
@@ -282,6 +297,7 @@ function App() {
           if (a.Epoch !== data.session.Epoch) {
             check(true);
             notify("Herstelde database. Controleer de oude actie.");
+            await observe("conflict");
             return;
           }
           let result: Response;
@@ -299,7 +315,9 @@ function App() {
             return;
           }
           if (!result.ok) {
-            check([400, 409].includes(result.status));
+            const rejected = [400, 409].includes(result.status);
+            check(rejected);
+            await observe(rejected ? "conflict" : "pending");
             notify("Controleer de laatste stand.");
             return;
           }
@@ -320,12 +338,14 @@ function App() {
             latest.session.Rev < (receipt.Rev ?? 0)
           )
             return;
+          confirmed = latest.session;
           set(latest);
           await cache(latest);
           await remove(actor, a.ID);
           show(await pending(actor));
           channel?.postMessage(actor);
         }
+        await observe((await pending(actor)).length ? "pending" : "empty");
       } catch {
         setStorage(false);
       }

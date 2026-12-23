@@ -40,7 +40,7 @@ func Copy(source, target string, restore bool) error {
 	if e = src.QueryRow("pragma user_version").Scan(&version); e != nil {
 		return e
 	}
-	if version < 3 || version > 10 {
+	if version < 3 || version > 11 {
 		if e = Ready(src); e != nil {
 			return e
 		}
@@ -102,8 +102,13 @@ func Copy(source, target string, restore bool) error {
 			return e
 		}
 	}
+	if version <= 11 {
+		if _, e = check.Exec(db.DevicesAndArchive); e != nil {
+			return e
+		}
+	}
 	if restore {
-		if _, e = check.Exec(`begin immediate;delete from session;delete from subscription;update home set epoch=lower(hex(randomblob(16))),rev=rev+1;commit`); e != nil {
+		if _, e = check.Exec(`begin immediate;delete from sync_session;delete from session;delete from subscription;update home set epoch=lower(hex(randomblob(16))),rev=rev+1;commit`); e != nil {
 			return e
 		}
 	}

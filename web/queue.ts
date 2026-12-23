@@ -74,3 +74,12 @@ export function cache<
     return { ...data, session: { ...data.session, CSRF: "" } };
   });
 }
+
+export async function browserIdentity(actor: string): Promise<string> {
+  let device = "";
+  await update<string>("device:" + actor, (old) => {
+    device = old || crypto.randomUUID();
+    return device;
+  }, durable);
+  return device;
+}
