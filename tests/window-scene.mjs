@@ -44,6 +44,7 @@ try {
   const entry = page.getByRole("button", { name: /Onze vensterbank/ });
   await entry.waitFor();
   await page.setViewportSize({width: 360, height: 850});
+  assert.ok(await entry.locator(".sillStart").evaluate(el=>el.clientWidth>=44 && el.clientHeight>=44));
   if (output) await page.screenshot({path:join(output,"vandaag-360.png"),scale:"css"});
   await entry.click();
   const seeds = page.locator(".sillForeground [data-stage='0']");
