@@ -140,6 +140,14 @@ try {
       await button("Verplaatsen").click();
       await button("Kies plek in 3D · Groot raam").click();
       await page.getByText(shared.Name+" gaat naar de oude plek.",{exact:true}).waitFor();
+      for(const width of [1280,400]){
+        await page.setViewportSize({width,height:760});
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const buttonRect=await button("Verplaats bevestigen").boundingBox();
+        const bodyRect=await page.locator(".sheetBody").boundingBox();
+        assert.ok(buttonRect.y+buttonRect.height<=bodyRect.y+bodyRect.height,
+          "Bevestigknop valt onder de zichtbare bediening op "+width+" px");
+      }
       assert.equal(await button("Annuleren").evaluate(el=>getComputedStyle(el).color),"rgb(32, 85, 170)");
       if(process.env.ST_GROWTH_IMAGES) await page.screenshot({path:process.env.ST_GROWTH_IMAGES+"/3d-wissel.png"});
 
