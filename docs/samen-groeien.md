@@ -188,7 +188,8 @@ De volledige Go-racetest en vet slaagden, evenals de Pixel 7-browserproef met tw
 
 - [x] **1 · Eigen huisstijl** via Vandaag → Onze vensterbank → Ons huis → Uiterlijk. Vier gratis gevels, kleur, deur, gordijnen en bakken. Dezelfde lokale catalogus in Go en React. Het voorbeeld blijft lokaal tot opslaan. De gedeelde versie staat los van bezit, plaatsingen en verplaatsingsherstel. Een verouderde versie wordt geweigerd.
 - [x] **4 · Levend straatbeeld** met Amsterdamse lichtmomenten om 06, 10, 17, 19 en 23 uur, verlichte ramen, kat en seizoensgroen. Dagelijks uiterlijk laat de seizoenslaag weg. Het kleine weersymbool blijft de virtuele bonus aangeven, ook bij maanlicht.
-- [ ] **2 en 3** volgen apart. Gebruik de bestaande kamerankers voor taken en de bestaande inventaris voor interieurcollecties.
+- [x] **2 · Functionele kamers** staat in fase B hieronder.
+- [ ] **3 · Interieurcollecties** volgt met de bestaande inventaris en kamerlagen.
 
 Schema 16 voegt twee velden aan house_state toe. Eerdere huishoudens beginnen met het blauwe grachtenpand. Maak vooraf een export en bewaar de oude datamap met de oude image voor terugkeer. Geen wijziging van beloningen of afhankelijkheden.
 
@@ -197,3 +198,15 @@ Lokaal bij 701d0dc op basis f29ca78 geslaagd: TypeScript/Vite, Go race (incl. ja
 [Voor](https://github.com/michaldewit/samenthuis/blob/91740cf152e121dd73125e2992c50cc8b2a570ab/groei/zon/zon-360.png) · [14 nieuwe schermen](https://github.com/michaldewit/samenthuis/tree/35ffb875b94fb959f6cff901bf9db7bcfb7a3afa/groei/gevels) uit Chromium op 360, 400, 900 en 1280 px. Synthetische bewoners, gecontroleerde klok en seizoensveld voor de vijf lichtbeelden.
 
 Trivy bron en compacte scratch-image zonder HIGH/CRITICAL, Compose inclusief herstel geslaagd. systemd-analyze --user verify slaagde, systeemmodus kan hier niet naar /run/systemd schrijven. Geen officiële multistage-build wegens beperkte schijfruimte. Geen nieuwe Renovate-validatorrun (config ongewijzigd), WebKit, Android-emulator, iOS-simulator of volledige hosted gate. Herhaal de volledige CI zodra er minuten zijn. Geen uitrol.
+
+### Fase B · Functionele kamers
+
+Via **Vandaag → Onze vensterbank → Ons huis → Ruimte** toont **Taken** de open beurten uit de bestaande huishoudplanning. De compacte lijst opent het taakdetail van Vandaag, inclusief de normale afhandeling en ontvangstbevestiging. Terug, Escape en afronden brengen je naar dezelfde kamer. De kamer krijgt 90 seconden een statische glans na bevestiging, ook via SSE op het andere scherm. Terugdraaien verwijdert de glans als er geen andere recente afronding in die ruimte is.
+
+De koppeling staat in web/roomTasks.tsx en gebruikt vaste sjabloon-ID’s. Balkon en tuin delen het werk voor de buitenruimte. Eigen sjablonen en taken zonder duidelijke kamer staan in de gewone taakoverzichten. De API geeft een bevestigingstijd uit SQLite mee. Een tijdcorrectie behoudt de oorspronkelijke bevestigingstijd voor het kamerbeeld. Er is geen nieuwe migratie, dependency of beloningsregel.
+
+[Schermafbeeldingen op 360, 400, 900 en 1280 px](https://github.com/michaldewit/samenthuis/tree/3c58cbb08f0a150ea37089356002e092c3945eeb/groei/kamertaken) tonen zes ruimtes, hetzelfde taakdetail en de keuken vóór, tijdens en na offline synchronisatie. Alle gegevens zijn synthetisch.
+
+Appcommit `1941c4d4e20b081cc476b14a6ca228236484433a`. De regressieproef voor overnemen, uitstellen en overslaan gebruikt sinds `891acca` het gedeelde taakdialoogvenster. Lokale build, Go-test/race/vet, release- en gateproeven en Trivy-bronscan geslaagd. WebKit, Android Emulator, iOS Simulator en de volledige hosted gate zijn voor deze fase niet uitgevoerd. Fase C en de gecombineerde lokale eindcontrole komen hierna.
+
+Chromium lokaal geslaagd met `room-tasks`, `rooms`, `scene`, `facade`, `growth`, `acceptance`, `browser`, `android` (1 Pixel 7-test) en `shared`. Alle draaiden met CLI-back-up en herstel.

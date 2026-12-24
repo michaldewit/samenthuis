@@ -36,3 +36,5 @@ De bediening van planten en kamers en de lokale mobiele controles staan in [Same
 De productiebuild en de Chromium-proeven voor kamers en vensterbank zijn lokaal uitgevoerd op 360, 400, 900 en 1280 px. Groei, archief en het Android-profiel met twee sessies zijn tijdens de aanpassing gecontroleerd. De laatste visuele wijziging aan de plantenbak is afzonderlijk met de scène- en kamerproeven gecontroleerd. Geen fysieke telefoons of WebKit getest. Zie [beeldproef](samen-groeien.md#één-plantenbak-en-herkenbare-groeiplanten).
 
 De schermcontrole van de virtuele wolken staat in [Samen Groeien](samen-groeien.md#vier-luchten-op-vandaag).
+
+Bij Samen Groeien controleert `bash tests/server.sh room-tasks` na de webbuild kamertaken, dezelfde taakafhandeling, offline wachten, SSE op het tweede scherm, één geboekte groeibron en ongedaan maken.
