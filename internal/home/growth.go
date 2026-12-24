@@ -82,14 +82,14 @@ func grow(tx *sql.Tx, a Action, now int64) error {
 		date = day(time.UnixMilli(at))
 		if a.Kind == "correct" {
 			// Preserve original eligibility and rule inputs. Historic chores have no source.
-			_, err = tx.Exec(`insert into growth_source select ?,g.local_day,g.rule,g.estimate,g.task,g.discretionary,g.base,g.boost,g.percent
+			_, err = tx.Exec(`insert into growth_source(completion_id,local_day,rule,estimate,task,discretionary,base,boost,percent) select ?,g.local_day,g.rule,g.estimate,g.task,g.discretionary,g.base,g.boost,g.percent
    from completion c join growth_source g on g.completion_id=c.id where c.occurrence_id=? order by c.rowid desc limit 1`, id, a.Target)
 		} else {
 			boost, e := occurrenceCloud(tx, a.Target, time.UnixMilli(at))
 			if e != nil {
 				return e
 			}
-			_, err = tx.Exec("insert into growth_source values(?,?,1,?,?,?,?,?,?)", id, date, estimate, task, extra, drops(estimate), boost.ID, max(100, boost.Percent))
+			_, err = tx.Exec("insert into growth_source(completion_id,local_day,rule,estimate,task,discretionary,base,boost,percent) values(?,?,1,?,?,?,?,?,?)", id, date, estimate, task, extra, drops(estimate), boost.ID, max(100, boost.Percent))
 		}
 		if err != nil {
 			return err

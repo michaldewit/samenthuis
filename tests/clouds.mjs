@@ -17,9 +17,10 @@ epoch=date(1970,1,1)
 d=sqlite3.connect(sys.argv[1])
 for kind,day_indices,category,minutes in (
  ('stapel',(1,5),'Keuken',8),('regen',(2,7),'Schoonmaak',20),
- ('storm',(6,),'Woning',35),('sluier',(4,),'Organisatie',20)):
+ ('zon',(3,),'Keuken',8),('storm',(6,),'Woning',35),('sluier',(4,),'Organisatie',20)):
  day=next(today-timedelta(days=i) for i in range(8) if ((today-timedelta(days=i)-epoch).days%8) in day_indices)
  schedule=d.execute("select p.id from schedule p join task t on p.task_id=t.id where t.category=? limit 1",(category,)).fetchone()[0]
+ if kind=="zon": schedule="T03"
  slot='10:37'
  due=int(datetime(day.year,day.month,day.day,10,37,tzinfo=z).timestamp()*1000)
  d.execute("update schedule set rule=json_object('kind','daily','slots',json_array('10:37')) where id=?",(schedule,))
@@ -44,13 +45,13 @@ try {
  await page.getByRole("button",{name:"Aanmelden",exact:true}).tap();
  await page.getByRole("heading",{name:"Vandaag",exact:true}).waitFor();
  await page.waitForFunction(()=>!!localStorage.getItem("active"));
- for(const [width,id,percent,max] of [[360,"stapel",115,6],[400,"regen",120,12],[360,"storm",125,25],[400,"sluier",120,12]]){
+ for(const [width,id,percent,max] of [[360,"stapel",115,6],[400,"regen",120,12],[360,"storm",125,25],[400,"sluier",120,12],[360,"zon",115,6]]){
    hero=id;
    await page.setViewportSize({width,height:850});
    await page.reload();
    await page.locator('[data-weather-cloud="'+id+'"]').waitFor({state:"attached"});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-   const trigger=page.getByRole("button",{name:/Virtuele .*wolk .*uitleg/});
+   const trigger=page.getByRole("button",{name:/Spelweer .*uitleg/});
    for(const size of [360,400,900,1280]){
      await page.setViewportSize({width:size,height:850});
      await page.evaluate(()=>window.scrollTo(0,0));
@@ -64,13 +65,13 @@ try {
    await page.keyboard.press("Enter");
    const dialog=page.getByRole("dialog");
    await dialog.getByText(/oorspronkelijke plandatum/).waitFor();
-   assert.match(await dialog.innerText(),/virtuele wolk/);
+   assert.match(await dialog.innerText(),/spelweer/);
    await shot("uitleg-"+id);
    await page.keyboard.press("Escape");
    await page.waitForFunction(()=>document.activeElement?.matches(".heroCloud"));
 
    const button=page.getByRole("button",{name:new RegExp("^Proef "+id)});
-   assert.match(await button.innerText(),new RegExp("Tot "+max+" druppels"));
+   assert.match(await button.textContent(),new RegExp("Tot "+max+" druppels"));
    assert.equal(await button.locator(".cloudChip").getAttribute("aria-label").then(s=>s.endsWith(percent+" procent")),true);
    assert.ok(await button.locator(".dropQuote .cloudChip").evaluate(el=>{
      const icon=el.parentElement.querySelector("svg").getBoundingClientRect();
@@ -86,6 +87,15 @@ try {
    await shot("detail-"+id+"-"+width);
    await page.keyboard.press("Escape");
  }
+ hero="helder";
+ await page.reload();
+ await page.getByRole("heading",{name:"Vandaag",exact:true}).waitFor();
+ assert.equal(await page.locator(".heroCloud").count(),0);
+ await shot("helder-360");
+ await page.getByRole("button",{name:"Afvinken · Proef zon",exact:true}).tap();
+ await page.getByText("+6 druppels voor je plant · Zonneschijn",{exact:false}).waitFor();
+ await shot("zon-bevestigd");
+ await page.setViewportSize({width:400,height:850});
  await page.getByRole("button",{name:"Afvinken · Proef stapel",exact:true}).tap();
  await page.getByText("+6 druppels voor je plant · Stapelwolk",{exact:false}).waitFor();
  await shot("bevestigd");
@@ -104,5 +114,5 @@ try {
  await page.getByText("Samen Groeien tonen").waitFor();
  await page.keyboard.press("Escape");
  assert.equal(await page.locator(".cloudChip,[data-weather-cloud],.heroCloud,[data-sky]").count(),0);
- console.log("OK vier wolken, voorvertoning, toetsenbord, echte bonus en verbergen");
+ console.log("OK vijf weersbeelden, voorvertoning, toetsenbord, echte bonus en verbergen");
 } finally { await browser.close(); }

@@ -43,3 +43,6 @@ var ActiveArchive string
 
 //go:embed 014_clouds.sql
 var Clouds string
+
+//go:embed 015_sun.sql
+var Sun string

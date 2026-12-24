@@ -2,7 +2,9 @@ package home
 
 import (
 	"encoding/json"
+	"github.com/michaldewit/samenthuis/db"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -34,6 +36,33 @@ func TestCloudReplayAndCarry(t *testing.T) {
 	}
 	if got := h.garden(h.a).Plants[1].Total; got != 6 {
 		t.Fatal(got)
+	}
+	// Exercise an actual schema-14 backup through restoration and startup.
+	if _, err := h.d.Exec("alter table growth_source drop column boost; alter table growth_source drop column percent; pragma user_version=13"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.d.Exec(db.Clouds); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.d.Exec("update growth_source set boost='stapel',percent=115"); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(t.TempDir(), "restored.db")
+	backup := filepath.Join(t.TempDir(), "schema14.db")
+	if _, err := h.d.Exec("vacuum into ?", backup); err != nil {
+		t.Fatal(err)
+	}
+	if err := Copy(backup, target, true); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := Open(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restored.Close()
+	savedAward, err := occurrenceCloud(restored, "wolken", at)
+	if err != nil || savedAward != forecast {
+		t.Fatal(savedAward, err)
 	}
 	if code := applyAt(h.d, h.a, Action{ID: token(), Epoch: h.epoch, Kind: "undo", Version: 2, Target: "wolken"}, at.Add(time.Minute)); code != 200 {
 		t.Fatal(code)
@@ -67,7 +96,7 @@ func TestCloudReplayAndCarry(t *testing.T) {
 func TestCaughtUpAfterAbsence(t *testing.T) {
 	h := household(t)
 	original := time.Date(2027, 10, 31, 0, 0, 0, 0, zone)
-	for cloudFor(original, "Keuken", 20).ID != "" {
+	for cloudFor(original, "Keuken", 20, "alternate").ID != "" {
 		original = original.AddDate(0, 0, 1)
 	}
 	at := original.AddDate(0, 0, 10)
@@ -105,9 +134,9 @@ func TestCaughtUpAfterAbsence(t *testing.T) {
 func TestCloudCatalogueYear(t *testing.T) {
 	var catalogue struct {
 		Tasks []struct {
-			Category string
-			Minutes  int
-			Rule     Rule
+			Category, Rotation string
+			Minutes            int
+			Rule               Rule
 		}
 	}
 	raw, err := os.ReadFile("../../data/taken.nl.json")
@@ -117,7 +146,7 @@ func TestCloudCatalogueYear(t *testing.T) {
 	if err = json.Unmarshal(raw, &catalogue); err != nil {
 		t.Fatal(err)
 	}
-	start := time.Date(2026, 1, 1, 0, 0, 0, 0, zone)
+	start := time.Date(2027, 1, 1, 0, 0, 0, 0, zone)
 	totals := map[string]int{}
 	for _, cadence := range []int{1, 2, 4} {
 		base, total := 0, 0
@@ -129,7 +158,7 @@ func TestCloudCatalogueYear(t *testing.T) {
 					continue
 				}
 				n := drops(task.Minutes)
-				b := boosted(n, cloudFor(date, task.Category, task.Minutes))
+				b := boosted(n, cloudFor(date, task.Category, task.Minutes, task.Rotation))
 				if b >= 2*n || 4*b > 5*n {
 					t.Fatal(n, b)
 				}
@@ -142,7 +171,7 @@ func TestCloudCatalogueYear(t *testing.T) {
 		}
 		t.Logf("365 dagen, ritme %d: %d → %d druppels, %d → %d zaden met 20 druppels per zaad", cadence, base, total, base/20, total/20)
 	}
-	if len(totals) != 5 {
+	if len(totals) != 6 {
 		t.Fatal(totals)
 	}
 	for i, p := range map[int]int{2: 0, 4: 110, 6: 115, 8: 120, 90: 120} {
@@ -154,4 +183,44 @@ func TestCloudCatalogueYear(t *testing.T) {
 	if e := catchup(Rule{Kind: "daily"}, start, start, start.AddDate(0, 0, 30), day(start.AddDate(0, 0, 1))); e.ID != "" {
 		t.Fatal(e)
 	}
+}
+
+func TestSunReplay(t *testing.T) {
+	h := household(t)
+	at := time.Date(2026, 12, 24, 12, 0, 0, 0, zone)
+	if cloudOn(at.AddDate(0, 0, -8)).ID != "" || cloudFor(at, "Katten", 8, "anyone").ID != "" || cloudFor(at, "Keuken", 8, "alternate").ID != "" {
+		t.Fatal("onverwachte zonbonus")
+	}
+	if _, err := h.d.Exec("insert into occurrence(id,schedule_id,original_day,slot,due_at,snapshot) values('zondag','T03',?,'08:00',?,json_object('minutes',8))", day(at), slotTime(at, "08:00").UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	e, err := occurrenceCloud(h.d, "zondag", at)
+	if err != nil || e.ID != "zon" || boosted(5, e) != 6 {
+		t.Fatal(e, err)
+	}
+	for i, kind := range []string{"done", "undo", "done"} {
+		a := Action{ID: token(), Epoch: h.epoch, Version: i + 1, Kind: kind, Target: "zondag"}
+		for range 2 {
+			if code := applyAt(h.d, h.a, a, at.AddDate(0, 0, 5*i)); code != 200 {
+				t.Fatal(code)
+			}
+		}
+		if got := h.garden(h.a).Plants[1].Total; got != []int{6, 0, 6}[i] {
+			t.Fatal(got)
+		}
+	}
+	// A normal task is corrected through undo and a new completion.
+	if code := applyAt(h.d, h.a, Action{ID: token(), Epoch: h.epoch, Version: 4, Kind: "undo", Target: "zondag"}, at.AddDate(0, 0, 11)); code != 200 {
+		t.Fatal(code)
+	}
+	minutes, other := 4, 4
+	action := Action{ID: token(), Epoch: h.epoch, Version: 5, Kind: "done", Target: "zondag", Minutes: &minutes, Other: &other}
+	if code := applyAt(h.d, h.a, action, at.AddDate(0, 0, 12)); code != 200 {
+		t.Fatal(code)
+	}
+	garden := h.garden(h.a)
+	if garden.Plants[1].Total != 3 || garden.Plants[2].Total != 3 {
+		t.Fatal(garden.Plants)
+	}
+
 }

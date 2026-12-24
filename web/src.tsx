@@ -975,8 +975,7 @@ function App() {
             {sheet === "weather" && state.garden?.Visible && state.cloud && (
               <Sheet title={state.cloud.Label} message={message} close={close}>
                 <p><CloudChip event={state.cloud}/> {state.cloud.Effect}</p>
-                <p>Deze virtuele wolk geeft extra druppels bij geplande taken met dit symbool. Het weer buiten speelt geen rol.</p>
-                <p>De oorspronkelijke plandatum bepaalt de wolk. Een oudere taak kan dus een andere wolk hebben. Wachten verandert die niet.</p>
+                <p>Het spelweer op de oorspronkelijke plandatum bepaalt de bonus. Wachten verandert die niet.</p>
               </Sheet>
             )}
             {sheet === "sill" && state.garden?.Visible && (
@@ -1340,7 +1339,7 @@ function App() {
                             <Clock3 />
                             <div>{time.slice(11)} {template?.title}
                             {state.garden?.Visible && !!template?.dropsMax &&
-                              <small className="dropQuote">Tot {dropText(cloud?.Maximum ?? template.dropsMax)} {cloud && <CloudChip event={cloud}/>}</small>}
+                              <small className="dropQuote"><Droplet aria-hidden="true"/>Tot {cloud?.Maximum ?? template.dropsMax}<span className="shortDrops"> druppels</span> {cloud && <CloudChip event={cloud}/>}</small>}
                             </div>
                           </div>
                         ));
@@ -1431,15 +1430,13 @@ function App() {
                                 <strong>{t.title}</strong>
                                 <span className="sub">
                                   {state.garden?.Visible && t.dropsMax ?
-                                    <span className="dropQuote"><Droplet/>Tot {dropText(t.dropsMax)}
+                                    <span className="dropQuote"><Droplet aria-hidden="true"/>Tot {t.dropsMax}<span className="shortDrops"> druppels</span>
                                       {t.dropBoost && <CloudChip event={t.dropBoost}/>}
                                     </span> : <><Clock3/>{t.minutes} min</>}
-                                  {state.garden?.Visible && t.dropBoost ?
-                                    <span>{t.slot}{t.day !== state.today && " · " + t.day}</span> :
-                                    t.slot.includes(":") && t.slot.length <= 12 && " · " + t.slot}
+                                  {t.day === state.today && t.due <= Date.now() && t.slot.includes(":") && t.slot.length <= 12 && " · " + t.slot}
                                   {budget && state.garden?.Visible && t.dropsMax && " · " + t.minutes + " min"}
                                   {budget && " · " + (t.physical ?? "onbekend")}
-                                  {!(state.garden?.Visible && t.dropBoost) && t.day !== state.today && " · " + t.day}
+                                  {t.due <= Date.now() && t.day !== state.today && " · " + date(t.day,{day:"numeric",month:"short"})}
                                 </span>
                                 {queue.some((a) => a.Target === t.id) && (
                                   <small>
@@ -1455,7 +1452,8 @@ function App() {
                                   <small>
                                     gepland{" "}
                                     {new Date(t.due).toLocaleString("nl-NL", {
-                                      timeZone: "Europe/Amsterdam",
+                                      timeZone: "Europe/Amsterdam", hour:"2-digit", minute:"2-digit",
+                                      ...(t.day !== state.today ? {day:"numeric",month:"short"} : {}),
                                     })}
                                   </small>
                                 )}
@@ -1508,9 +1506,9 @@ function App() {
                                   </div>
                                 </div>
                                 {state.garden?.Visible && t.dropsMax &&
-                                  <small>De druppels kunnen worden verdeeld. Extra herhalingen kunnen minder opleveren.</small>}
+                                  <small>Bij samen doen delen jullie de druppels.</small>}
                                 {state.garden?.Visible && t.dropBoost && <p><CloudChip event={t.dropBoost}/> {t.dropBoost.Label} · {t.dropBoost.Effect}. Basis {dropText(t.dropsBase ?? t.dropsMax ?? 0)}.
-                                  {t.dropBoost.ID !== "inhaal" && " De wolk hoort bij de oorspronkelijke plandatum en verandert niet door te wachten."}</p>}
+                                  {t.dropBoost.ID !== "inhaal" && " Het spelweer hoort bij de oorspronkelijke plandatum."}</p>}
                                 <dl>
                                   <div>
                                     <dt>Verantwoordelijk</dt>
