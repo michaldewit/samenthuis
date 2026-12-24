@@ -224,3 +224,11 @@ Commits `a5c8e51` (catalogus en server), `24152a8` (keuze, materialen en regress
 Lokaal geslaagd: TypeScript/Vite, Go race en vet, gate.py, dependencies.py en Chromium met facade, room-tasks, rooms, scene, archive, clouds, acceptance, browser, android (Pixel 7) en growth inclusief CLI-herstel. De interieurproef doorloopt 360, 400, 900 en 1280 px, beide bewoners, toetsenbord, verminderde beweging, gelijktijdig bewerken, offline opslaan, opnieuw kiezen van Origineel en herstel. Fysieke telefoons, WebKit en OS-emulatie zijn voor deze fase niet getest. De gecombineerde eindcontrole en merge volgen na beeldreview.
 
 [14 beelden van de vier interieurs, stijlkeuze en combinatie met een eigen pot](https://github.com/michaldewit/samenthuis/tree/1f7c784746ddc0bde4e04678072a9d38554f15f1/groei/interieur).
+
+### Proef met een ruimtelijke woning
+
+Via het huis op Vandaag of **Onze vensterbank → Bekijk het huis in 3D** opent een orthografische miniatuur. Een tik op de buitenweergave opent vier kamers. De knoppen tonen bevestigde afrondingen van vandaag en open taken uit de gewone planning. Een kamer opent de bestaande kamerbediening. Bij ontbrekend WebGL verschijnt het bestaande straatbeeld met dezelfde navigatie.
+
+De proef gebruikt Three.js 0.188.0 met één WebGL-renderer, een begrensde pixeldichtheid, tekenen op aanvraag en een overgang van 400 ms. Verminderde beweging schakelt de beweging uit. Het losse pakket kost ongeveer 135 kB gzip. De service worker haalt het mee op voor offline gebruik. De eerste scène is een geometrische proef voor camera en bediening.
+
+Volgende bouwstap: werk de vier gevelsilhouetten en kamermeubels uit, verbind bestaande planten en voorwerpen met echte 3D-ankers, maak de zoom naar de gekozen kamer doorlopend, en breid het weer en de woonomgeving uit. Plaatsing, eigendom, verplaatsing en terugdraaien lopen via de bestaande kamerbediening en SQLite-acties. De proef wijzigt geen schema.

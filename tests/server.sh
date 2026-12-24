@@ -27,6 +27,8 @@ elif [[ ${1:-} == growth ]]; then
   node tests/growth-journey.mjs
 elif [[ ${1:-} == clouds ]]; then
   node tests/clouds.mjs
+elif [[ ${1:-} == miniature ]]; then
+  node tests/miniature.mjs
 elif [[ ${1:-} == facade ]]; then
   node tests/facade.mjs
 elif [[ ${1:-} == room-tasks ]]; then

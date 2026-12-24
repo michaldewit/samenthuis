@@ -1,0 +1,13 @@
+.miniatureCanvas {position:relative;aspect-ratio:1.45;overflow:hidden;border-radius:20px;background:radial-gradient(ellipse at 30% 15%,#fff4d3,#cbe4dc 65%,#abc4b7);margin-bottom:10px}
+.miniatureFallback .street {position:absolute;width:100%;height:100%;inset:0;mask:none}
+.miniature ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:12px 0}
+.miniature li button {display:grid;text-align:left;gap:3px;min-height:54px;width:100%;height:100%}
+.miniatureCanvas:is([data-weather="regen"],[data-weather="storm"])::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(110deg,transparent 0 29px,#d9ecff88 30px 31px,transparent 32px 55px);
+  mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 10px 28px);
+  animation:miniRain 1s linear 6;
+}
+.miniatureCanvas[data-weather="storm"] {background:linear-gradient(135deg,#a8aebd,#65788e)}
+@keyframes miniRain {from {mask-position:0 -28px} to {mask-position:0 0}}
+@media(prefers-reduced-motion:reduce) {.miniatureCanvas::after {animation:none!important}}

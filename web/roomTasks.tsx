@@ -20,7 +20,7 @@ type RoomTask = {
   confirmedAt?: number | null;
 };
 
-export function tasksInRoom(tasks: readonly RoomTask[], room: string) {
+export function tasksInRoom<Task extends RoomTask>(tasks: readonly Task[], room: string) {
   const key = ["Balkon", "Tuin"].includes(room) ? "Buiten" : room;
   const templates: readonly string[] = Object.hasOwn(roomTemplates, key)
     ? roomTemplates[key as keyof typeof roomTemplates]

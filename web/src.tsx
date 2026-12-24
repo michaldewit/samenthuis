@@ -173,6 +173,7 @@ const groups: [string, RegExp][] = [
   ["Overig", /.*/],
 ];
 const api = "/api/v1/";
+const Miniature = lazy(() => import("./miniature"));
 const HousePanel = lazy(() => import("./house"));
 const OutsidePanel = lazy(() => import("./outside"));
 const dropText = (amount: number) => amount + (amount === 1 ? " druppel" : " druppels");
@@ -185,6 +186,7 @@ function App() {
   const visitGarden = (next:string)=>{setFromGarden(sheet);open(next)};
   const [place, setPlace] = useState("");
   const [room, chooseRoom] = useState("Woonkamer");
+  const [fromMiniature, setFromMiniature] = useState(false);
   const [fromRoom, setFromRoom] = useState(false);
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
   const [sheet, setSheet] = useState("");
@@ -193,6 +195,7 @@ function App() {
     setSheet(next);
   };
   const arrange = (slot = "") => {
+    setFromMiniature(false);
     setPlace(slot);
     chooseRoom("Woonkamer");
     expandRoomTasks(false);
@@ -586,7 +589,7 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside", "weather", "exterior"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside", "weather", "exterior", "miniature"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
@@ -986,7 +989,7 @@ function App() {
                 onCloud={()=>open("weather")}
                 cloud={state.garden?.Visible ? state.cloud : undefined}
                 home={streetHome}
-                onHouse={household ? ()=>arrange() : undefined}
+                onHouse={household ? ()=>open("miniature") : undefined}
                 done={done}
                 total={active.filter((t) => t.status !== "skipped").length}
               />
@@ -1165,6 +1168,7 @@ function App() {
                     {state.garden.Book && <button onClick={()=>open("book")}><BookOpen aria-hidden="true"/>Plantenboek</button>}
                     {state.garden.Shop && <button onClick={()=>open("shop")}><Store aria-hidden="true"/>Tuincentrum</button>}
                     {household && <button onClick={()=>arrange()}><House aria-hidden="true"/>Ons huis</button>}
+                    {household && <button onClick={()=>open("miniature")}>Bekijk het huis in 3D</button>}
                   </div>
                 </Windowsill>
               </Sheet>
@@ -1181,8 +1185,14 @@ function App() {
                   book={state.garden.Book} seat={state.garden.Seat} tend={tend}
                   climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
             )}
+            {sheet === "miniature" && household && (
+              <Sheet title="Ons huis" message={message} close={close}><Suspense fallback={<p role="status">Huis openen…</p>}>
+                <Miniature tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}
+                  enter={value=>{arrange();chooseRoom(value);setFromMiniature(true)}}/>
+              </Suspense></Sheet>
+            )}
             {(sheet === "house" || sheet === "exterior") && household && state.garden && (
-              <Sheet back={()=>open(sheet==="exterior"?"house":"sill")} title={sheet==="exterior"?"Uiterlijk":"Ons huis"} close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel
+              <Sheet back={()=>open(sheet==="exterior"?"house":fromMiniature?"miniature":"sill")} title={sheet==="exterior"?"Uiterlijk":"Ons huis"} close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel
                 exterior={sheet==="exterior"} edit={()=>open("exterior")}
                 initial={place} garden={state.garden}
                 room={room} chooseRoom={value=>{chooseRoom(value);expandRoomTasks(false)}}
