@@ -231,16 +231,17 @@ try {
   );
   const kitchen = card("Aanrecht en tafel afnemen");
   const details = kitchen.locator(".taskmain");
+  const kitchenDetail = p.getByRole("dialog", { name: "Aanrecht en tafel afnemen", exact: true });
   await details.click();
-  await kitchen.getByText("Overnemen").click();
+  await kitchenDetail.getByRole("button", { name: "Overnemen", exact: true }).click();
   await kitchen
     .getByText("Ada", { exact: true })
     .waitFor({ state: "attached" });
   await details.click();
-  await kitchen.getByText("Morgen").click();
+  await kitchenDetail.getByRole("button", { name: "Morgen", exact: true }).click();
   await kitchen.getByText(/gepland/).waitFor();
   await details.click();
-  await kitchen.getByText("Overslaan").click();
+  await kitchenDetail.getByRole("button", { name: "Overslaan", exact: true }).click();
   await kitchen.waitFor({ state: "detached" });
   await p.getByRole("button", { name: "Historie", exact: true }).click();
   await kitchen.getByText("Ongedaan maken").click();
