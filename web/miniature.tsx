@@ -9,19 +9,20 @@ import { anchors, corners, itemDisplay, roomViews } from "./miniatureLayout";
 import type { House } from "./house";
 import type { Garden, Tend } from "./growth";
 import { Archive, Fence, Settings2, Undo2 } from "lucide-react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import "./house.css";
 import "./miniature.css";
 
 type Task = Parameters<typeof tasksInRoom>[0][number] & { day:string };
 type Props = {
+  completion:(room:string)=>ReactNode;
   title:(name:string)=>void;
   worldBack:{current:(()=>void)|undefined};
   tasks:readonly Task[]; today:string; enter:(room:string)=>void; cloud?:string;
   house:House; garden:Garden; tend:Tend; pending:boolean; initialRoom:string; edit:()=>void; outside?:()=>void; waiting:ReadonlySet<string>; openTask:(id:string,room:string)=>void;
 };
 // -2 is the garden, -1 the cutaway, 0–3 are the furnished rooms.
-export default function Miniature({worldBack,title,tasks,today,enter,cloud,house,garden,tend,pending,initialRoom,edit,outside,waiting,openTask}:Props) {
+export default function Miniature({completion,worldBack,title,tasks,today,enter,cloud,house,garden,tend,pending,initialRoom,edit,outside,waiting,openTask}:Props) {
   const home=useContext(Neighbourhood);
   const views=roomViews(house);
   const [view,show]=useState(()=>views.findIndex(room=>room.name===initialRoom) >= 0
@@ -276,7 +277,7 @@ export default function Miniature({worldBack,title,tasks,today,enter,cloud,house
     if(!moving)pick("");
     show(index);
   }
-  return <div className="miniature" data-scene={view<0?"wide":"room"} data-light={light}>
+  return <div className="miniature" data-placement={!!moving} data-scene={view<0?"wide":"room"} data-light={light}>
     {failed?<div className="miniatureCanvas miniatureFallback"><Street/></div>:
       <div className="miniatureCanvas" ref={host} data-weather={view===-2?cloud:undefined}
         data-view={view===-2?"outside":selected?.name??"inside"}>
@@ -335,6 +336,7 @@ export default function Miniature({worldBack,title,tasks,today,enter,cloud,house
         </section>}
       </>}
       {!moving && <RoomTasks room={selected.taskRoom} tasks={tasks} waiting={waiting} openTask={id=>openTask(id,selected.name)} expanded={false}/>}
+      {!moving && completion(selected.taskRoom)}
     </>}
     {carried && moving && !failed && view!==-2 && <form className="roomPanel houseMove" onSubmit={e=>{
       e.preventDefault();

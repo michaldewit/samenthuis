@@ -1,3 +1,5 @@
+import { SceneBoundary } from "./SceneBoundary";
+import { tasksInRoom } from "./roomTasks";
 import { Neighbourhood } from "./facade";
 import { CloudChip, cloudNames, type Cloud } from "./clouds";
 import { GardenShop, RealPlants } from "./shop";
@@ -286,9 +288,11 @@ function App() {
         const actor = localStorage.getItem("active");
         if (actor && remember(actor)) {
           const saved = await get<State>("state:" + actor);
+          const queued = await pending(actor);
+          if (start !== generation || localStorage.getItem("active") !== actor) return;
           if (saved?.session.Actor === actor) {
             set(saved);
-            show(await pending(actor));
+            show(queued);
           }
         }
         notify("Offline · laatste bevestigde stand");
@@ -413,7 +417,8 @@ function App() {
     window.addEventListener("online", reload);
     window.addEventListener("offline", reload);
     window.addEventListener("focus", reload);
-    window.addEventListener("storage", () => {
+    const sessionChanged = (event:StorageEvent) => {
+      if (event.storageArea !== localStorage || (event.key !== null && event.key !== "active")) return;
       generation++;
       set(undefined);
       choose("Vandaag");
@@ -421,7 +426,8 @@ function App() {
       toggle(false);
       limit(false);
       location.reload();
-    });
+    };
+    window.addEventListener("storage", sessionChanged);
     // WebKit may suspend a background tab and defer its BroadcastChannel messages.
     const resume = () => {
       if (document.visibilityState === "visible") reload();
@@ -435,6 +441,7 @@ function App() {
       window.removeEventListener("online", reload);
       window.removeEventListener("offline", reload);
       window.removeEventListener("focus", reload);
+      window.removeEventListener("storage", sessionChanged);
       if (channel) channel.onmessage = null;
     };
   }, []);
@@ -847,8 +854,8 @@ function App() {
       </button>
     </Sheet>
   );
-  const completionNotice = (inRoom: boolean) => (
-    last && (!last.child || !!earned) && !history && (
+  const completionNotice = (inRoom: boolean, visibleRoom?:string) => (
+    last && (!inRoom || (visibleRoom && tasksInRoom([last],visibleRoom).length>0)) && (!last.child || !!earned) && !history && (
       <div role="status" className={inRoom ? "roomCompletion" : "toast"}>
         <span>{last.title} afgerond
         {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant{last.earnedBoost && cloudNames[last.earnedBoost] && " · "+cloudNames[last.earnedBoost]}</small>}</span>
@@ -1199,13 +1206,18 @@ function App() {
               <Sheet title={worldTitle} message={message} close={close}
                 cancel={()=>worldBack.current ? worldBack.current() : close()}
                 back={worldTitle==="Ons huis"?undefined:()=>worldBack.current?.()}
-                backLabel={worldTitle==="Kamers"?"Naar buiten":"Alle kamers"}><Suspense fallback={<p role="status">Huis openen…</p>}>
-                <Miniature worldBack={worldBack} title={setWorldTitle} house={household} garden={state.garden} tend={tend} pending={queue.length>0 || !!saving || !!failed}
+                backLabel={worldTitle==="Kamers"?"Naar buiten":"Alle kamers"}><SceneBoundary fallback={
+                  <div className="roomPanel">
+                    <p>De 3D-weergave is niet beschikbaar. Je kunt het huis in 2D openen.</p>
+                    <button className="option" onClick={()=>arrange()}>Open huis in 2D</button>
+                  </div>
+                }><Suspense fallback={<p role="status">Huis openen…</p>}>
+                <Miniature completion={name=>completionNotice(true,name)} worldBack={worldBack} title={setWorldTitle} house={household} garden={state.garden} tend={tend} pending={queue.length>0 || !!saving || !!failed}
                   initialRoom={miniatureRoom} edit={()=>{arrange();open("exterior")}}
                   outside={state.garden.Outside?()=>open("outside"):undefined}
                   waiting={blocked} openTask={(id,name)=>{setMiniatureRoom(name);openRoomTask(id)}} tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}
                   enter={value=>{arrange();chooseRoom(value);setFromMiniature(true)}}/>
-              </Suspense>{completionNotice(true)}</Sheet>
+              </Suspense></SceneBoundary></Sheet>
             )}
             {(sheet === "house" || sheet === "exterior") && household && state.garden && (
               <Sheet back={()=>open(sheet==="exterior"?"house":fromMiniature?"miniature":"sill")} title={sheet==="exterior"?"Uiterlijk":"Ons huis"} close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel
@@ -1213,7 +1225,7 @@ function App() {
                 initial={place} garden={state.garden}
                 room={room} chooseRoom={value=>{chooseRoom(value);expandRoomTasks(false)}}
                 tasks={state.tasks} waiting={blocked} openTask={openRoomTask} tasksExpanded={roomTasksExpanded}
-                pending={queue.length>0 || !!saving || !!failed || (sheet!=="exterior" && Boolean(message))} house={household} seat={state.garden.Seat} tend={tend} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense>{sheet === "house" && completionNotice(true)}</Sheet>
+                pending={queue.length>0 || !!saving || !!failed || (sheet!=="exterior" && Boolean(message))} house={household} seat={state.garden.Seat} tend={tend} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense>{sheet === "house" && completionNotice(true,household.Chapters?.find(chapter=>chapter.ID===room)?.Room ?? room)}</Sheet>
             )}
             {sheet === "outside" && household && state.garden?.Outside && (
               <Sheet title="Onze tuin" close={close} message={message}><Suspense fallback={<p role="status">Tuin openen…</p>}>

@@ -100,11 +100,14 @@ try {
           await page.locator(".roomWork li button").first().click();
           await button("Afronden").click();
           await page.locator(".roomGlow").waitFor();
+          await page.locator(".roomCompletion").waitFor();
         }
+        if(name!=="Keuken")assert.equal(await page.locator(".roomCompletion").count(),0);
         if (process.env.ST_GROWTH_IMAGES) await page.screenshot({path:process.env.ST_GROWTH_IMAGES+"/"+name+".png"});
         await button("Alle kamers").click();
         if(name==="Keuken"){
           await button(/^Keuken.*[1-9] klaar vandaag/).waitFor();
+          assert.equal(await page.locator(".roomCompletion").count(),0);
           if(process.env.ST_GROWTH_IMAGES) await page.screenshot({path:process.env.ST_GROWTH_IMAGES+"/3d-voortgang.png"});
         }
       }

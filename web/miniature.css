@@ -108,3 +108,12 @@
 @media(min-width:700px) and (min-height:630px){
   .miniature[data-scene=room] .miniatureCanvas {height:min(71dvh,720px)}
 }
+/* Leave space for the action controls on shorter desktop and mobile screens. */
+.miniature[data-placement=true][data-scene=room] .miniatureCanvas {
+  height:clamp(180px,calc(100dvh - 280px - env(safe-area-inset-bottom)),590px);
+}
+@media (max-width:600px) {
+  .miniature[data-scene=wide] .miniatureCanvas[data-view=inside] {
+    height:clamp(300px,min(73dvh,127vw),530px);
+  }
+}
