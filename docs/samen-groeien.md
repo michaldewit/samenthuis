@@ -163,3 +163,11 @@ In f10d0718dd6f115424164b68f1a4d6284ebfd0c0 ligt de lucht achter de oorspronkeli
 [Voor](https://github.com/michaldewit/samenthuis/tree/9589c90881b1c161b0b81c762001bdbee6b3a62f/groei/2.0-wolken) · [Na, inclusief uitleg en taakregels](https://github.com/michaldewit/samenthuis/tree/9bbf4be9aff1e1f0ef342dda721212c907fa6906/groei/2.0-luchten). De Chromium-proef gebruikt een synthetisch huishouden en wisselt alleen de wolk boven de straat in de snapshot voor de vier schermvarianten. De taakbedragen en bevestiging komen uit Go/SQLite.
 
 Lokaal geslaagd op deze applicatiecommit: TypeScript/Vite en `bash tests/server.sh` met achtereenvolgens `clouds`, `acceptance` en `growth`, inclusief CLI-herstel. Alle vier luchten op 360/400/900/1280 px, verminderde beweging, uitleg met Enter/Escape en focusterugkeer, Planning en verbergen zijn gecontroleerd. WebKit, OS-emulators, fysieke telefoons en volledige CI zijn in deze visuele ronde niet uitgevoerd. Volgende stap is de eindcontrole van de PR.
+
+### Lokale eindcontrole van PR #22
+
+Applicatiebron f10d071 en herstelproef 310a73b. Go-race en vet slaagden, inclusief de tests voor wolken, de daggrens, herhaling en de jaarsimulatie. De browserproef en CLI bevestigden dat de geboekte stapelwolkbonus met factor 115 na herstel exact overeenkomt met het origineel. Afhankelijkheden, releasebeslissingen, synthetische uitrol en rollback, de Compose-configuratie en alle 4096 Renovate-uitkomsten zijn gecontroleerd. De officiële Renovate-validator en systemd-validatie zijn niet herhaald voor de ongewijzigde configuratie.
+
+De gehoste [PR-run](https://github.com/michaldewit/samenthuis/actions/runs/51522415656) startte geen jobs door facturatie. WebKit, Android KVM, iOS Simulator en de volledige gehoste gate blijven onbevestigd.
+
+Trivy vond geen hoge of kritieke bevindingen in de bron van 310a73b en in het Go-programma in een lokaal scratch-image. Het officiële multistage-image is niet gebouwd wegens beperkte schijfruimte.
