@@ -982,14 +982,13 @@ function App() {
               </Sheet>
             )}
             {sheet === "book" && state.garden?.Visible && state.garden.Book && (
-              <Sheet back={()=>open("sill")} title="Plantenboek" close={close} message={message}>
-                {state.garden.Shop && <button className="option" onClick={()=>visitGarden("realPlants")}>Echte planten en foto’s</button>}
-                <PlantBook book={state.garden.Book} seat={state.garden.Seat} tend={tend}
+              <PlantBook back={()=>open("sill")} close={close} message={message}
+                  photos={state.garden.Shop ? ()=>visitGarden("realPlants") : undefined}
+                  book={state.garden.Book} seat={state.garden.Seat} tend={tend}
                   climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
-              </Sheet>
             )}
             {sheet === "house" && household && state.garden && (
-              <Sheet back={()=>open("sill")} title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel initial={place} garden={state.garden} pending={queue.length>0 || !!saving || !!failed || Boolean(message)} house={household} seat={state.garden.Seat} tend={tend} back={()=>open("sill")} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense></Sheet>
+              <Sheet back={()=>open("sill")} title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel initial={place} garden={state.garden} pending={queue.length>0 || !!saving || !!failed || Boolean(message)} house={household} seat={state.garden.Seat} tend={tend} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense></Sheet>
             )}
             {sheet === "outside" && household && state.garden?.Outside && (
               <Sheet title="Onze tuin" close={close} message={message}><Suspense fallback={<p role="status">Tuin openen…</p>}>

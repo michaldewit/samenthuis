@@ -1,41 +1,37 @@
 .houseRooms {display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 .houseRooms button,.roomSlots button {background:#e9f2fb;color:#214773;min-height:44px;padding:6px 10px;border-radius:10px}
 .houseRooms button[aria-pressed=true] {background:#d2e8ed;outline:2px solid #54838f;outline-offset:-2px}
-.roomScene {position:relative;min-height:126px;padding:9px 10px 70px;background:#e7f1f4;border-radius:15px;overflow:hidden}
-.roomScene h3,.roomScene p {margin:1px 0}
-.roomScene .roomIllustration {position:absolute;inset:auto 0 0;width:100%;height:70px}
-.room-badkamer {background:#e2f0f5}
-.room-slaapkamer {background:#edecf6}
-.room-balkon {background:#dceef5}
-.roomSlots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
-.roomSlots section {padding:8px;background:#f0f6fa;border-radius:12px;overflow-wrap:anywhere}
-.roomSlots p {margin:2px 0}
-.roomSlots svg {display:block;width:43px;height:48px}
-.houseMove {border:1px solid #abced5;padding:8px;border-radius:13px}
-
-.chapterScene {position:relative;isolation:isolate;aspect-ratio:330 / 148;overflow:hidden;border-radius:15px;margin:8px 0}
-.chapterScene > svg {position:absolute;inset:0;width:100%;height:100%}
-.chapterScene > .street {inset:0;width:100%;height:76%;mask-image:none;opacity:.55}
-.chapterScene > .sillCat {inset:auto 3% 2% auto;width:18%;height:auto}
-.chapterObject {position:absolute;width:19%;transform:translate(-50%,-85%)}
-.chapterObject svg {display:block;width:100%;height:auto;color:#274c44}
-.chapterProgress {font-size:.875rem;color:#435c74}
-.chapterScene .streetCat {display:none}
-.chapterPicker {display:flex;align-items:center;gap:12px;margin-block:12px;font-size:.9rem}
-.chapterPicker select {flex:1;min-width:0;min-height:44px}
-.ourHouse > .sillButtons button {font-size:.875rem}
-.roomSlots {grid-template-columns:1fr}
-.roomSlots section {display:flex;align-items:center;gap:6px;flex-wrap:wrap;scroll-margin:12px}
-.roomSlots section>div:first-child {flex:1}
-.roomSlots section[data-selected=true] {outline:2px solid var(--blue);outline-offset:-2px}
-.roomSlots section p {margin:0;font-size:.9rem}
-.placeOptions {width:100%;display:grid;gap:4px}
-.chapterObject {min-height:44px;min-width:44px;background:#ffffffdc;border-radius:16px;border:2px solid white;color:#185094;font-size:1.4rem}
-.chapterScene .sillCat {pointer-events:none}
-.ourHouse .chapterPicker {margin:0 0 10px}
-.chapterPicker select {background:#edf4fc;color:#194673;padding:8px;border-radius:12px}
-.ourHouse > .sillButtons {margin:8px 0}
-.ourHouse > .sillButtons button {flex:auto}
-.roomSpots {position:absolute;inset:auto 6% 10px;display:flex;justify-content:space-around}
-.roomSpot {width:48px;height:48px;border-radius:16px;background:#ffffffed;color:#1957d8;font-size:1.4rem;box-shadow:0 2px 6px #17385b25}
-.roomSpot svg {width:42px;height:42px}
+.chapterPicker,.roomTools {display:flex;align-items:center;gap:6px;margin:0 0 10px}
+.ourHouse select {background:#edf4fc;color:#194673;padding:8px;border-radius:12px;min-height:46px;width:100%;font-size:.93rem}
+.chapterPicker select {flex:1}
+.roomTools {margin:6px 0}
+.roomTools button {display:flex;align-items:center;gap:5px;flex:auto;color:#294f74;min-width:44px;min-height:44px;border-radius:14px;font-size:.88rem;font-weight:600}
+.roomTools button[aria-expanded=true],.roomTools button:hover {background:#e6f1fe}
+.roomTools svg {width:18px;height:18px}
+.roomPanel,.roomSlots section,.houseMove {margin-top:8px;padding:13px;border-radius:16px;background:#edf6f2;overflow-wrap:anywhere}
+.roomSlots section p {margin:3px 0}
+.roomSlots section .option {min-height:44px;color:var(--blue)}
+.chapterScene {position:relative;isolation:isolate;aspect-ratio:360/226;overflow:hidden;background:#d8edfa;border-radius:20px}
+.chapterScene > svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.chapterScene > .sillCat {inset:auto 4% 4% auto;width:19%;height:auto}
+.roomWindow {position:absolute;inset:0 0 30%;overflow:hidden}
+.roomWindow .street {position:absolute;inset:0;width:100%;height:100%;mask-image:none;opacity:.86}
+.roomWindow .streetCat {display:none}
+:is(.scene-counter,.scene-bed,.scene-bath,.scene-sofa,.scene-shelf) .roomWindow {
+  z-index:1;inset:6% auto auto 36%;width:33%;height:35%;border:5px solid white;border-radius:6px;box-shadow:0 4px #ce9867
+}
+.scene-shelf .roomWindow,.scene-bed .roomWindow {left:60%;height:38%}
+.scene-bath .roomWindow {left:40%}
+.roomWindow::after {content:"";position:absolute;inset:0;background:linear-gradient(to right,transparent 48%,white 48% 52%,transparent 52%),linear-gradient(transparent 30%,white 30% 35%, transparent 35%)}
+:is(.scene-balcony,.scene-roof,.scene-garden) .roomWindow::after {display:none}
+.roomSpot {position:absolute;z-index:2;transform:translate(-50%,-85%);width:16%;aspect-ratio:1;min-width:44px;min-height:44px;border-radius:50%;color:#1454b6}
+.roomSpot span {display:grid;place-items:center;width:34px;height:34px;border:2px solid white;border-radius:50%;font:600 22px/1 sans-serif;background:#f1f7ff;box-shadow:0 2px 6px #1235}
+.roomSpot svg {width:100%;height:100%;filter:drop-shadow(0 1px 2px white)}
+.roomSpot[aria-pressed=true] span {color:white;background:var(--blue)}
+.roomSpot[aria-pressed=true] svg {outline:2px solid #2464cc;border-radius:50%;background:#ffffffa6}
+.roomSpot:focus-visible {outline:3px solid var(--blue);background:#fff8}
+@media(prefers-color-scheme:dark){.chapterScene>svg,.roomWindow {filter:brightness(.88)}}
+.singleSpot {min-height:44px;width:100%;background:#edf4fc;border-radius:14px;color:#194673;font-weight:600;font-size:.92rem;padding:6px}
+.scene-roof .roomWindow {inset:25% 0 23%}
+.scene-roof .roomWindow .street {opacity:.72}
+.scene-shelf .roomWindow {height:32%}

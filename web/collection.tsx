@@ -1,3 +1,4 @@
+import { Sheet } from "./ui";
 import { useState } from "react";
 import type { Tend } from "./growth";
 import type { Climate } from "./vitality";
@@ -42,8 +43,8 @@ export function SpeciesArt({name,level}:{name:string;level:number}) {
     })}
   </svg>;
 }
-export function PlantBook({ book, seat, tend, climate, pending }: {
-  book:Book; seat:number; tend:Tend; climate?:Climate; pending:boolean;
+export function PlantBook({ back, close, message, photos, book, seat, tend, climate, pending }: {
+  back:()=>void; close:()=>void; message:string; photos?:()=>void; book:Book; seat:number; tend:Tend; climate?:Climate; pending:boolean;
 }) {
   const [selected,select] = useState("");
   const species=book.Catalogue.find(x=>x.ID===selected);
@@ -51,9 +52,10 @@ export function PlantBook({ book, seat, tend, climate, pending }: {
   const unlocked=book.Unlocked.includes(selected)||owned.some(p=>p.Seat===seat);
   const cycle=book.FreeCuttings[0];
   const archived=book.Plants.filter(p=>p.Archived);
-  return <div className="plantBook">
+  return <Sheet key={selected} back={species?()=>select(""):back} close={close} title="Plantenboek" message={message}>
+    <div className="plantBook">
     {species ? <>
-      <button className="option" onClick={()=>select("")}>Terug naar het plantenboek</button>
+
       <section className="bookDetail">
         <SpeciesArt name={species.ID} level={unlocked?5:0}/>
         <div><h3>{species.Name}</h3><em>{species.Botanical}</em><p>{species.Rarity} · {species.Fit}</p></div>
@@ -76,6 +78,7 @@ export function PlantBook({ book, seat, tend, climate, pending }: {
           <button className="option" disabled={p.Displayed} onClick={()=>void tend("bookDisplay",p.ID,p.Version,{Title:"vensterbank"})}>{p.Displayed?"Staat op de vensterbank":"Zet op de vensterbank"}</button></>}
       </section>)}
     </> : <>
+      {photos&&<button className="option" onClick={photos}>Echte planten en foto’s</button>}
       <details><summary>Herbarium</summary>
         {archived.length ? archived.map(p=><button className="option" key={p.ID} onClick={()=>select(p.Species)}>
           {p.Name || book.Catalogue.find(item=>item.ID===p.Species)?.Name}
@@ -105,5 +108,5 @@ export function PlantBook({ book, seat, tend, climate, pending }: {
         <SpeciesArt name={item.ID} level={5}/><strong>{item.Name}</strong><small>{acquired?"In jullie boek":ready?"Beschikbaar":"Nog te ontdekken"}</small>
       </button>;
     })}</div></>}
-  </div>;
+  </div></Sheet>;
 }

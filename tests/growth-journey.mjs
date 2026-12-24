@@ -139,7 +139,7 @@ try {
   await a.getByRole("button",{name:"Bewaar in het herbarium",exact:true}).waitFor();
   assert.ok((await get(a)).garden.Book.Plants.some(p=>p.ID===archived.ID&&!p.Archived));
 
-  await a.getByText("Terug naar het plantenboek",{exact:true}).tap();
+  await a.getByRole("dialog").getByRole("button",{name:"Terug",exact:true}).tap();
   await screenshot("fase3-boek");
   await close(a);
   await entry(a);
@@ -160,7 +160,7 @@ try {
   await a.getByRole("button",{name:"Ons huis",exact:true}).tap();
   await a.locator(".windowTarget").first().tap();
   assert.ok(await a.locator(".roomSlots section[data-selected=true]").innerText().then(t=>t.includes("Linker raam")));
-  await a.getByText("Planten en decoratie in opslag",{exact:true}).tap();
+  await a.getByRole("button",{name:"Planten en decoratie in opslag",exact:true}).tap();
   await a.getByRole("button",{name:"Keramieken pot verplaatsen",exact:true}).tap();
   await a.getByRole("combobox",{name:/Verplaats Keramieken pot/}).selectOption("raam-1");
   await a.getByRole("button",{name:"Verplaats bevestigen"}).tap();
@@ -177,7 +177,7 @@ try {
   await a.locator(".placeOptions").waitFor();
   await screenshot("2-0-keuken");
   await a.getByLabel("Hoofdstuk").selectOption("vensterbank");
-  await a.getByRole("button",{name:"Open de vensterbank"}).tap();
+  await a.getByRole("dialog").getByRole("button",{name:"Terug",exact:true}).tap();
   await a.getByTestId("plant-growth-1").waitFor();
   await a.locator(".windowTarget").first().tap();
   await a.locator(".roomSlots section[data-selected=true]").getByText("Keramieken pot").waitFor();

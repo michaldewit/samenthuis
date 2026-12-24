@@ -115,8 +115,6 @@
 .wallets {display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .wallets section {padding:9px;background:#e9f4ee;border-radius:14px}
 .wallets h3,.wallets p {margin:2px 0}
-.gardenShop .bookGrid svg {width:36px;height:36px}
-.gardenShop .bookGrid [aria-pressed="true"] {outline:2px solid #317877;outline-offset:-2px}
 .realPlants img {display:block;max-width:100%;max-height:225px;object-fit:contain;border-radius:12px;margin:8px auto}
 .realPlants textarea {width:100%;min-height:88px}
 .sillObject {text-align:center;color:#29586b}
@@ -169,7 +167,6 @@
 .bookGrid button {min-height:102px}
 .bookGrid button:focus-visible,.windowTarget:focus-visible .plantTag {outline:3px solid var(--blue)}
 .bookGrid .lockedPlant {background:#f2f4f8}
-.gardenShop .bookOwned {background:#edf5ff;padding:12px;border-radius:14px;scroll-margin:12px}
 @media(prefers-color-scheme:dark){
   .sillPlant {background:#203e39;color:#f4fffb}
   .sillPlant summary,.sillPlant p svg {color:#b3d9ff}
@@ -183,4 +180,16 @@
 .sill .sillLinks svg {width:18px;height:18px;flex-shrink:0}
 .sheetBody .sillLinks button:last-child:nth-child(odd) {background:#e4f2ec;color:#205c4b}
 .sillView .windowTarget .sillObject {background:transparent}
-.gardenShop .bookOwned:focus {outline:2px solid var(--blue)}
+.sillThumb .sillStart {color:#327b64;padding:9px}
+.bookDetail {padding:12px;background:#eef6f0;border-radius:18px;margin-bottom:12px}
+.bookDetail svg {height:86px}
+.decorList {margin:8px 0 18px}
+.decorList>div {border-bottom:1px solid var(--line)}
+.decorRow {display:grid;width:100%;grid-template-columns:32px 1fr auto;gap:10px;padding:8px;text-align:left;min-height:52px;font-size:.92rem}
+.decorRow svg {width:30px;height:30px;color:#357968}
+.decorRow small {color:#32547d}
+.decorRow[aria-expanded=true] {background:#e6f2eb;border-radius:14px 14px 0 0}
+#decorOffer {display:grid;grid-template-columns:64px 1fr;align-items:center;gap:3px 12px;padding:10px 12px;background:#f1f7f3;border-radius:0 0 14px 14px}
+#decorOffer>svg {width:64px;height:64px;grid-row:1/3;color:#346a5e}
+#decorOffer p {margin:0;color:#315d59;font-size:.9rem}
+#decorOffer button {background:white;padding:8px;color:var(--blue);font-weight:600;min-height:44px}

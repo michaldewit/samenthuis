@@ -159,12 +159,14 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await page.keyboard.press("Escape");
   await entry(page).tap();
   await page.getByRole("button",{name:"Ons huis",exact:true}).tap();
+  await page.locator(".windowTarget").first().tap();
   const left = page.locator(".roomSlots section").filter({hasText:"Linker raam"});
   await left.getByRole("button",{name:"Verplaatsen",exact:true}).tap();
   await page.getByRole("button",{name:"Verplaats bevestigen"}).tap();
   await expect(left).toContainText("Vrije plek");
   await entry(bo).tap();
   await bo.getByRole("button",{name:"Ons huis",exact:true}).tap();
+  await bo.locator(".windowTarget").first().tap();
   await expect(bo.locator(".roomSlots section").filter({hasText:"Linker raam"})).toContainText("Vrije plek");
   await page.getByRole("button",{name:"Verplaatsing ongedaan maken"}).tap();
   await expect(left).toContainText("Kleine ronde blaadjes");

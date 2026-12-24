@@ -22,12 +22,15 @@ const current = (p: Plant) => Math.max(0, p.Total - (p.Pots?.length ?? 0)*100);
 export function SillEntry({ garden, open, pending }: { garden: Garden; open: () => void; pending?: boolean }) {
   const shared = garden.Plants[0];
   const personal = garden.Plants.find(p=>p.Seat===garden.Seat);
+  const featured = personal && personal.Total>shared.Total ? personal : shared;
   const cutting = [shared, personal].find(p=>p?.Pots?.includes("glas"));
   const critical = !pending && [garden.Climate?.Personal, garden.Climate?.Shared].some(p => p?.State === "critical");
   return (
     <button className="sillEntry panel" onClick={open}>
-      <span className="sillThumb"><PlantArt seat={0} state={pending ? undefined : garden.Climate?.Shared?.State} level={shared.Pots?.length ? 5 : Math.max(0, garden.Stages.filter(n => n <= shared.Total).length - 1)}/></span>
-      <span><strong>Onze vensterbank</strong><small>{pending ? "Groei wacht op bevestiging" : critical ? "Een plant kan herstellen" : cutting ? (cutting.Seat ? "Je stekje kan in een pot" : "Jullie stekje kan in een pot") : garden.SunToday ? "Vandaag kreeg de monstera zon" : shared.Total ? `Samen · ${current(shared)}% tot het volgende stekje` : "Bekijk jullie drie planten"}</small></span>
+      <span className="sillThumb">{featured.Total || featured.Pots?.length ?
+        <PlantArt seat={featured.Seat} state={pending ? undefined : (featured.Seat?garden.Climate?.Personal:garden.Climate?.Shared)?.State} level={levelOf(featured,garden)}/> :
+        <Sprout aria-hidden="true" className="sillStart"/>}</span>
+      <span><strong>Onze vensterbank</strong><small>{pending ? "Groei wacht op bevestiging" : critical ? "Een plant kan herstellen" : cutting ? (cutting.Seat ? "Je stekje kan in een pot" : "Jullie stekje kan in een pot") : garden.SunToday ? "Vandaag kreeg de monstera zon" : featured.Seat ? `Jouw plant · ${current(featured)}% tot het volgende stekje` : shared.Total ? `Samen · ${current(shared)}% tot het volgende stekje` : "Bekijk jullie drie planten"}</small></span>
       <ChevronRight aria-hidden="true"/>
     </button>
   );
@@ -43,8 +46,8 @@ const starterAt = (g:Garden,seat:number) => {
 };
 const ownerName = (p:Plant,g:Garden) => !p.Seat ? "Samen" : p.Seat===g.Seat ? "Jij" : p.Resident;
 
-export function WindowScene({garden, pending, active, pick, arrange}:{
-  garden:Garden; pending:boolean; active?:number;
+export function WindowScene({garden, pending, active, pick, arrange, selectedSlot}:{
+  garden:Garden; pending:boolean; active?:number; selectedSlot?:string;
   pick?:(seat:number)=>void; arrange:(slot:string,object?:HouseObject)=>void;
 }) {
   return <div className="sillView">
@@ -59,7 +62,7 @@ export function WindowScene({garden, pending, active, pick, arrange}:{
         const name=plant ? ownerName(plant,garden) : object?.Kind==="decor" ? "Decor" : object ? "Plant" : "Vrij";
         const status=plant ? current(plant)+"%" : "";
         const warning=condition?.State==="dead" ? "Archief" : condition && condition.State!=="healthy" ? health[condition.State] : "";
-        return <button key={slot} className="windowTarget" aria-pressed={pick && plant ? active===plant.Seat : undefined}
+        return <button key={slot} className="windowTarget" aria-pressed={pick && plant ? active===plant.Seat : selectedSlot===undefined?undefined:selectedSlot===slot}
           aria-label={pick && plant ? [title,name,status,warning].filter(Boolean).join(" · ") : title+" · plek bekijken"}
           onClick={()=>pick && plant ? pick(plant.Seat) : arrange(slot,object)}>
           <span className="plantTag"><b>{name}</b>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Archive, Fence, Undo2, Settings2 } from "lucide-react";
+import { useState } from "react";
 import { SpeciesArt } from "./collection";
 import { DecorIcon } from "./shop";
 import { WindowScene, type Garden, type Tend } from "./growth";
@@ -13,20 +14,13 @@ export type House = {
   Chapters?: Chapter[];
 };
 const rooms = ["Woonkamer","Keuken","Badkamer","Slaapkamer","Balkon","Tuin"];
-const sounds: Record<string,string> = {
-  Keuken:"Het kruidenrek staat naast het aanrecht.",
-  Badkamer:"Een varen naast de spiegel.",
-  Slaapkamer:"Een plek op het nachtkastje.",
-  Balkon:"Een bankje bij de balustrade.",
-  Tuin:"Bloemenbed, terras en een plek voor jullie arrangement.",
-};
 const plantNames: Record<string,string> = {
   pilea:"Pannenkoekplant",calathea:"Calathea",monstera:"Monstera",albo:"Monstera albo",erwtenplant:"Erwtenplant",
   sansevieria:"Sansevieria",graslelie:"Graslelie",alocasia:"Alocasia",orchidee:"Orchidee",bonsai:"Bonsai",
   clay:"Kleipot",blue:"Keramieken pot",hanger:"Hangpot",shelf:"Eiken plank",can:"Gieter",chair:"Tuinbankje",garland:"Raamslinger",lantern:"Seizoenslantaarn",variegated:"Bonte bladvariant",
 };
 const label = (o:HouseObject) => o.Name || plantNames[o.Model] || (o.Model.startsWith("project-") ? "Projectdecoratie" : o.Model);
-export default function HousePanel({ house, seat, tend, back, outside, garden, pending, initial }: {garden:Garden; pending:boolean; initial:string; house:House;seat:number;tend:Tend;back:()=>void;outside?:()=>void}) {
+export default function HousePanel({ house, seat, tend, outside, garden, pending, initial }: {garden:Garden; pending:boolean; initial:string; house:House;seat:number;tend:Tend;outside?:()=>void}) {
  const [chapterID, pickChapter] = useState("");
  const [room, choose] = useState("Woonkamer");
  const [focus, highlight] = useState(initial);
@@ -40,14 +34,14 @@ export default function HousePanel({ house, seat, tend, back, outside, garden, p
  const allSlots = [...house.Slots, ...expansion];
  const windowOnly=chapter?.ID==="vensterbank";
  const shows = allSlots.filter(x=>windowOnly ? x.ID.startsWith("raam-") : x.Room===(chapter?.Name ?? room));
- useEffect(()=>{
-   if(initial) document.getElementById("place-"+initial)?.focus();
- },[initial]);
+ const [extra, showExtra] = useState("");
+ const selectedSlot=shows.find(s=>s.ID===focus);
+ const object=house.Objects.find(o=>o.Slot===selectedSlot?.ID);
+ const windowView=windowOnly || (!chapter && room==="Woonkamer");
  const pointTo = (slot:string) => {
-   highlight(slot);
-   document.getElementById("place-"+slot)?.focus();
+   highlight(slot); setMoving(""); showExtra("");
  };
- const windowScene=<WindowScene garden={garden} pending={pending} arrange={pointTo}/>;
+ const stored=house.Objects.filter(o=>!o.Slot && (!o.Seat||o.Seat===seat));
  const own = house.Objects.filter(x=>x.Seat===seat || x.Seat===0);
  const description = (o:HouseObject) => {
    const source = garden.Book?.Plants.find(p=>p.ID===o.ID)?.Source;
@@ -58,7 +52,7 @@ export default function HousePanel({ house, seat, tend, back, outside, garden, p
   <label className="chapterPicker">Ruimte
     <select aria-label="Ruimte of Hoofdstuk" value={chapterID || room} onChange={event=>{
       const value=event.target.value;
-      highlight("");setMoving("");
+      pointTo("");
       if(rooms.includes(value)){choose(value);pickChapter("")}
       else pickChapter(value);
     }}>
@@ -68,45 +62,56 @@ export default function HousePanel({ house, seat, tend, back, outside, garden, p
       </optgroup>}
     </select>
   </label>
-  {chapter ? <section data-chapter={chapter.ID}>
-
-    {windowOnly ? <div className="chapterSceneWindow">{windowScene}</div> : chapter.Unlocked ?
-      <ChapterScene chapter={chapter} pick={pointTo} objectAt={id=>{const object=house.Objects.find(x=>x.Slot===id);return object && art(object);}}/> :
-      <p className="chapterProgress">Beschikbaar na {chapter.Completed} bevestigde beurten en {chapter.Mature} volgroeide planten.</p>}
-
-  </section> : room==="Woonkamer" ? windowScene : <section className={"roomScene room-"+room.toLowerCase()}>
-    <h3>{room}</h3><p>{sounds[room]}</p>
-    <svg viewBox="0 0 330 93" aria-hidden="true" className="roomIllustration">
-      <path d="M0 69h330v24H0Z" fill="#dcb989"/>
-      {room==="Keuken" && <><path d="M30 48h267v27H30Z" fill="#467d81"/><path d="M27 44h273v7H27Z" fill="#d4a975"/><path d="M116 28v16m0-5q-16 0-15-11 10-2 15 11m0-5q5-15 14-13-1 10-14 13m39-1v15m0-6q12-13 14-7-3 8-14 7" stroke="#378163" fill="#65a778" strokeWidth="2"/></>}
-      {room==="Badkamer" && <><ellipse cx="97" cy="28" rx="26" ry="23" fill="#c0dbed" stroke="#fff" strokeWidth="4"/><path d="M39 51h114q0 21-28 21H66q-27 0-27-21Z" fill="white"/><path d="M214 62q-19-34-32-35m32 35q21-39 40-40m-40 40V14m0 26-22-4m22 9 24-12m-24 20 28-10" stroke="#4b9777" strokeWidth="3" fill="none"/><path d="M201 61h27l-4 13h-20Z" fill="#c37b5d"/></>}
-      {room==="Slaapkamer" && <><path d="M58 33h17v38H58Z" fill="#976950"/><path d="M74 46h126q18 0 18 15v10H74Z" fill="#9b9dc4"/><rect x="78" y="39" width="38" height="16" rx="7" fill="#fff4df"/><path d="M244 48h40v23h-40Z" fill="#b98768"/></>}
-      {room==="Balkon" && <><path d="M22 33h286v39H22Zm23 0v39m35-39v39m35-39v39m35-39v39m35-39v39m35-39v39m35-39v39m35-39v39" fill="none" stroke="#587186" strokeWidth="3"/><path d="M103 55h119v10H103Z" fill="#a1724f"/></>}
-      {room==="Tuin"&&<><path d="M0 62q90-37 164 0 98-27 166 0v31H0Z" fill="#83b99b"/><path d="M75 89q31-28 77-3t80-7" fill="none" stroke="#efcf9d" strokeWidth="13"/><path d="M48 70v-26m22 25v-25m220 29v-27" stroke="#498a6d" strokeWidth="3"/><g fill="#e4a0ac"><circle cx="48" cy="43" r="7"/><circle cx="70" cy="43" r="6"/><circle cx="290" cy="45" r="7"/></g></>}
-    </svg>
-    <div className="roomSpots">
-      {shows.filter(slot=>slot.Gate<=house.Mature).map(slot=>{
-        const object=house.Objects.find(x=>x.Slot===slot.ID);
-        return <button className="roomSpot" key={slot.ID} onClick={()=>pointTo(slot.ID)}
-          aria-label={slot.Label+" · "+(object?label(object):"inrichten")}>{object?art(object):"+"}</button>;
-      })}
-    </div>
-  </section>}
-  <div className="sillButtons">
-    {(windowOnly || !chapter && room==="Woonkamer") && <button onClick={back}>Open de vensterbank</button>}
-    {outside && <button onClick={outside}>Onze tuin en herinneringen</button>}
-    {house.Undo && <button onClick={()=>void tend("homeUndo",house.Undo,house.Version,{})}>Verplaatsing ongedaan maken</button>}
+  <div data-chapter={chapter?.ID}>
+    {chapter && !chapter.Unlocked ?
+      <p className="chapterProgress">Beschikbaar na {chapter.Completed} bevestigde beurten en {chapter.Mature} volgroeide planten.</p> :
+      windowView ? <WindowScene garden={garden} pending={pending} arrange={pointTo} selectedSlot={focus}/> :
+      <ChapterScene room={room} chapter={chapter} pick={pointTo} focus={focus}
+        slots={shows.filter(s=>s.Gate<=house.Mature)}
+        objectAt={id=>{
+          const o=house.Objects.find(o=>o.Slot===id);
+          return o && {name:description(o),art:art(o)};
+        }}/>}
   </div>
-  <div className="roomSlots">{shows.map(slot=>{
-   const o=house.Objects.find(x=>x.Slot===slot.ID);
-   return <section key={slot.ID} id={"place-"+slot.ID} tabIndex={-1} data-selected={slot.ID===focus}><div><strong>{slot.Label}</strong>{slot.Gate>house.Mature?<p>Beschikbaar bij {slot.Gate} volgroeide {slot.Gate===1?"plant":"planten"}</p>:o?<p>{label(o)}</p>:<p>Vrije plek</p>}</div>
-     {o ? <>{["plank","hanger"].includes(slot.ID) && art(o)}{(o.Seat===seat||o.Seat===0)&&<button onClick={()=>{setMoving(o.ID);setSelected("opslag");}}>Verplaatsen</button>}</> :
-      slot.Gate<=house.Mature && <button onClick={()=>highlight(focus===slot.ID?"":slot.ID)} aria-expanded={focus===slot.ID}>Inrichten</button>}
-     {!o && focus===slot.ID && slot.Gate<=house.Mature && <div className="placeOptions">{own.map(y=><button key={y.ID} onClick={()=>{setMoving(y.ID);setSelected(slot.ID)}}>{description(y)} · {allSlots.find(s=>s.ID===y.Slot)?.Label || "Opslag"}</button>)}</div>}
-   </section>;
-  })}</div>
-  <details><summary>Planten en decoratie in opslag</summary>{own.some(o=>!o.Slot)?own.filter(o=>!o.Slot).map(o=><button className="option" key={o.ID} onClick={()=>{setMoving(o.ID);setSelected(shows.find(slot=>slot.Gate<=house.Mature)?.ID ?? "opslag");}}>{description(o)} verplaatsen</button>):<p>Alles heeft al een plek.</p>}</details>
-  <div aria-live="polite">{item&&<form key={item.ID} className="houseMove" onSubmit={e=>{e.preventDefault();void tend("homeMove",item.ID,house.Version,{Title:selected}).then(()=>setMoving(""));}}>
+  <div className="roomTools">
+    <button aria-label="Planten en decoratie in opslag" aria-expanded={extra==="storage"}
+      onClick={()=>{setMoving("");showExtra(extra==="storage"?"":"storage")}}><Archive/>Opslag ({stored.length})</button>
+    {outside&&<button aria-label="Onze tuin en herinneringen" onClick={outside}><Fence/>Tuin</button>}
+    {house.Undo&&<button aria-label="Verplaatsing ongedaan maken" title="Verplaatsing ongedaan maken"
+      onClick={()=>void tend("homeUndo",house.Undo,house.Version,{})}><Undo2/></button>}
+    <button aria-label="Uiterlijk" aria-expanded={extra==="look"} onClick={()=>{setMoving("");showExtra(extra==="look"?"":"look")}}><Settings2/></button>
+  </div>
+  {!item && (extra==="storage" ? <section className="roomPanel">
+    <strong>Planten en decoratie in opslag</strong>
+    {stored.length ? stored.map(o=><button className="option" key={o.ID} onClick={()=>{
+      setMoving(o.ID);setSelected(selectedSlot && selectedSlot.Gate<=house.Mature?selectedSlot.ID:shows.find(s=>s.Gate<=house.Mature)?.ID??"opslag");
+    }}>{description(o)} verplaatsen</button>):<p>Alles heeft al een plek.</p>}
+  </section> : extra==="look" ?
+    <button className="option" onClick={()=>void tend("homeLook","home",house.Version,{Enabled:!house.Everyday})}>{house.Everyday?"Seizoensuiterlijk tonen":"Dagelijks uiterlijk gebruiken"}</button> :
+    shows.length>0 && <div className="roomSlots">
+      {shows.length===1 ? !selectedSlot && <button className="singleSpot" onClick={()=>pointTo(shows[0].ID)}>
+        {shows[0].Label} · {shows[0].Gate>house.Mature?"nog gesloten":house.Objects.find(o=>o.Slot===shows[0].ID)?.Name || "Vrije plek"}
+      </button> : <select aria-label="Plek bekijken" value={selectedSlot?.ID??""} onChange={e=>pointTo(e.target.value)}>
+        <option value="">Kies een plek in deze ruimte</option>
+        {shows.map(s=><option key={s.ID} value={s.ID}>{s.Label} · {s.Gate>house.Mature?"nog gesloten":house.Objects.find(o=>o.Slot===s.ID)?.Name || "Vrije plek"}</option>)}
+      </select>}
+      {selectedSlot&&<section data-selected="true" aria-live="polite">
+        <strong>{selectedSlot.Label}</strong>
+        {selectedSlot.Gate>house.Mature ? <p>Beschikbaar bij {selectedSlot.Gate} volgroeide {selectedSlot.Gate===1?"plant":"planten"}.</p> : object ?
+          <><p>{label(object)}</p>
+            <small>{object.Kind==="decor"?"Decoratie":garden.Book?.Plants.some(p=>p.ID===object.ID&&p.Source==="starter")?"Groeiplant":"Sierplant"} · {garden.Plants.find(p=>p.Seat===object.Seat)?.Resident||"Samen"}</small>
+            {(!object.Seat||object.Seat===seat)&&<button className="option" onClick={()=>{setMoving(object.ID);setSelected("opslag")}}>Verplaatsen</button>}
+          </> : <div className="placeOptions">
+            <p>Vrije plek</p>
+            <select aria-label="Plant of decoratie kiezen" value="" onChange={e=>{setMoving(e.target.value);setSelected(selectedSlot.ID)}}>
+              <option value="">Kies een plant of decoratie</option>
+              {own.map(y=><option key={y.ID} value={y.ID}>{description(y)} · {allSlots.find(s=>s.ID===y.Slot)?.Label||"Opslag"}</option>)}
+            </select>
+          </div>}
+      </section>}
+
+    </div>)}
+  <div aria-live="polite">{item&&<form key={item.ID} className="houseMove" onSubmit={e=>{e.preventDefault();void tend("homeMove",item.ID,house.Version,{Title:selected}).then(()=>pointTo(shows.some(s=>s.ID===selected)?selected:item.Slot));}}>
    <label>Verplaats {label(item)} naar
     <select autoFocus value={selected} onChange={e=>setSelected(e.target.value)}>
       <option value="opslag">Opslag</option>
@@ -117,6 +122,5 @@ export default function HousePanel({ house, seat, tend, back, outside, garden, p
    <button disabled={selected===(item.Slot||"opslag")}>Verplaats bevestigen</button>
    <button type="button" onClick={()=>setMoving("")}>Terug</button>
   </form>}</div>
-  <button className="option" onClick={()=>void tend("homeLook","home",house.Version,{Enabled:!house.Everyday})}>{house.Everyday?"Seizoensuiterlijk tonen":"Dagelijks uiterlijk gebruiken"}</button>
  </div>;
 }
