@@ -25,7 +25,7 @@ export type Climate = {
   Cat: { ID: string; Pose: Pose; Text: string } | null;
 };
 
-const stages: Record<Stage, string> = {
+export const stages: Record<Stage, string> = {
   healthy: "Gezond",
   thirsty: "Dorstig",
   drooping: "Hangend",

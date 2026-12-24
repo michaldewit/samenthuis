@@ -15,6 +15,12 @@ export type Shop = {
 const states: Record<string,string> = {pending:"Wacht op akkoord",accepted:"Akkoord",declined:"Afgewezen",cancelled:"Geannuleerd · zaden terug",fulfilled:"Uitgevoerd",active:"Beschikbaar",disabled:"Uitgeschakeld",archived:"Gearchiveerd"};
 export function DecorIcon({ item }: { item: string }) {
   if (seasonalArt.includes(item)) return <SeasonArt item={item}/>;
+  if (["clay","blue","hanger"].includes(item)) return <svg viewBox="0 0 60 60" aria-hidden="true">
+    {item==="hanger" && <path d="M9 31L30 3l21 28" fill="none" stroke="#a57a50" strokeWidth="3"/>}
+    <path d="M10 27h40l-5 25q-14 6-30 0Z" fill={item==="blue"?"#5287ad":"#c97450"}/>
+    <rect x="7" y="23" width="46" height="9" rx="4" fill={item==="blue"?"#84b7ce":"#e8a17b"}/>
+    <path d="M14 37q8 9 16 0 8 9 16 0" stroke="#fff1dc" strokeWidth="3" fill="none"/>
+  </svg>;
   const Icon = item==="can" ? ShowerHead : item==="chair" ? Armchair : item==="lantern" ? Lamp : item==="shelf" ? PanelTop : item==="garland" ? Flower2 : Sprout;
   return <Icon aria-hidden="true"/>;
 }
@@ -44,8 +50,8 @@ export function GardenShop({ shop, seat, tend }: {shop:Shop;seat:number;tend:Ten
     </section>)}</div>
     <p>Inwisselen en akkoord geven werkt met verbinding. Jullie regelen echte beloningen zelf.</p>
     <h3>Decoratie</h3>
-    <div className="bookGrid">{shop.Catalogue.map(d=><button key={d.ID} aria-pressed={item===d.ID} onClick={()=>select(d.ID)}><DecorIcon item={d.ID}/><strong>{d.Name}</strong><small>{shop.Owned.some(x=>x.Item===d.ID&&x.Seat===seat)?"In bezit":d.Cost ? d.Cost+" zaden":"Gratis"}</small></button>)}</div>
-    {offer && <div className="bookOwned"><h4>{offer.Name}</h4><p>Past bij {offer.Fit.toLowerCase()}.</p>
+    <div className="bookGrid">{shop.Catalogue.map(d=><button key={d.ID} aria-pressed={item===d.ID} onClick={()=>{select(d.ID);requestAnimationFrame(()=>document.getElementById("decorOffer")?.focus())}}><DecorIcon item={d.ID}/><strong>{d.Name}</strong><small>{shop.Owned.some(x=>x.Item===d.ID&&x.Seat===seat)?"In bezit":d.Cost ? d.Cost+" zaden":"Gratis"}</small></button>)}</div>
+    {offer && <div id="decorOffer" tabIndex={-1} className="bookOwned"><h4>{offer.Name}</h4><p>Past bij {offer.Fit.toLowerCase()}.</p>
       {owned ? <p>Deze decoratie staat in je verzameling.</p> : <button className="option" disabled={shop.Personal.Available<offer.Cost} onClick={()=>void tend("decor",offer.ID,1,{})}>
         {shop.Personal.Available<offer.Cost ? "Nog onvoldoende zaden" : `Bevestig · ${shop.Personal.Available-offer.Cost} zaden over`}</button>}
     </div>}

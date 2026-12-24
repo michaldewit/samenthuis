@@ -24,3 +24,18 @@
 .chapterPicker {display:flex;align-items:center;gap:12px;margin-block:12px;font-size:.9rem}
 .chapterPicker select {flex:1;min-width:0;min-height:44px}
 .ourHouse > .sillButtons button {font-size:.875rem}
+.roomSlots {grid-template-columns:1fr}
+.roomSlots section {display:flex;align-items:center;gap:6px;flex-wrap:wrap;scroll-margin:12px}
+.roomSlots section>div:first-child {flex:1}
+.roomSlots section[data-selected=true] {outline:2px solid var(--blue);outline-offset:-2px}
+.roomSlots section p {margin:0;font-size:.9rem}
+.placeOptions {width:100%;display:grid;gap:4px}
+.chapterObject {min-height:44px;min-width:44px;background:#ffffffdc;border-radius:16px;border:2px solid white;color:#185094;font-size:1.4rem}
+.chapterScene .sillCat {pointer-events:none}
+.ourHouse .chapterPicker {margin:0 0 10px}
+.chapterPicker select {background:#edf4fc;color:#194673;padding:8px;border-radius:12px}
+.ourHouse > .sillButtons {margin:8px 0}
+.ourHouse > .sillButtons button {flex:auto}
+.roomSpots {position:absolute;inset:auto 6% 10px;display:flex;justify-content:space-around}
+.roomSpot {width:48px;height:48px;border-radius:16px;background:#ffffffed;color:#1957d8;font-size:1.4rem;box-shadow:0 2px 6px #17385b25}
+.roomSpot svg {width:42px;height:42px}

@@ -73,6 +73,7 @@ try {
   await ctx.setOffline(false);
   await a.getByText(/wachtend/).waitFor({state:"detached"});
   await entry(b);
+  await b.locator(".windowTarget").first().tap();
   await b.getByTestId("plant-growth-1").getByText("5 van 100 druppels").waitFor();
   await close(b);
   await a.bringToFront();
@@ -157,6 +158,8 @@ try {
   await close(a);
   await entry(a);
   await a.getByRole("button",{name:"Ons huis",exact:true}).tap();
+  await a.locator(".windowTarget").first().tap();
+  assert.ok(await a.locator(".roomSlots section[data-selected=true]").innerText().then(t=>t.includes("Linker raam")));
   await a.getByText("Planten en decoratie in opslag",{exact:true}).tap();
   await a.getByRole("button",{name:"Keramieken pot verplaatsen",exact:true}).tap();
   await a.getByRole("combobox",{name:/Verplaats Keramieken pot/}).selectOption("raam-1");
@@ -167,8 +170,17 @@ try {
   await a.getByText(/Beschikbaar na 740 bevestigde beurten/).waitFor();
   await screenshot("2-0-daktuin-vergrendeld");
   await a.getByLabel("Hoofdstuk").selectOption("vensterbank");
-  await a.locator('[data-chapter="vensterbank"] .chapterScene').waitFor();
+  await a.locator('[data-chapter="vensterbank"] .sillView').waitFor();
   await screenshot("2-0-wereld");
+  await a.getByLabel("Hoofdstuk").selectOption("Keuken");
+  await a.locator(".roomSpot").tap();
+  await a.locator(".placeOptions").waitFor();
+  await screenshot("2-0-keuken");
+  await a.getByLabel("Hoofdstuk").selectOption("vensterbank");
+  await a.getByRole("button",{name:"Open de vensterbank"}).tap();
+  await a.getByTestId("plant-growth-1").waitFor();
+  await a.locator(".windowTarget").first().tap();
+  await a.locator(".roomSlots section[data-selected=true]").getByText("Keramieken pot").waitFor();
 
   await a.getByRole("button",{name:"Onze tuin en herinneringen"}).tap();
   await a.getByText("Samen aan een project").waitFor();

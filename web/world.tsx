@@ -26,12 +26,12 @@ const furniture = {
   roof: { color: "#dceaf6", shape: "M24 116V89H50V70H75V87H96V59H123V84H149V117Z M185 117V85H213V58H242V83H275V67H303V117Z", wood: "#8093ae" },
 };
 
-export function ChapterScene({ chapter, objectAt }: {
-  chapter: Chapter;
+export function ChapterScene({ chapter, objectAt, pick }: {
+  chapter: Chapter; pick:(slot:string)=>void;
   objectAt: (id: string) => ReactNode;
 }) {
   const { color, shape, wood } = furniture[chapter.Scene];
-  return <div className="chapterScene" aria-hidden="true" style={{backgroundColor: color}}>
+  return <div className="chapterScene" style={{backgroundColor: color}}>
     <Street interior/>
     <svg viewBox="0 0 330 148" preserveAspectRatio="none">
       <path d="M0 103H330V148H0Z" fill={oak}/>
@@ -39,9 +39,9 @@ export function ChapterScene({ chapter, objectAt }: {
       <path d="M0 132H330M0 141H330" fill="none" stroke="#674b36" opacity=".25"/>
     </svg>
     {chapter.Slots.map(slot => (
-      <span className="chapterObject" key={slot.ID} style={{left: slot.X+"%", top: slot.Y+"%"}}>
-        {objectAt(slot.ID)}
-      </span>
+      <button className="chapterObject" onClick={()=>pick(slot.ID)} aria-label={slot.Label+" bekijken"} key={slot.ID} style={{left: slot.X+"%", top: slot.Y+"%"}}>
+        {objectAt(slot.ID) ?? "+"}
+      </button>
     ))}
     <WindowCat pose={chapter.Cat}/>
   </div>;

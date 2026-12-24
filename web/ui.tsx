@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
-  CalendarDays,
+  ArrowLeft, CalendarDays,
   Sun,
   ChartNoAxesColumn,
   ShoppingBasket,
@@ -127,11 +127,13 @@ export function Circle({
   );
 }
 export function Sheet({
+  back,
   message,
   title,
   close,
   children,
 }: {
+  back?: () => void;
   message: string;
   title: string;
   close: () => void;
@@ -159,6 +161,7 @@ export function Sheet({
     >
       <div className="sheet">
         <div className="sheetHead">
+          {back && <button type="button" className="ico" aria-label="Terug" onClick={back}><ArrowLeft/></button>}
           <h2>{title}</h2>
           <button
             type="button"

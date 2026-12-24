@@ -1,13 +1,13 @@
 import { PlantArt, type Pot } from "./botany";
 import { WindowCat, WindowFrame } from "./windowArt";
 import { DecorIcon } from "./shop";
-import { CatNotice, GrowthSettings, PlantCondition, type Climate } from "./vitality";
+import { stages as health, CatNotice, GrowthSettings, PlantCondition, type Climate } from "./vitality";
 import { ChevronRight, Droplet, Sprout, Sun } from "lucide-react";
 import { useState } from "react";
 import { Street } from "./Street";
 import "./growth.css";
 import type { Outside } from "./outside";
-import type { House } from "./house";
+import type { House, HouseObject } from "./house";
 import type { Shop } from "./shop";
 import { SpeciesArt, type Book } from "./collection";
 import type { Together } from "./together";
@@ -21,57 +21,84 @@ const current = (p: Plant) => Math.max(0, p.Total - (p.Pots?.length ?? 0)*100);
 
 export function SillEntry({ garden, open, pending }: { garden: Garden; open: () => void; pending?: boolean }) {
   const shared = garden.Plants[0];
+  const personal = garden.Plants.find(p=>p.Seat===garden.Seat);
+  const cutting = [shared, personal].find(p=>p?.Pots?.includes("glas"));
   const critical = !pending && [garden.Climate?.Personal, garden.Climate?.Shared].some(p => p?.State === "critical");
   return (
     <button className="sillEntry panel" onClick={open}>
       <span className="sillThumb"><PlantArt seat={0} state={pending ? undefined : garden.Climate?.Shared?.State} level={shared.Pots?.length ? 5 : Math.max(0, garden.Stages.filter(n => n <= shared.Total).length - 1)}/></span>
-      <span><strong>Onze vensterbank</strong><small>{critical ? "Een plant kan herstellen" : shared.Pots?.includes("glas") ? "Een stekje in het glas" : garden.SunToday ? "Vandaag kreeg de monstera zon" : shared.Total ? `Samen nog ${100-current(shared)} tot een stekje` : "Jullie planten staan klaar"}</small></span>
+      <span><strong>Onze vensterbank</strong><small>{pending ? "Groei wacht op bevestiging" : critical ? "Een plant kan herstellen" : cutting ? (cutting.Seat ? "Je stekje kan in een pot" : "Jullie stekje kan in een pot") : garden.SunToday ? "Vandaag kreeg de monstera zon" : shared.Total ? `Samen · ${current(shared)}% tot het volgende stekje` : "Bekijk jullie drie planten"}</small></span>
       <ChevronRight aria-hidden="true"/>
     </button>
   );
 }
 
-export function Windowsill({ garden, pending, tend, children }: { children: React.ReactNode; garden: Garden; pending: boolean; tend: Tend }) {
+const levelOf = (p:Plant,g:Garden) => p.Pots?.length ? 5 : Math.max(0, g.Stages.filter(n => n <= current(p)).length-1);
+const atWindow = (g:Garden,seat:number) => g.House?.Objects.find(o=>o.Slot==="raam-"+seat);
+const starterAt = (g:Garden,seat:number) => {
+  const object = atWindow(g,seat);
+  if (!g.House) return g.Plants.find(p=>p.Seat===seat);
+  const starter = g.Book?.Plants.find(p=>p.ID===object?.ID && p.Source==="starter");
+  return starter && g.Plants.find(p=>p.Seat===starter.Seat);
+};
+const ownerName = (p:Plant,g:Garden) => !p.Seat ? "Samen" : p.Seat===g.Seat ? "Jij" : p.Resident;
+
+export function WindowScene({garden, pending, active, pick, arrange}:{
+  garden:Garden; pending:boolean; active?:number;
+  pick?:(seat:number)=>void; arrange:(slot:string,object?:HouseObject)=>void;
+}) {
+  return <div className="sillView">
+    <Street interior/><WindowFrame/>
+    <div className="sillForeground">
+      {[1,0,2].map(seat=>{
+        const slot="raam-"+seat;
+        const object=atWindow(garden,seat);
+        const plant=starterAt(garden,seat);
+        const condition=pending ? null : plant?.Seat===0 ? garden.Climate?.Shared : plant?.Seat===garden.Seat ? garden.Climate?.Personal : null;
+        const title=plant ? plant.Name || species[plant.Seat] : object?.Name || garden.Book?.Catalogue.find(s=>s.ID===object?.Model)?.Name || garden.Shop?.Catalogue.find(d=>d.ID===object?.Model)?.Name || (object?"Decoratie":"Vrije plek");
+        const name=plant ? ownerName(plant,garden) : object?.Kind==="decor" ? "Decor" : object ? "Plant" : "Vrij";
+        const status=plant ? current(plant)+"%" : "";
+        const warning=condition?.State==="dead" ? "Archief" : condition && condition.State!=="healthy" ? health[condition.State] : "";
+        return <button key={slot} className="windowTarget" aria-pressed={pick && plant ? active===plant.Seat : undefined}
+          aria-label={pick && plant ? [title,name,status,warning].filter(Boolean).join(" · ") : title+" · plek bekijken"}
+          onClick={()=>pick && plant ? pick(plant.Seat) : arrange(slot,object)}>
+          <span className="plantTag"><b>{name}</b>
+            {warning ? <em>{warning}</em> : plant && <small>{plant.Seat ? <Droplet/> : <Sun/>}{status}</small>}
+          </span>
+          {plant ? <PlantArt seat={plant.Seat} state={condition?.State} level={levelOf(plant,garden)}/> :
+            object?.Kind==="plant" ? <SpeciesArt name={object.Model} level={5}/> :
+            object ? <span className="sillObject"><DecorIcon item={object.Model}/></span> : <span className="emptySill">+</span>}
+        </button>;
+      })}
+      <WindowCat pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>
+    </div>
+  </div>;
+}
+
+export function Windowsill({ garden, pending, tend, children, arrange }: { children: React.ReactNode; garden: Garden; pending: boolean; tend: Tend; arrange:(slot:string)=>void }) {
   const [later, setLater] = useState<string[]>([]);
   const [choice, select] = useState("");
+  const sharedFirst = !pending && garden.Climate?.Personal?.State!=="critical" &&
+    (garden.Climate?.Shared?.State==="critical" || garden.Plants[0].Pots?.includes("glas"));
+  const [active,pick] = useState(sharedFirst ? 0 : garden.Seat);
+  const elsewhere=garden.Plants.filter(p=>![1,0,2].some(i=>starterAt(garden,i)?.Seat===p.Seat));
   return (
     <div className="sill">
-      <div className="sillView">
-        <Street interior />
-        <WindowFrame/>
-        <div className="sillForeground">
-          {[1,0,2].map(seat => {
-            const object = garden.House?.Objects.find(x=>x.Slot==="raam-"+seat);
-            if (garden.House && !object) return <span key={seat} className="emptySill"/>;
-            if (object?.Kind === "decor") {
-              return <span className="sillObject" key={object.ID}><DecorIcon item={object.Model}/></span>;
-            }
-            const specimen = garden.Book?.Plants.find(plant =>
-              object ? plant.ID === object.ID : plant.Seat === seat && plant.Displayed);
-            if (specimen && specimen.Source !== "starter") {
-              return <SpeciesArt key={specimen.ID} name={specimen.Species} level={5}/>;
-            }
-            const owner = specimen?.Seat ?? seat;
-            const plant = garden.Plants.find(p => p.Seat === owner);
-            if (!plant) return <span key={seat} className="emptySill"/>;
-            const condition = owner === 0 ? garden.Climate?.Shared : owner === garden.Seat ? garden.Climate?.Personal : null;
-            const level = plant.Pots?.length ? 5 : Math.max(0, garden.Stages.filter(n => n <= plant.Total).length - 1);
-            return <PlantArt key={seat} seat={owner} state={pending ? undefined : condition?.State} level={level}/>;
-          })}
-          <WindowCat pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>
-        </div>
-      </div>
+      <WindowScene garden={garden} pending={pending} active={active} pick={pick} arrange={arrange}/>
+      {elsewhere.length>0 && <div className="otherPlants">Buiten beeld
+        {elsewhere.map(p=><button key={p.Seat} aria-pressed={active===p.Seat} onClick={()=>pick(p.Seat)}>{ownerName(p,garden)} · {current(p)}%</button>)}
+      </div>}
       {pending && <p className="sillPending" role="status">Wacht op synchronisatie · je ziet de bevestigde groei.</p>}
       {!pending && garden.Climate?.Cat && <CatNotice cat={garden.Climate.Cat}/>}
-      {children}
-      {garden.Plants.map(plant => {
+      <div aria-live="polite" className="plantInspector">
+      {garden.Plants.filter(p=>p.Seat===active).map(plant => {
         const progress = current(plant);
-        const level = plant.Pots?.length ? 5 : Math.max(0, garden.Stages.filter(n => n <= progress).length - 1);
+        const level = levelOf(plant,garden);
         const own = plant.Seat === garden.Seat;
         const editable = own || plant.Seat === 0;
         const condition = plant.Seat === 0 ? garden.Climate?.Shared : own ? garden.Climate?.Personal : null;
         return <section key={plant.Seat} className="sillPlant">
-          <PlantArt seat={plant.Seat} level={level} state={pending ? undefined : condition?.State}/>
+
           <div>
             <h3>{plant.Name || species[plant.Seat]}</h3>
             {!pending && condition && <PlantCondition condition={condition}
@@ -86,6 +113,7 @@ export function Windowsill({ garden, pending, tend, children }: { children: Reac
             event.preventDefault();
             void tend("renamePlant","self",plant.Version,{Title:String(new FormData(event.currentTarget).get("name"))});
           }}><label>Naam <input name="name" defaultValue={plant.Name} maxLength={32} placeholder={species[plant.Seat]}/></label><button>Naam bewaren</button></form></details>}
+          {!!plant.Pots?.length && <details key={plant.Pots.length} open={plant.Pots.includes("glas") || choice.startsWith(plant.Seat+"-")}><summary>Stekjes bekijken ({plant.Pots.length})</summary>
           {plant.Pots?.map((pot,i) => {
             const key = plant.Seat + "-" + i;
             if (later.includes(key)) return <button key={key} className="sillAction" onClick={() => setLater(later.filter(x => x !== key))}>Stekje {i+1} bekijken</button>;
@@ -96,9 +124,11 @@ export function Windowsill({ garden, pending, tend, children }: { children: Reac
                 <div className="sillButtons">{([["klei","Terracotta"],["zee","Blauw keramiek"]] as const).map(([value,label])=><button key={value} onClick={()=>void tend("pot",own ? "self" : "home",i+1,{Title:value})}>{label} · gratis</button>)}<button onClick={()=>select("")}>Terug</button></div>
                 : <div className="sillButtons"><button onClick={()=>select(key)}>Kies een pot</button><button onClick={()=>setLater([...later,key])}>Later</button></div>)}</div>
             </div>;
-          })}
+          })}</details>}
         </section>;
       })}
+      </div>
+      {children}
     </div>
   );
 }

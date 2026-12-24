@@ -70,11 +70,11 @@
   .sheetBody .sill .catNotice { background: #274a43; color: #effbf5 }
   .catNotice::before { border-bottom-color: #274a43 }
 }
-.sillPlant {display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px 12px;border-bottom:1px solid #e0e9f0;padding:12px 2px;overflow-wrap:anywhere}
-.sillPlant > svg,.sillCutting > svg {width:64px;height:72px}
+.sillPlant {margin:12px 0;padding:13px 15px 6px;overflow-wrap:anywhere;background:#f1f7f4;border-radius:18px;color:#173c38}
+.sillCutting > svg {width:64px;height:72px}
 .sillPlant h3,.sillPlant p {margin:0 0 3px}
 .sillPlant p svg {width:16px;height:16px;vertical-align:middle;color:#317877}
-.sillPlant progress {width:100%;max-width:260px;height:10px;accent-color:#357c73}
+.sillPlant progress {width:100%;height:7px;accent-color:#357c73}
 .sillPlant details,.sillCutting,.sillAction {grid-column:1 / -1}
 .sillPlant summary,.sillAction {min-height:44px;align-content:center}
 .sillCutting {display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px;background:#edf6f8;border-radius:14px}
@@ -124,3 +124,63 @@
 .street:has(.streetHouseTap) {z-index:0;pointer-events:none}
 .streetHouseTap {pointer-events:auto;cursor:pointer}
 .hero .intro {position:relative;pointer-events:none}
+
+/* The label and the plant share the full touch target. */
+.sillForeground .windowTarget {
+  position:relative;
+  width:100%;
+  height:100%;
+  align-items:end;
+  justify-content:center;
+  border-radius:15px;
+  color:#193c4b;
+}
+.windowTarget > svg {width:100%;height:auto}
+.windowTarget:focus-visible {outline:3px solid var(--blue);outline-offset:-3px}
+.plantTag {
+  position:absolute;
+  top:8%;
+  max-width:98%;
+  background:#fffffff5;
+  border-radius:13px;
+  font-size:.78rem;
+  line-height:1.2;
+  padding:5px 8px;
+  box-shadow:0 2px 8px #18375e25;
+}
+.plantTag b {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plantTag small,.plantTag em {display:flex;align-items:center;justify-content:center;gap:2px;font-size:.75rem}
+.plantTag em {font-style:normal;color:#943f22;font-weight:700;overflow-wrap:anywhere}
+.windowTarget .plantTag svg {width:13px;height:13px}
+.windowTarget[aria-pressed=true] .plantTag,.otherPlants [aria-pressed=true] {background:#1957d8;color:white}
+.windowTarget[aria-pressed=true] em {color:white}
+.plantTag::after {
+  content:"";position:absolute;bottom:-4px;left:calc(50% - 5px);
+  width:10px;height:10px;background:inherit;transform:rotate(45deg);
+}
+.emptySill,.sillObject {display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#ffffffe8;font-size:1.5rem;margin-bottom:6px}
+.otherPlants {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:.85rem}
+.otherPlants button {padding:6px 10px;border-radius:14px;min-height:44px;overflow-wrap:anywhere;background:var(--sky)}
+.sillPlant summary {color:var(--blue);font-weight:600;font-size:.9rem}
+.sheetBody .sillLinks {display:grid;grid-template-columns:1fr 1fr}
+.sillLinks button:last-child:nth-child(odd) {grid-column:1/-1}
+.sillSetting {border-block:1px solid var(--line);margin:8px 0;padding:6px 0}
+.plantBook summary,.gardenShop summary {min-height:44px;align-content:center}
+.bookGrid button {min-height:102px}
+.bookGrid button:focus-visible,.windowTarget:focus-visible .plantTag {outline:3px solid var(--blue)}
+.bookGrid .lockedPlant {background:#f2f4f8}
+.gardenShop .bookOwned {background:#edf5ff;padding:12px;border-radius:14px;scroll-margin:12px}
+@media(prefers-color-scheme:dark){
+  .sillPlant {background:#203e39;color:#f4fffb}
+  .sillPlant summary,.sillPlant p svg {color:#b3d9ff}
+  .sillPlant .option,.sillCutting,.sillPlant input {background:white;color:#163a51}
+}
+.plantTag small,.sheetBody .sillPlant p {color:inherit}
+.sillPlant summary:last-child,.sillPlant details:not([open]) summary {border:0}
+.sillPlant form {color:#193c4b}
+.sillPlant form:not(.addProduct) {padding:12px}
+.sill .sillLinks button {gap:6px}
+.sill .sillLinks svg {width:18px;height:18px;flex-shrink:0}
+.sheetBody .sillLinks button:last-child:nth-child(odd) {background:#e4f2ec;color:#205c4b}
+.sillView .windowTarget .sillObject {background:transparent}
+.gardenShop .bookOwned:focus {outline:2px solid var(--blue)}

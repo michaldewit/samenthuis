@@ -4,7 +4,7 @@ import { Appreciation, Recap, type Week as GrowthWeek } from "./together";
 import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./growth";
 import { Now, levels, available, type Budget } from "./now";
 import {
-  HardDrive,
+  BookOpen, Store, House, Flower2, CalendarDays, HardDrive,
   LogOut,
   History,
   Plus,
@@ -170,6 +170,10 @@ function App() {
   const [thanks, setThanks] = useState("");
   const [budget, change] = useState<Budget | null>(null);
   const [view, choose] = useState<View>("Vandaag");
+  const [fromGarden, setFromGarden] = useState("");
+  const visitGarden = (next:string)=>{setFromGarden(sheet);open(next)};
+  const [place, setPlace] = useState("");
+  const arrange = (slot="")=>{setPlace(slot);open("house")};
   const [sheet, open] = useState("");
   const [selected, select] = useState("");
   const [owner, filter] = useState("");
@@ -795,7 +799,7 @@ function App() {
                 today={state.today}
                 growing={state.garden?.Visible}
                 home={streetHome}
-                onHouse={household ? ()=>open("house") : undefined}
+                onHouse={household ? ()=>arrange() : undefined}
                 done={done}
                 total={active.filter((t) => t.status !== "skipped").length}
               />
@@ -959,48 +963,48 @@ function App() {
             )}
             {sheet === "sill" && state.garden?.Visible && (
               <Sheet message={message} title="Onze vensterbank" close={close}>
-                <Windowsill garden={state.garden} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)} tend={tend}>
+                <Windowsill arrange={arrange} garden={state.garden} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)} tend={tend}>
                   <div className="sillLinks">
                     {state.garden.Together && <>
-                      <button onClick={()=>{setThanks("");open("flower");}}>Stuur een bloem</button>
-                      <button onClick={()=>open("recap")}>Week in bloei</button>
+                      <button onClick={()=>{setThanks("");visitGarden("flower");}}><Flower2 aria-hidden="true"/>Stuur een bloem</button>
+                      <button onClick={()=>visitGarden("recap")}><CalendarDays aria-hidden="true"/>Week in bloei</button>
                     </>}
-                    {state.garden.Book && <button onClick={()=>open("book")}>Plantenboek</button>}
-                    {state.garden.Shop && <button onClick={()=>open("shop")}>Tuincentrum</button>}
-                    {household && <button onClick={()=>open("house")}>Ons huis</button>}
+                    {state.garden.Book && <button onClick={()=>open("book")}><BookOpen aria-hidden="true"/>Plantenboek</button>}
+                    {state.garden.Shop && <button onClick={()=>open("shop")}><Store aria-hidden="true"/>Tuincentrum</button>}
+                    {household && <button onClick={()=>arrange()}><House aria-hidden="true"/>Ons huis</button>}
                   </div>
                 </Windowsill>
               </Sheet>
             )}
             {sheet === "flower" && state.garden?.Visible && state.garden.Together && (
-              <Sheet title="Stuur een bloem" close={close} message={message}>
+              <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Stuur een bloem" close={close} message={message}>
                 <Appreciation model={state.garden.Together} recipient={state.garden.Plants.find(p=>p.Seat>0 && p.Seat!==state.garden?.Seat)?.Resident ?? "je huisgenoot"} task={thanks} tend={tend}/>
               </Sheet>
             )}
             {sheet === "book" && state.garden?.Visible && state.garden.Book && (
-              <Sheet title="Plantenboek" close={close} message={message}>
-                {state.garden.Shop && <button className="option" onClick={()=>open("realPlants")}>Echte planten en foto’s</button>}
+              <Sheet back={()=>open("sill")} title="Plantenboek" close={close} message={message}>
+                {state.garden.Shop && <button className="option" onClick={()=>visitGarden("realPlants")}>Echte planten en foto’s</button>}
                 <PlantBook book={state.garden.Book} seat={state.garden.Seat} tend={tend}
                   climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
               </Sheet>
             )}
             {sheet === "house" && household && state.garden && (
-              <Sheet title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel house={household} seat={state.garden.Seat} tend={tend} back={()=>open("sill")} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense></Sheet>
+              <Sheet back={()=>open("sill")} title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel initial={place} garden={state.garden} pending={queue.length>0 || !!saving || !!failed || Boolean(message)} house={household} seat={state.garden.Seat} tend={tend} back={()=>open("sill")} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense></Sheet>
             )}
             {sheet === "outside" && household && state.garden?.Outside && (
               <Sheet title="Onze tuin" close={close} message={message}><Suspense fallback={<p role="status">Tuin openen…</p>}>
                 <OutsidePanel model={state.garden.Outside} season={household.Season} everyday={household.Everyday} tasks={state.tasks} tend={tend}
-                  back={()=>open("house")} memories={()=>open("recap")} photos={()=>open("realPlants")}/>
+                  back={()=>arrange()} memories={()=>visitGarden("recap")} photos={()=>visitGarden("realPlants")}/>
               </Suspense></Sheet>
             )}
             {sheet === "shop" && state.garden?.Visible && state.garden.Shop && (
-              <Sheet title="Tuincentrum" close={close} message={message}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Sheet>
+              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Sheet>
             )}
             {sheet === "realPlants" && state.garden?.Visible && state.garden.Shop && (
-              <Sheet title="Echte planten" close={close} message={message}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Sheet>
+              <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Echte planten" close={close} message={message}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Sheet>
             )}
             {sheet === "recap" && state.garden?.Visible && state.garden.Together && (
-              <Sheet title="Week in bloei" close={close} message={message}>
+              <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Week in bloei" close={close} message={message}>
                 <Recap model={state.garden.Together} tend={tend} today={state.today} loadWeek={loadWeek}/>
               </Sheet>
             )}
@@ -1759,7 +1763,7 @@ function App() {
               !last && !sheet && !history && view === "Vandaag" &&
               state.tasks.some(t=>t.id===takeover?.id && t.version===takeover.version+1 && t.status==="open" && t.who===state.session.Name) && (
                 <div className="sillButtons">
-                  <button onClick={()=>{setThanks(takeover!.id);setTakeover(undefined);open("flower");}}>Stuur een bloem</button>
+                  <button onClick={()=>{setThanks(takeover!.id);setTakeover(undefined);visitGarden("flower");}}>Stuur een bloem</button>
                   <button onClick={()=>setTakeover(undefined)}>Later</button>
                 </div>
             )}
@@ -1767,7 +1771,7 @@ function App() {
               <div role="status" className="toast">
                 <span>{last.title} afgerond
                 {state.garden?.Visible && !message && !queue.length && <small className="growthNotice"> · Water voor de vensterbank</small>}</span>
-                {state.garden?.Visible && state.garden.Together && !message && !queue.length && <button onClick={()=>{setThanks(last.id);open("flower");}}>Stuur een bloem</button>}
+                {state.garden?.Visible && state.garden.Together && !message && !queue.length && <button onClick={()=>{setThanks(last.id);visitGarden("flower");}}>Stuur een bloem</button>}
                 <button
                   onClick={() => {
                     track(undefined);

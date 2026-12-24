@@ -44,10 +44,25 @@ try {
   const entry = page.getByRole("button", { name: /Onze vensterbank/ });
   await entry.waitFor();
   await page.setViewportSize({width: 360, height: 850});
+  if (output) await page.screenshot({path:join(output,"vandaag-360.png"),scale:"css"});
   await entry.click();
   const seeds = page.locator(".sillForeground [data-stage='0']");
   assert.equal(await seeds.count(), 3);
   if (output) await page.screenshot({path: join(output, "start-360.png"), scale: "css"});
+  await page.keyboard.press("Escape");
+  await entry.click();
+  const targets=page.locator(".windowTarget");
+  await targets.nth(1).focus();
+  await page.keyboard.press("Enter");
+  await page.getByTestId("plant-growth-0").waitFor();
+  assert.equal(await page.locator(".sillPlant").count(),1);
+  assert.equal(await targets.nth(1).getAttribute("aria-pressed"),"true");
+  await targets.last().tap();
+  await page.getByTestId("plant-growth-2").waitFor();
+  assert.equal(await page.getByText("Plant een naam geven").count(),0);
+  await page.getByRole("button",{name:"Plantenboek",exact:true}).tap();
+  await page.getByRole("button",{name:"Terug",exact:true}).tap();
+  await targets.first().waitFor();
   await page.keyboard.press("Escape");
   const silhouettes = new Set();
   const expressions = new Set();
@@ -69,13 +84,14 @@ try {
     assert.ok(await scene.evaluate(node => {
       const box = node.getBoundingClientRect();
       return node.closest(".sheetBody").scrollWidth <= node.closest(".sheetBody").clientWidth &&
-        [...node.querySelectorAll(".sillForeground > svg")].every(svg => {
+        [...node.querySelectorAll(".sillForeground svg[data-stage], .sillForeground > svg")].every(svg => {
           const b = svg.getBoundingClientRect();
           return b.left >= box.left && b.right <= box.right && b.top >= box.top && b.bottom <= box.bottom;
         });
     }));
     assert.ok(await page.locator(".sillLinks button").evaluateAll(items =>
       items.length === 5 && items.every(button => button.offsetHeight >= 44)));
+    assert.ok(await targets.evaluateAll(nodes => nodes.length===3 && nodes.every(n=>n.offsetHeight>=44 && n.offsetWidth>=44)));
     if (output) {
       const name = `${index}-${states[index]}-${poses[index]}-${width}.png`;
       await page.screenshot({path: join(output, name), scale: "css"});
