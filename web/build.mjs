@@ -1,22 +1,36 @@
-import { readdirSync, writeFileSync } from "node:fs";
-const files = [
-  "/",
-  "/manifest.webmanifest",
-  "/icon.svg",
-  ...readdirSync("dist/assets").map((x) => "/assets/" + x),
-];
-writeFileSync(
-  "dist/sw.js",
-  `
-const files=${JSON.stringify(files)}, key="st-"+files.join("-")
-self.onpush=e=>e.waitUntil(self.registration.showNotification('SamenThuis',{body:'Je dagoverzicht staat klaar.',tag:'dag'}))
-self.onnotificationclick=e=>{e.notification.close();e.waitUntil(clients.openWindow('/'))}
-self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files)))
-self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('st-')&&k!==key).map(k=>caches.delete(k)))))
+import {createHash} from "node:crypto";
+import {readFileSync, readdirSync, writeFileSync} from "node:fs";
+
+const assets = readdirSync("dist/assets").map(file => "/assets/" + file);
+// The 3D renderer can be downloaded on first use. Its availability must not
+// determine whether the household can install or reopen the task app offline.
+const optional = assets.filter(file => file.startsWith("/assets/miniature-"));
+const core = ["/", "/manifest.webmanifest", "/icon.svg", ...assets.filter(file => !optional.includes(file))];
+const revision = createHash("sha256")
+  .update(JSON.stringify({core, optional}))
+  .update(readFileSync("dist/index.html"))
+  .digest("hex").slice(0, 24);
+
+writeFileSync("dist/sw.js", `
+const core=${JSON.stringify(core)}, optional=${JSON.stringify(optional)}, key="st-shell-v2-${revision}";
+self.onpush=e=>e.waitUntil(self.registration.showNotification('SamenThuis',{body:'Je dagoverzicht staat klaar.',tag:'dag'}));
+self.onnotificationclick=e=>{e.notification.close();e.waitUntil(clients.openWindow('/'));};
+self.oninstall=e=>e.waitUntil(caches.open(key).then(cache=>cache.addAll(core)));
+self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('st-')&&k!==key).map(k=>caches.delete(k)))));
 self.onfetch=e=>{
- const u=new URL(e.request.url)
- if(u.origin===location.origin&&files.includes(u.pathname)&&e.request.method==="GET")
- e.respondWith(caches.open(key).then(c=>c.match(u.pathname)).then(r=>r||fetch(e.request)))
-}
-`,
-);
+  const url=new URL(e.request.url);
+  if(url.origin!==location.origin||e.request.method!=="GET")return;
+  const path=url.pathname;
+  if(!core.includes(path)&&!optional.includes(path))return;
+  e.respondWith((async()=>{
+    const cache=await caches.open(key).catch(()=>null);
+    const saved=await cache?.match(path).catch(()=>null);
+    if(saved)return saved;
+    const response=await fetch(e.request);
+    if(response.ok&&optional.includes(path)){
+      try{await cache?.put(path,response.clone());}catch{} // Storage can be denied or full.
+    }
+    return response;
+  })());
+};
+`);

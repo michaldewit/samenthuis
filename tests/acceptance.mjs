@@ -62,7 +62,7 @@ try {
   await text("Aanmelden").click();
   const original = p.viewportSize();
   const dock = p.getByRole("navigation", { name: "Hoofdnavigatie" });
-  for (const width of [360, 400, 900]) {
+  for (const width of [360, 400, 900, 1280]) {
     await p.setViewportSize({ width, height: 850 });
     for (const label of ["Boodschappen", "Planning", "Balans", "Vandaag"]) {
       const control = dock.getByRole("button", {
@@ -126,7 +126,7 @@ try {
   await firstTask.waitFor({ state: "detached" });
   await p.locator(".toast").getByText("Ongedaan maken").click();
   await firstTask.waitFor();
-  console.log("OK keyboard, focus, touch targets and width at 360/400/900");
+  console.log("OK keyboard, focus, touch targets and width at 360/400/900/1280");
   const dismiss = async () => {
     await p.keyboard.press("Escape");
     await p.locator("dialog").waitFor({ state: "detached" });

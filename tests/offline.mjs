@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { chromium } from "../web/node_modules/playwright/index.mjs";
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
@@ -31,6 +32,20 @@ try {
   p = await ctx.newPage();
   await p.goto(url);
   await p.getByText(/2 wachtend/).waitFor();
+  const renderAssets = await p.evaluate(async ()=>{
+    const keys = await caches.keys();
+    const shell = await caches.open(keys.find(key=>key.startsWith("st-shell-v2-")));
+    return (await shell.keys()).map(request=>new URL(request.url).pathname);
+  });
+  assert.ok(renderAssets.includes("/"));
+  assert.ok(!renderAssets.some(path=>path.startsWith("/assets/miniature-")));
+  assert.ok(!renderAssets.some(path=>path.startsWith("/api/")));
+  await p.getByRole("navigation").getByRole("button", {name:"Vandaag"}).click();
+  await p.getByRole("button", {name:/^Onze vensterbank/}).click();
+  await p.getByRole("button", {name:"Bekijk het huis in 3D"}).click();
+  await p.getByRole("button", {name:"Open huis in 2D"}).click();
+  await p.getByLabel("Ruimte of Hoofdstuk").waitFor();
+  await p.getByRole("button", {name:"Sluiten",exact:true}).click();
   await ctx.setOffline(false);
   await p
     .getByRole("navigation")

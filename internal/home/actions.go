@@ -255,7 +255,7 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	if _, e = tx.Exec("insert into effort values(?,?,?,?)", id, actor, mins, a.Minutes == nil); e != nil {
 		return 503
 	}
-	if _, e = tx.Exec("update schedule set next_person=(select id from member where id<>?) where rotation='alternate' and task_id=(select p.task_id from occurrence o join schedule p on p.id=o.schedule_id where o.id=?) and (ends_exclusive is null or ends_exclusive>date('now')) and not exists(select 1 from absence a join occurrence o on o.id=? where a.member_id=o.planned and o.original_day between a.from_day and a.through_day)", actor, a.Target, a.Target); e != nil {
+	if _, e = tx.Exec("update schedule set next_person=(select id from member where id<>?) where rotation='alternate' and task_id=(select p.task_id from occurrence o join schedule p on p.id=o.schedule_id where o.id=?) and (ends_exclusive is null or ends_exclusive>?) and not exists(select 1 from absence a join occurrence o on o.id=? where a.member_id=o.planned and o.original_day between a.from_day and a.through_day)", actor, a.Target, day(time.UnixMilli(now)), a.Target); e != nil {
 		return 503
 	}
 	return follow(tx, a.Target)
