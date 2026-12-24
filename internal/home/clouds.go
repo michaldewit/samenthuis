@@ -105,7 +105,7 @@ func occurrenceCloud(d reader, id string, at time.Time) (cloudEvent, error) {
  exists(select 1 from absence where through_day>=o.original_day and from_day<=?)
  from occurrence o join schedule p on p.id=o.schedule_id join task t on t.id=p.task_id where o.id=?`, day(at), id).
 		Scan(&category, &scheduled, &slot, &raw, &start, &end, &due, &estimate, &excluded, &absent)
-	if err != nil || excluded || category == "Katten" {
+	if err != nil || excluded || id == "start" || category == "Katten" {
 		return cloudEvent{}, err
 	}
 	var rule Rule

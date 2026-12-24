@@ -54,6 +54,7 @@ try {
    const button=page.getByRole("button",{name:new RegExp("^Proef "+id)});
    assert.match(await button.innerText(),new RegExp("Tot "+max+" druppels"));
    assert.equal(await button.locator(".cloudChip").getAttribute("aria-label").then(s=>s.endsWith(percent+" procent")),true);
+   if(outputs) await button.screenshot({path:outputs+"/badge-"+id+".png",scale:"css"});
    await button.focus();
    await page.keyboard.press("Enter");
    await page.getByRole("dialog",{name:"Proef "+id}).waitFor();

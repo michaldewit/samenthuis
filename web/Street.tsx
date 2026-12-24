@@ -102,7 +102,6 @@ export type StreetHome = {windows:Record<string,string>; winter?:boolean; annive
 export function Street({growing=false, interior=false, home, onHouse, cloud}: {growing?:boolean; interior?:boolean; home?:StreetHome; cloud?:string; onHouse?:()=>void} = {}) {
   return (
     <svg className="street" viewBox="0 0 760 240" preserveAspectRatio={interior ? "xMidYMid slice" : undefined} aria-hidden="true">
-      {cloud && <g transform="translate(476 20) scale(1.5)" data-weather-cloud={cloud}><CloudShape type={cloud}/></g>}
       <circle cx="257" cy="93" r="52" fill="#ffcf59" />
       <g fill="#fff" opacity=".88">
         <path d="M24 111q4-17 25-15c12-37 63-32 68-4q29-4 33 19Z" />
@@ -110,6 +109,7 @@ export function Street({growing=false, interior=false, home, onHouse, cloud}: {g
         <path d="M524 66q4-17 25-15c12-37 63-32 68-4q29-4 33 19Z" />
         <path d="M681 97q2-16 21-15c5-25 34-32 60-18v33Z" />
       </g>
+      {cloud && <g transform="translate(550 13) scale(1.65)" data-weather-cloud={cloud}><CloudShape type={cloud}/></g>}
       <g fill="none" stroke="#395581" strokeWidth="3.5" strokeLinecap="round">
         <path d="M109 51q9 0 14 7 3-9 13-11M154 32q7-1 11 5 3-7 10-8M288 27q9 0 13 6 4-9 13-10" />
       </g>
