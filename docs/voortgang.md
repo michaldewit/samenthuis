@@ -30,3 +30,5 @@ De mobiele proef controleert ook dialoogfocus en herstel na bevestiging. De OS-p
 Zie [uitrol](uitrol.md) voor main-releases, lokaal goedgekeurde digests en VM-installatie. tests/deployment.py, tests/signing.sh, tests/proxmox.sh en tests/stateful.sh dekken handtekeningen, weigering, installatiepad en rollback. De hypervisor en registry worden niet benaderd in deze proeven.
 
 [Afhankelijkheden en onderhoud](afhankelijkheden.md) · tests/dependencies.py controleert de bouw, Go-imports en vaste referenties. De twee browserprojecten gebruiken dezelfde Playwright-installatie.
+
+De bediening van planten en kamers en de lokale mobiele controles staan in [Samen Groeien](samen-groeien.md#bediening-vanuit-de-kamer--d9e9fe6).
