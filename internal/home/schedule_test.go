@@ -58,3 +58,29 @@ func TestDatedCare(t *testing.T) {
 		t.Fatal(e, old, fresh)
 	}
 }
+
+func TestRotationUsesHouseholdDate(t *testing.T) {
+	// Sunday evening in UTC is already Monday at home, after the DST change.
+	at := time.Date(2026, 3, 29, 22, 15, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		end  string
+		live bool
+	}{{"2026-03-30", false}, {"2026-03-31", true}} {
+		t.Run(tc.end, func(t *testing.T) {
+			h := household(t)
+			if _, err := h.d.Exec("update schedule set starts='2026-03-01',ends_exclusive=?,rotation='alternate',next_person=? where id='T01'", tc.end, h.a); err != nil {
+				t.Fatal(err)
+			}
+			h.add("midnight", 5)
+			h.at(h.a, at, Action{Kind: "done", Target: "midnight", Version: 1}, 200)
+			want := h.a
+			if tc.live {
+				want = h.b
+			}
+			var got string
+			if err := h.d.QueryRow("select next_person from schedule where id='T01'").Scan(&got); err != nil || got != want {
+				t.Fatalf("next resident = %q, want %q, error %v", got, want, err)
+			}
+		})
+	}
+}
