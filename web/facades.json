@@ -1,5 +1,12 @@
 {
-  "version": 1,
+  "version": 2,
+  "interiors": {
+    "basis": {"name":"Origineel","wall":"#f5e8d6","wood":"#c28a5c","floor":"#e3bc94","frame":"#ffffff","fabric":"#72a999","accent":"#e6a16f","deep":"#376960"},
+    "nord": {"name":"Scandinavisch","wall":"#eff4f3","wood":"#d9ae7c","floor":"#eed9b9","frame":"#ffffff","fabric":"#93b4c4","accent":"#e7b259","deep":"#47687d"},
+    "flora": {"name":"Botanisch","wall":"#d6e5c7","wood":"#ac7148","floor":"#d0a57c","frame":"#fff6da","fabric":"#55937a","accent":"#eb945f","deep":"#204e43"},
+    "retro": {"name":"Retro","wall":"#ffdca9","wood":"#995233","floor":"#c88954","frame":"#834632","fabric":"#dc6844","accent":"#f6b93e","deep":"#215d61"},
+    "hoeve": {"name":"Warm landelijk","wall":"#f8e6ce","wood":"#8e5637","floor":"#d79c74","frame":"#fff6e6","fabric":"#bc7370","accent":"#ecc58d","deep":"#754136"}
+  },
   "fields": [
     {"label":"Huis","choices":{"gracht":"Grachtenpand","dertig":"Jaren 30","rij":"Modern rijtjeshuis","land":"Landelijk"}},
     {"label":"Gevel","choices":{"blauw":"Delftsblauw","steen":"Baksteen","zand":"Zandsteen","salie":"Saliegroen"}},

@@ -76,3 +76,26 @@ func TestFacadeRevision(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestInteriorPreservesPlacementAndLegacyPaint(t *testing.T) {
+	h := household(t)
+	first, err := readHouse(h.d, 1, h.a, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit := func(value string, version int, want int) {
+		a := Action{ID: token(), Epoch: h.epoch, Kind: "facade", Target: "home", Version: version, Quantity: value}
+		if got := Apply(h.d, h.a, a); got != want {
+			t.Fatalf("%s: %d", value, got)
+		}
+	}
+	edit(first.Facade+".retro", 1, 200)
+	edit(first.Facade+".flora", 1, 409)
+	edit(first.Facade+".fout", 2, 400)
+	edit("land.zand.den.open.vrij", 2, 200)
+	second, err := readHouse(h.d, 1, h.b, time.Now())
+	if err != nil || second.Facade != "land.zand.den.open.vrij.retro" || second.Version != first.Version || len(second.Objects) != len(first.Objects) {
+		t.Fatal(second, err)
+	}
+	edit(first.Facade+".basis", 3, 200)
+}
