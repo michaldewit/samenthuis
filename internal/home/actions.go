@@ -107,6 +107,8 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 		return starMemory(tx, actor, a)
 	case "project":
 		return createProject(tx, actor, a, now)
+	case "facade":
+		return changeFacade(tx, a)
 	case "homeMove", "homeUndo", "homeLook":
 		return changeHouse(tx, actor, a, now)
 	case "bookDisplay":

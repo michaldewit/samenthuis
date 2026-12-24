@@ -26,6 +26,8 @@ type HouseObject struct {
 	Seat                        int
 }
 type House struct {
+	Facade                                   string
+	FacadeVersion                            int
 	Version, Mature                          int
 	Everyday, FirstContribution, Anniversary bool
 	Season, Undo                             string
@@ -49,9 +51,9 @@ func season(t time.Time) string {
 func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) {
 	h := &House{Slots: slots, Objects: []HouseObject{}, Season: season(now)}
 	var since int64
-	err := d.QueryRow(`select version,everyday,(select count(*) from cutting)+(select count(*) from week_cutting),
+	err := d.QueryRow(`select facade,facade_version,version,everyday,(select count(*) from cutting)+(select count(*) from week_cutting),
  exists(select 1 from growth_source),(select since from collection_clock),coalesce((select id from house_move m where m.revision=house_state.version and actor=? and not reversed),'')
- from house_state`, actor).Scan(&h.Version, &h.Everyday, &h.Mature, &h.FirstContribution, &since, &h.Undo)
+ from house_state`, actor).Scan(&h.Facade, &h.FacadeVersion, &h.Version, &h.Everyday, &h.Mature, &h.FirstContribution, &since, &h.Undo)
 	if err != nil {
 		return nil, err
 	}

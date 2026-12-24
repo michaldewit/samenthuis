@@ -1,3 +1,4 @@
+import { Neighbourhood } from "./facade";
 import { CloudChip, cloudNames, type Cloud } from "./clouds";
 import { GardenShop, RealPlants } from "./shop";
 import { PlantBook } from "./collection";
@@ -85,6 +86,7 @@ function careHint(t?: Template) {
     : "Nog geen bevestiging";
 }
 type Task = {
+  confirmedAt?: number | null;
   dropsMax?: number;
   dropsEarned?: number | null;
   dropBoost?: Cloud;
@@ -182,12 +184,33 @@ function App() {
   const [fromGarden, setFromGarden] = useState("");
   const visitGarden = (next:string)=>{setFromGarden(sheet);open(next)};
   const [place, setPlace] = useState("");
-  const arrange = (slot="")=>{setPlace(slot);open("house")};
-  const [sheet, open] = useState("");
+  const [room, chooseRoom] = useState("Woonkamer");
+  const [fromRoom, setFromRoom] = useState(false);
+  const [roomTasksExpanded, expandRoomTasks] = useState(false);
+  const [sheet, setSheet] = useState("");
+  const open = (next: string) => {
+    setFromRoom(false);
+    setSheet(next);
+  };
+  const arrange = (slot = "") => {
+    setPlace(slot);
+    chooseRoom("Woonkamer");
+    expandRoomTasks(false);
+    open("house");
+  };
+  const openRoomTask = (id: string) => {
+    setFromRoom(true);
+    setSheet(id);
+  };
+  const returnToRoom = () => {
+    expandRoomTasks(true);
+    open("house");
+  };
   const [selected, select] = useState("");
   const [owner, filter] = useState("");
   const [recent, track] = useState<Task>();
   const close = () => open("");
+  const closeTask = () => fromRoom ? returnToRoom() : close();
 
   function visit(next: View) {
     close();
@@ -495,7 +518,7 @@ function App() {
     }
     if (
       !remember(state!.session.Actor) ||
-      !["done", "buy", "add"].includes(Kind)
+      !["done", "buy", "add", "facade"].includes(Kind)
     )
       return send("actions", a);
     const actor = state!.session.Actor,
@@ -563,16 +586,17 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside", "weather"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside", "weather", "exterior"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
     )
-      close();
+      closeTask();
   }, [state, sheet]);
   const tend: Tend = async (Kind, Target, Version, fields) => {
     const session = state?.session;
     if (!session) return;
+    if (Kind === "facade") return act({id:Target,version:Version},Kind,fields.Quantity);
     if (Kind === "vitalityArchive" && fields.Quantity === "confirm") {
       try {
         if (!storage || saving || unsaved.current || !remember(session.Actor) ||
@@ -612,6 +636,7 @@ function App() {
       await refresh();
     } catch {notify("Geen verbinding. De foto is niet bevestigd.");}
   }
+  const detailTask = state?.tasks.find(t => t.id === sheet && ["open", "review"].includes(t.status));
   const day = selected || state?.today || "";
   const shopping = state?.items.filter((i) => i.state === "open") ?? [];
   const names = state?.balance.map((b) => b.name) ?? [];
@@ -637,7 +662,7 @@ function App() {
     return () => clearTimeout(timer);
   }, [last?.id]);
   const finish = (t: Task) => {
-    close();
+    closeTask();
     track(t);
     void act(t, "done");
   };
@@ -647,6 +672,7 @@ function App() {
   };
   const household = state?.garden?.Visible ? state.garden.House : undefined;
   const streetHome = household && {
+    facade:household.Facade,season:household.Everyday ? "" : household.Season,
     windows:Object.fromEntries(household.Objects.filter(o=>o.Slot.startsWith("raam-")).map(o=>[[36,9,63][Number(o.Slot.slice(-1))],o.Model])),
     winter: !household.Everyday && household.Season==="winter",
     anniversary: !household.Everyday && household.Anniversary,
@@ -678,8 +704,158 @@ function App() {
                   (!quick || t.minutes <= 15) &&
                   (!light || t.load === "laag"))),
         ) ?? []);
+  const taskDetails = (t: Task, state: State) => (
+    <Sheet
+      message={message}
+      close={close}
+      cancel={closeTask}
+      back={fromRoom ? returnToRoom : undefined}
+      title={t.title}
+    >
+      <small>
+        Fysieke inspanning ·{" "}
+        {t.physical ?? "onbekend"}
+      </small>
+      <div className="taskrow">
+        <Tile title={t.title} care={t.care} />
+        <div>
+          <strong>{date(t.day)}</strong>
+          <small>
+            {state.garden?.Visible && t.dropsMax ? "Tot " + dropText(t.dropsMax) + " · " : ""}
+            {t.minutes} min ·{" "}
+            {t.slot.length <= 12 ? t.slot : "extra"}
+          </small>
+        </div>
+      </div>
+      {state.garden?.Visible && t.dropsMax &&
+        <small>Bij samen doen delen jullie de druppels.</small>}
+      {state.garden?.Visible && t.dropBoost && <p><CloudChip event={t.dropBoost}/> {t.dropBoost.Label} · {t.dropBoost.Effect}. Basis {dropText(t.dropsBase ?? t.dropsMax ?? 0)}.
+        {t.dropBoost.ID !== "inhaal" && " Het spelweer hoort bij de oorspronkelijke plandatum."}</p>}
+      <dl>
+        <div>
+          <dt>Verantwoordelijk</dt>
+          <dd>{t.who || "Samen"}</dd>
+        </div>
+      </dl>
+      {!!t.care && (
+        <p>
+          {careHint(
+            state.templates.find(
+              (v) => v.id === t.template,
+            ),
+          )}
+          . Controleer bij twijfel samen.
+        </p>
+      )}
+      <div className="checklist">
+        {t.steps.map((step) => (
+          <label key={step}>
+            <input type="checkbox" />
+            {step}
+          </label>
+        ))}
+      </div>
+      <button
+        className="primary full"
+        disabled={
+          !!saving ||
+          !!failed ||
+          queue.some((a) => a.Target === t.id)
+        }
+        onClick={() => finish(t)}
+      >
+        <Check />
+        Afronden
+      </button>
+      <details>
+        <summary>Afronden met minuten</summary>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            closeTask();
+            void manage("done", t, {
+              Minutes: Number(f.get("me")),
+              Other: Number(f.get("other")),
+            });
+          }}
+        >
+          <label>
+            Mijn minuten
+            <input
+              type="number"
+              min="0"
+              max="1440"
+              name="me"
+              required
+            />
+          </label>
+          <label>
+            Ander
+            <input
+              type="number"
+              min="0"
+              max="1440"
+              name="other"
+              defaultValue="0"
+            />
+          </label>
+          <button>Afronden met minuten</button>
+        </form>
+      </details>
+      <button
+        className="option"
+        onClick={() => {
+          closeTask();
+          setTakeover(t);
+          act(t, "take");
+        }}
+      >
+        <Hand />
+        Overnemen
+      </button>
+      <button
+        className="option"
+        onClick={() => {
+          closeTask();
+          act(t, "later");
+        }}
+      >
+        <CalendarClock />
+        Morgen
+      </button>
+      <button
+        className="option"
+        onClick={() => {
+          closeTask();
+          act(t, "skip");
+        }}
+      >
+        <Minus />
+        Overslaan
+      </button>
+    </Sheet>
+  );
+  const completionNotice = (inRoom: boolean) => (
+    last && (!last.child || !!earned) && !history && (
+      <div role="status" className={inRoom ? "roomCompletion" : "toast"}>
+        <span>{last.title} afgerond
+        {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant{last.earnedBoost && cloudNames[last.earnedBoost] && " · "+cloudNames[last.earnedBoost]}</small>}</span>
+        {state?.garden?.Visible && state.garden.Together && !message && !queue.length && <button onClick={()=>{setThanks(last.id);visitGarden("flower");}}>Stuur een bloem</button>}
+        {!!earned && <button onClick={()=>{track(undefined);open("sill")}}>Bekijk je plant</button>}
+        {!last.child && <button
+          onClick={() => {
+            track(undefined);
+            act(last, "undo");
+          }}
+        >
+          Ongedaan maken
+        </button>}
+      </div>
+    )
+  );
   return (
-    <>
+    <Neighbourhood.Provider value={streetHome}>
       <header>
         <div className="wrap">
           <button className="brand" onClick={() => visit("Vandaag")}>
@@ -993,6 +1169,7 @@ function App() {
                 </Windowsill>
               </Sheet>
             )}
+            {detailTask && taskDetails(detailTask, state)}
             {sheet === "flower" && state.garden?.Visible && state.garden.Together && (
               <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Stuur een bloem" close={close} message={message}>
                 <Appreciation model={state.garden.Together} recipient={state.garden.Plants.find(p=>p.Seat>0 && p.Seat!==state.garden?.Seat)?.Resident ?? "je huisgenoot"} task={thanks} tend={tend}/>
@@ -1004,8 +1181,13 @@ function App() {
                   book={state.garden.Book} seat={state.garden.Seat} tend={tend}
                   climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
             )}
-            {sheet === "house" && household && state.garden && (
-              <Sheet back={()=>open("sill")} title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel initial={place} garden={state.garden} pending={queue.length>0 || !!saving || !!failed || Boolean(message)} house={household} seat={state.garden.Seat} tend={tend} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense></Sheet>
+            {(sheet === "house" || sheet === "exterior") && household && state.garden && (
+              <Sheet back={()=>open(sheet==="exterior"?"house":"sill")} title={sheet==="exterior"?"Uiterlijk":"Ons huis"} close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel
+                exterior={sheet==="exterior"} edit={()=>open("exterior")}
+                initial={place} garden={state.garden}
+                room={room} chooseRoom={value=>{chooseRoom(value);expandRoomTasks(false)}}
+                tasks={state.tasks} waiting={blocked} openTask={openRoomTask} tasksExpanded={roomTasksExpanded}
+                pending={queue.length>0 || !!saving || !!failed || (sheet!=="exterior" && Boolean(message))} house={household} seat={state.garden.Seat} tend={tend} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense>{sheet === "house" && completionNotice(true)}</Sheet>
             )}
             {sheet === "outside" && household && state.garden?.Outside && (
               <Sheet title="Onze tuin" close={close} message={message}><Suspense fallback={<p role="status">Tuin openen…</p>}>
@@ -1484,136 +1666,7 @@ function App() {
                               }
                               click={() => finish(t)}
                             />
-                            {sheet === t.id && (
-                              <Sheet
-                                message={message}
-                                close={close}
-                                title={t.title}
-                              >
-                                <small>
-                                  Fysieke inspanning ·{" "}
-                                  {t.physical ?? "onbekend"}
-                                </small>
-                                <div className="taskrow">
-                                  <Tile title={t.title} care={t.care} />
-                                  <div>
-                                    <strong>{date(t.day)}</strong>
-                                    <small>
-                                      {state.garden?.Visible && t.dropsMax ? "Tot " + dropText(t.dropsMax) + " · " : ""}
-                                      {t.minutes} min ·{" "}
-                                      {t.slot.length <= 12 ? t.slot : "extra"}
-                                    </small>
-                                  </div>
-                                </div>
-                                {state.garden?.Visible && t.dropsMax &&
-                                  <small>Bij samen doen delen jullie de druppels.</small>}
-                                {state.garden?.Visible && t.dropBoost && <p><CloudChip event={t.dropBoost}/> {t.dropBoost.Label} · {t.dropBoost.Effect}. Basis {dropText(t.dropsBase ?? t.dropsMax ?? 0)}.
-                                  {t.dropBoost.ID !== "inhaal" && " Het spelweer hoort bij de oorspronkelijke plandatum."}</p>}
-                                <dl>
-                                  <div>
-                                    <dt>Verantwoordelijk</dt>
-                                    <dd>{t.who || "Samen"}</dd>
-                                  </div>
-                                </dl>
-                                {!!t.care && (
-                                  <p>
-                                    {careHint(
-                                      state.templates.find(
-                                        (v) => v.id === t.template,
-                                      ),
-                                    )}
-                                    . Controleer bij twijfel samen.
-                                  </p>
-                                )}
-                                <div className="checklist">
-                                  {t.steps.map((step) => (
-                                    <label key={step}>
-                                      <input type="checkbox" />
-                                      {step}
-                                    </label>
-                                  ))}
-                                </div>
-                                <button
-                                  className="primary full"
-                                  disabled={
-                                    !!saving ||
-                                    !!failed ||
-                                    queue.some((a) => a.Target === t.id)
-                                  }
-                                  onClick={() => finish(t)}
-                                >
-                                  <Check />
-                                  Afronden
-                                </button>
-                                <details>
-                                  <summary>Afronden met minuten</summary>
-                                  <form
-                                    onSubmit={(e) => {
-                                      e.preventDefault();
-                                      const f = new FormData(e.currentTarget);
-                                      close();
-                                      void manage("done", t, {
-                                        Minutes: Number(f.get("me")),
-                                        Other: Number(f.get("other")),
-                                      });
-                                    }}
-                                  >
-                                    <label>
-                                      Mijn minuten
-                                      <input
-                                        type="number"
-                                        min="0"
-                                        max="1440"
-                                        name="me"
-                                        required
-                                      />
-                                    </label>
-                                    <label>
-                                      Ander
-                                      <input
-                                        type="number"
-                                        min="0"
-                                        max="1440"
-                                        name="other"
-                                        defaultValue="0"
-                                      />
-                                    </label>
-                                    <button>Afronden met minuten</button>
-                                  </form>
-                                </details>
-                                <button
-                                  className="option"
-                                  onClick={() => {
-                                    close();
-                                    setTakeover(t);
-                                    act(t, "take");
-                                  }}
-                                >
-                                  <Hand />
-                                  Overnemen
-                                </button>
-                                <button
-                                  className="option"
-                                  onClick={() => {
-                                    close();
-                                    act(t, "later");
-                                  }}
-                                >
-                                  <CalendarClock />
-                                  Morgen
-                                </button>
-                                <button
-                                  className="option"
-                                  onClick={() => {
-                                    close();
-                                    act(t, "skip");
-                                  }}
-                                >
-                                  <Minus />
-                                  Overslaan
-                                </button>
-                              </Sheet>
-                            )}
+
                           </>
                         ) : (
                           <>
@@ -1786,27 +1839,12 @@ function App() {
                   <button onClick={()=>setTakeover(undefined)}>Later</button>
                 </div>
             )}
-            {last && (!last.child || !!earned) && !history && (
-              <div role="status" className="toast">
-                <span>{last.title} afgerond
-                {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant{last.earnedBoost && cloudNames[last.earnedBoost] && " · "+cloudNames[last.earnedBoost]}</small>}</span>
-                {state.garden?.Visible && state.garden.Together && !message && !queue.length && <button onClick={()=>{setThanks(last.id);visitGarden("flower");}}>Stuur een bloem</button>}
-                {!!earned && <button onClick={()=>{track(undefined);open("sill")}}>Bekijk je plant</button>}
-                {!last.child && <button
-                  onClick={() => {
-                    track(undefined);
-                    act(last, "undo");
-                  }}
-                >
-                  Ongedaan maken
-                </button>}
-              </div>
-            )}
+            {sheet !== "house" && completionNotice(false)}
           </>
         )}
       </main>
       {state && <Dock mobile view={view} choose={visit} />}
-    </>
+    </Neighbourhood.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

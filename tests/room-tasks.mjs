@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "../web/node_modules/playwright/index.mjs";
+
+const origin = process.env.ST_ORIGIN;
+const dir = process.env.ST_GROWTH_IMAGES;
+assert.equal(origin, "http://127.0.0.1:18080");
+assert.match(process.env.ST_DB, /\/tmp\.[A-Za-z0-9]+\/live\.db$/);
+if (dir) await mkdir(dir, { recursive: true });
+const kitchen = "Vaatwasser uitruimen met een extra lange taaknaam";
+execFileSync("python3", ["-c", `
+import json, sqlite3, sys, time
+from datetime import datetime
+from zoneinfo import ZoneInfo
+with sqlite3.connect(sys.argv[1]) as db:
+    day = datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
+    db.execute("insert into task(id,title,category,checklist,minutes,load) values('eigen', 'Keuken eigen taak','Keuken','[]',10,'laag')")
+    db.execute("insert into schedule(id,task_id,starts,rule,rotation,missed) values('eigen','eigen',?,'{}','anyone','review')", (day,))
+    for template in ("T01", "T18", "T28", "T37", "T47", "eigen"):
+        title, = db.execute("select title from task where id=?", (template,)).fetchone()
+        if template == "T01":
+            title = sys.argv[2]
+        elif template != "eigen":
+            title += " · proef"
+        db.execute("insert into occurrence(id,schedule_id,original_day,slot,due_at,snapshot) values(?,?,?,?,?,?)",
+                   ("proef-"+template, template, day, "03:18", int(time.time()*1000)-1,
+                    json.dumps(dict(title=title, minutes=8, checklist=["Controleer de taak"]))))
+`, process.env.ST_DB, kitchen]);
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+const button = (page, name) => page.getByRole("button", { name, exact: typeof name === "string" });
+async function resident(name, width) {
+  const page = await browser.newPage({ viewport: { width, height: 850 }, locale: "nl-NL", reducedMotion: "reduce" });
+  page.setDefaultTimeout(12000);
+  await page.goto(origin, { waitUntil: "networkidle" });
+  await page.getByLabel("Naam", { exact: true }).fill(name);
+  await page.getByLabel("Wachtwoord").fill("synthetisch-" + name + "!");
+  await button(page, "Aanmelden").click();
+  await page.waitForFunction(() => !!localStorage.getItem("active"));
+  await button(page, /^Onze vensterbank/).click();
+  await button(page, "Ons huis").click();
+  return page;
+}
+const room = page => page.getByLabel("Ruimte of Hoofdstuk");
+const glow = page => page.locator(".roomGlow");
+const list = page => page.locator(".roomWork summary");
+const shot = async (page, name) => {
+  assert.ok(await page.locator(".sheetBody").evaluate(el => el.scrollWidth <= el.clientWidth));
+  if (dir) await page.screenshot({ path: dir + "/taken-" + name + ".png" });
+};
+
+try {
+  const a = await resident("Ada", 360);
+  const b = await resident("Bo", 400);
+  for (const [width, place, title] of [
+    [360, "Woonkamer", "Ontstoffen"], [400, "Badkamer", "Badkamer schoonmaken"],
+    [900, "Slaapkamer", "Beddengoed verschonen"], [1280, "Balkon", "Buitenruimte onderhouden"],
+    [360, "Tuin", "Buitenruimte onderhouden"], [360, "Keuken", kitchen],
+  ]) {
+    await a.setViewportSize({ width, height: 850 });
+    await room(a).selectOption(place);
+    await list(a).focus();
+    await a.keyboard.press("Enter");
+    await button(a, place === "Keuken" ? title : title + " · proef").waitFor();
+    assert.ok(await list(a).evaluate(el => el.offsetHeight >= 44));
+    assert.equal(await a.locator(".roomWork").getByRole("button", {name: /Keuken eigen taak/}).count(), 0);
+    await shot(a, place.toLowerCase());
+  }
+  await room(b).selectOption("Keuken");
+  await button(a, kitchen).click();
+  await a.getByText("Controleer de taak").waitFor();
+  await shot(a, "detail");
+  await a.keyboard.press("Escape");
+  assert.equal(await room(a).inputValue(), "Keuken");
+  await button(a, kitchen).click();
+  await a.context().setOffline(true);
+  await button(a, "Afronden").click();
+  await a.locator(".roomWork small").getByText("Wacht op synchronisatie").waitFor();
+  assert.equal(await glow(a).count(), 0);
+  assert.equal(await glow(b).count(), 0);
+  await shot(a, "wacht");
+  await a.context().setOffline(false);
+  await glow(a).waitFor();
+  await glow(b).waitFor();
+  assert.equal(await glow(b).evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+  await a.locator(".roomCompletion").getByText(/druppels voor je plant/).waitFor();
+  await shot(b, "bevestigd-huisgenoot");
+  await shot(a, "bevestigd");
+  const state = await b.request.get(origin + "/api/v1/snapshot").then(response => response.json());
+  assert.equal(state.tasks.find(task => task.id === "proef-T01").status, "done");
+  assert.equal(execFileSync("python3", ["-c", "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute(\"select count(*) from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id='proef-T01'\").fetchone()[0])", process.env.ST_DB], { encoding: "utf8" }).trim(), "1");
+  await button(a, "Ongedaan maken").click();
+  await glow(a).waitFor({ state: "detached" });
+  await glow(b).waitFor({ state: "detached" });
+  await button(a, kitchen).waitFor();
+  await button(a, "Sluiten").click();
+  await button(a, "Beheer, Ada").click();
+  await button(a, "Samen Groeien verbergen").click();
+  await button(a, "Samen Groeien tonen").waitFor();
+  await a.keyboard.press("Escape");
+  assert.equal(await button(a, /^Onze vensterbank/).count(), 0);
+  await button(a, /^Keuken eigen taak/).waitFor();
+  console.log("OK zes kamers, gewone taakdetails, offline, SSE, één groeibron en ongedaan maken");
+} finally {
+  await browser.close();
+}

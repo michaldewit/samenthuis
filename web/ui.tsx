@@ -129,12 +129,14 @@ export function Circle({
 }
 export function Sheet({
   back,
+  cancel,
   message,
   title,
   close,
   children,
 }: {
   back?: () => void;
+  cancel?: () => void;
   message: string;
   title: string;
   close: () => void;
@@ -155,7 +157,10 @@ export function Sheet({
     <dialog
       ref={ref}
       aria-label={title}
-      onCancel={close}
+      onCancel={event => {
+        event.preventDefault();
+        (cancel ?? close)();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close();
       }}

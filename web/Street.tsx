@@ -1,3 +1,6 @@
+import {useContext} from "react";
+import {Architecture,Door,facadePaint,Neighbourhood,useLight,type StreetHome,type Paint} from "./facade";
+export type {StreetHome} from "./facade";
 const navy = "#244573";
 function House({
   x,
@@ -7,7 +10,7 @@ function House({
   roof,
   kind = 0,
   growing = false,
-  windows,
+  windows, paint,
 }: {
   x: number;
   y: number;
@@ -16,6 +19,7 @@ function House({
   roof: string;
   kind?: number;
   growing?: boolean;
+  paint?:Paint;
   windows?: Record<string,string>;
 }) {
   const top = [
@@ -25,7 +29,7 @@ function House({
   ][kind];
   return (
     <g transform={`translate(${x} ${y})`}>
-      <path d="M-1 0L45-44h52L126 0V175H0Z" fill={roof} />
+      {(!paint || paint.shape==="gracht") && <path d="M-1 0L45-44h52L126 0V175H0Z" fill={roof} />}
       <path d="M90 0h36v175H90Z" fill={shade} />
       {[9, 48, 87].map((n) => (
         <g key={n}>
@@ -33,6 +37,9 @@ function House({
           <path d={`M101 ${n + 7}h12`} stroke={c} strokeWidth="2" />
         </g>
       ))}
+      {paint && paint.shape!=="gracht" ? <>
+        <rect width="90" height="150" fill={c}/><Architecture paint={paint}/>
+      </> : <>
       <path d={top + "V175H0Z"} fill={c} />
       <path
         d={top}
@@ -43,25 +50,30 @@ function House({
       />
       <rect x="37" y="-24" width="16" height="19" rx="1" fill={navy} />
       <path d="M45-24v19m-8-12h16" stroke="#fff9e6" strokeWidth="2" />
+      </>}
       {[9, 48, 87, 126].map((n) =>
-        [9, 36, 63].map((s, i) => (
+        [9, 36, 63].map((s) => paint && s===63 && n>=87 ? null : (
           <g key={s + n} transform={`translate(${s} ${n})`}>
             <rect width="18" height="26" fill="#fffae9" rx="1.5" />
-            <rect x="2" y="2" width="14" height="22" fill={navy} />
+            <rect className={(s+n+x)%4 ? "litPane":"quietPane"} x="2" y="2" width="14" height="22" fill={navy} />
+            {paint?.accent && n===87 && <path d="M2 16h14v8H2Z" fill={paint.accent}/>}
+            {paint?.curtain && <path d="M2 2h6L4 17l1 7H2Zm14 0h-6l4 15-1 7h3Z" fill={paint.curtain}/>}
             <path d="M9 2v22M2 9h14" stroke="#fff9ee" strokeWidth="1.5" />
             <path d="M-2 26h22" stroke={shade} strokeWidth="3" />
             {n === 48 && (windows?.[s] || (growing && s === 36)) && (
               <g><path d="M9 22v-9m0 6q-9 0-6-6 5-2 6 5m0 2q8-10 9-3 0 5-9 5" fill={windows?.[s] === "albo" ? "#e4e4aa" : windows?.[s] === "calathea" ? "#a2c5ae" : "#78c9a2"} stroke="#78c9a2"/><path d="M5 21h9l-2 5H7Z" fill="#f89c79"/></g>
             )}
-            {(s + n + x) % 5 === 0 && (
+            {(paint ? paint.box!=="vrij" && n===9 && s!==36 : (s + n + x) % 5 === 0) && (
               <>
                 <path d="M1 22q-5-12 5-6 2-10 7-1 10-5 5 7Z" fill="#258a7f" />
                 <path d="M-1 20h20v6H-1" fill="#fb8265" />
+                {paint?.box==="bloei" && <path d="M2 16h4m2-3h4m1 4h4" stroke="#ffe49f" strokeWidth="5"/>}
               </>
             )}
           </g>
         )),
       )}
+      {paint && <Door paint={paint}/>}
     </g>
   );
 }
@@ -80,7 +92,7 @@ function Tree({
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       <path
         d="M-39-56Q-52-76-29-112C-21-170 24-164 31-109Q62-50 13-38Q-23-30-39-56"
-        fill={dark ? "#238287" : "#64c9ad"}
+        className={dark?"deepTree":"lightTree"} fill={dark ? "#238287" : "#64c9ad"}
       />
       <path
         d="M0-145Q24-150 31-109Q62-50 13-38L0-36"
@@ -97,12 +109,19 @@ function Tree({
     </g>
   );
 }
-export type StreetHome = {windows:Record<string,string>; winter?:boolean; anniversary?:boolean; roof?:boolean; balcony?:boolean; garden?:boolean;};
-export function Street({growing=false, interior=false, home, onHouse, cloud}: {growing?:boolean; interior?:boolean; home?:StreetHome; cloud?:string; onHouse?:()=>void} = {}) {
+export function Street({growing=false, interior=false, home:override, onHouse, cloud, preview}: {growing?:boolean; interior?:boolean; preview?:boolean; home?:StreetHome; cloud?:string; onHouse?:()=>void} = {}) {
+  const street=useContext(Neighbourhood);
+  const home=override ?? street;
+  const paint=home ? facadePaint(home.facade) : undefined;
+  const light=useLight();
+  const night=light==="nacht" || light==="avond";
+  const cat=light==="ochtend" ? "translate(310 233) scale(.72)" :
+    night ? "translate(560 228) scale(-.81 .81)" : "translate(550 228)";
   return (
-    <svg className="street" viewBox="0 0 760 240" preserveAspectRatio={interior ? "xMidYMid slice" : undefined} aria-hidden="true">
+    <svg className="street" data-light={home?light:undefined} data-season={home?.season} data-facade={paint?.shape}
+      viewBox={preview?"302 15 350 225":interior?"140 0 570 240":"0 0 760 240"} preserveAspectRatio={interior ? "xMidYMid slice" : undefined} aria-hidden="true">
       {!cloud && <>
-      <circle cx="257" cy="93" r="52" fill="#ffcf59" />
+      <circle cx="257" cy="93" r="52" fill={home && night ? "#fff4d5":"#ffcf59"} />
       <g fill="#fff" opacity=".88">
         <path d="M24 111q4-17 25-15c12-37 63-32 68-4q29-4 33 19Z" />
         <path d="M132 143q3-15 29-14c6-40 57-42 73-10q36-6 42 24Z" />
@@ -127,7 +146,7 @@ export function Street({growing=false, interior=false, home, onHouse, cloud}: {g
         roof="#37548e"
         kind={1}
       />
-      <House growing={growing && !home} windows={home?.windows} x={426} y={86} c="#5c8ef5" shade="#3967d6" roof="#244881" />
+      <House growing={growing && !home} windows={home?.windows} x={426} y={86} paint={paint} c={paint?.front ?? "#5c8ef5"} shade={paint?.side ?? "#3967d6"} roof="#244881" />
       <House
         x={533}
         y={115}
@@ -136,9 +155,9 @@ export function Street({growing=false, interior=false, home, onHouse, cloud}: {g
         roof="#ed7758"
         kind={2}
       />
-      {home?.winter && <path d="M425 86l46-44 50 1-5 5h-44l-40 40Z" fill="#f7fbff"/>}
+      {home?.winter && paint?.shape==="gracht" && <path d="M425 86l46-44 50 1-5 5h-44l-40 40Z" fill="#f7fbff"/>}
       {home?.anniversary && <path d="M429 88q52 37 91 0m-78 10 2 10 9-5m11 3 4 10 8-6m12-1 6 8 5-11" stroke="#fbcc75" strokeWidth="3" fill="none"/>}
-      {home?.roof && <path d="M478 49q-5-19 6-16 7-13 11 0 13-4 11 16h-27Z" fill="#63b17e"/>}
+      {home?.roof && <path transform={paint?.shape==="rij"?"translate(0 6)":paint?.shape==="land"?"translate(-19 1)":undefined} d="M478 49q-5-19 6-16 7-13 11 0 13-4 11 16h-27Z" fill="#63b17e"/>}
       {home?.balcony && <path d="M424 166h94v4h-94zm4-4q5-15 12-13 8 0 10 13zm67 0q7-17 16 0z" fill="#78bea1"/>}
       <g fill="#84cdb4">
         <circle cx="192" cy="221" r="40" />
@@ -170,7 +189,7 @@ export function Street({growing=false, interior=false, home, onHouse, cloud}: {g
         />
       </g>
       <path d="M423 240h357v-12H423Z" fill="#537bba" />
-      <g className="streetCat" transform="translate(550 228)" fill="#223759">
+      <g className="streetCat" transform={home?cat:"translate(550 228)"} fill="#223759">
         <path d="M-15 0q-10-12 5-45l25-3Q37-25 29 0Z" />
         <path d="M-21-78l13 11q8-2 17 0l14-10-2 21C24-29-25-30-22-55Z" />
         <path
@@ -189,6 +208,12 @@ export function Street({growing=false, interior=false, home, onHouse, cloud}: {g
       <g fill="#144967">
         <path d="M711 255Q627 232 659 208Q672 202 696 223Q657 155 690 164Q706 168 714 207Q715 114 744 146Q757 155 735 208Q759 158 785 181V260Z" />
       </g>
+      {home?.season && home.season!=="winter" && <g transform="translate(312 211)">
+        <path d="M0 21Q-13 2 3 12Q12-3 17 11Q35 1 26 21Z" fill="#367d66"/>
+        <g fill={home.season==="lente"?"#ffd0d0":home.season==="zomer"?"#ffdf72":"#ff9763"}>
+          <circle r="5" cx="1" cy="8"/><circle r="5" cx="13" cy="3"/><circle r="5" cx="25" cy="9"/>
+        </g>
+      </g>}
       {home?.garden && <g transform="translate(522 212)"><path d="M0 16h49l-5 8H4Z" fill="#bd805d"/><path d="M8 16v-10m12 12V3m13 14V5m10 11V8" stroke="#46886c" strokeWidth="2"/><g fill="#ef9e93"><circle cx="8" cy="5" r="4"/><circle cx="20" cy="3" r="4"/><circle cx="33" cy="5" r="4"/><circle cx="43" cy="8" r="4"/></g></g>}
       {onHouse && <path className="streetHouseTap" d="M425 86l46-44h44l38 44v151H425Z" fill="transparent" onClick={onHouse}/>}
     </svg>

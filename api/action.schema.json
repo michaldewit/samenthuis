@@ -700,6 +700,14 @@
     },
     {
       "properties": {
+        "Kind": {"const": "facade"},
+        "Version": {"type":"integer","minimum":1,"maximum":2147483647},
+        "Quantity": {"type":"string","maxLength":80,"pattern":"^[a-z]+([.][a-z]+){4,5}$"}
+      },
+      "required": ["Kind","Version","Quantity"]
+    },
+    {
+      "properties": {
         "Kind": {
           "const": "homeLook"
         },

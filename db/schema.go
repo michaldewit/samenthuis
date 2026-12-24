@@ -46,3 +46,6 @@ var Clouds string
 
 //go:embed 015_sun.sql
 var Sun string
+
+//go:embed 016_facade.sql
+var Facade string

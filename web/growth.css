@@ -244,3 +244,27 @@
   .sunDisc {right:min(29%,270px);height:46%}
 }
 .forecast .dropQuote {display:flex;color:var(--muted);margin-top:3px}
+
+/* Local light and foliage are independent of the reward calendar. */
+.street[data-season="herfst"] .lightTree {fill:#eda768}
+.street[data-season="herfst"] .deepTree {fill:#b96a4d}
+.street[data-season="lente"] .lightTree {fill:#a6d78c}
+.street[data-season="winter"] .lightTree {fill:#89bfc2}
+.street[data-season="winter"] .deepTree {fill:#39778a}
+.street:is([data-light="avond"],[data-light="schemer"]) .litPane {fill:#ffca68}
+.street[data-light="nacht"] .quietPane {fill:#f6bb69}
+:is(.hero,.sillView,.facadePreview,.roomWindow):has(.street[data-light="ochtend"]) {
+  background-image:linear-gradient(110deg,#fff1dc55,#fff1dc00 88%),linear-gradient(110deg,#e9f4ff,#c2ddfa)
+}
+:is(.hero,.sillView,.facadePreview,.roomWindow):has(.street[data-light="schemer"]) {
+  background:linear-gradient(120deg,#f4edff,#ffd5ba 60%,#b099c4)
+}
+:is(.hero,.sillView,.facadePreview,.roomWindow):has(.street:is([data-light="avond"],[data-light="nacht"])) {
+  background:linear-gradient(118deg,#233960,#405985)
+}
+:is(.hero,.sillView,.facadePreview,.roomWindow):has(.street[data-light="nacht"]) {background:#192e52}
+.hero:has(.street:is([data-light="avond"],[data-light="nacht"])) :is(h1,.intro p,.progress,.progress span) {color:white}
+.hero:has(.street:is([data-light="avond"],[data-light="nacht"])) :is(.sunDisc > :not(.moon),.streetSky>circle) {display:none}
+.street:is([data-light="avond"],[data-light="nacht"]) {filter:saturate(.82) brightness(.91)}
+.sunDisc .moon {display:none}
+.hero:has(.street:is([data-light="avond"],[data-light="nacht"])) .sunDisc .moon {display:block}

@@ -119,7 +119,7 @@ func TestVitalityRestoreFromTen(t *testing.T) {
 	h := household(t)
 	var source string
 	h.d.QueryRow("select file from pragma_database_list where name='main'").Scan(&source)
-	if _, err := h.d.Exec("drop table active_plant_archive; drop table plant_archive_warning; drop table plant_archive_preference; drop table sync_unknown_session; drop table sync_session; drop table sync_device; alter table specimen drop column archived; drop table growth_preference; alter table growth_source drop column boost; alter table growth_source drop column percent; pragma user_version=10"); err != nil {
+	if _, err := h.d.Exec("drop table active_plant_archive; drop table plant_archive_warning; drop table plant_archive_preference; drop table sync_unknown_session; drop table sync_session; drop table sync_device; alter table specimen drop column archived; drop table growth_preference; alter table house_state drop column facade; alter table house_state drop column facade_version; alter table growth_source drop column boost; alter table growth_source drop column percent; pragma user_version=10"); err != nil {
 		t.Fatal(err)
 	}
 	target := filepath.Join(t.TempDir(), "legacy.db")
