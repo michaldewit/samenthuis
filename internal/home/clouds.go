@@ -16,6 +16,7 @@ type cloudEvent struct {
 }
 
 var cloudCatalog = map[string]cloudEvent{
+	"zon":    {"zon", "Zonneschijn", "Taken die jullie allebei mogen oppakken", 115},
 	"stapel": {"stapel", "Stapelwolk", "Klusjes van maximaal tien minuten", 115},
 	"regen":  {"regen", "Regenwolk", "Schoonmaak en was", 120},
 	"storm":  {"storm", "Stormwolk", "Klussen vanaf 31 geplande minuten", 125},
@@ -26,15 +27,24 @@ var cloudCatalog = map[string]cloudEvent{
 func cloudOn(date time.Time) cloudEvent {
 	y, m, d := date.In(zone).Date()
 	civil := time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() / 86400
-	return cloudCatalog[cloudCycle[((civil%8)+8)%8]]
+	index := ((civil % 8) + 8) % 8
+	// V2 starts on an Amsterdam calendar date. Preserve every earlier forecast.
+	if index == 3 && day(date) >= "2026-12-24" {
+		return cloudCatalog["zon"]
+	}
+	return cloudCatalog[cloudCycle[index]]
 }
 
-func cloudFor(date time.Time, category string, minutes int) cloudEvent {
+func cloudFor(date time.Time, category string, minutes int, rotation string) cloudEvent {
 	cloud := cloudOn(date)
 	if category == "Katten" {
 		return cloudEvent{}
 	}
 	switch cloud.ID {
+	case "zon":
+		if rotation == "anyone" {
+			return cloud
+		}
 	case "stapel":
 		if minutes > 0 && minutes <= 10 {
 			return cloud
@@ -96,15 +106,15 @@ func occurrenceCloud(d reader, id string, at time.Time) (cloudEvent, error) {
 	if err != sql.ErrNoRows {
 		return saved, err
 	}
-	var category, scheduled, slot, raw, start, end string
+	var category, rotation, scheduled, slot, raw, start, end string
 	var due int64
 	var estimate int
 	var excluded, absent bool
-	err = d.QueryRow(`select t.category,o.original_day,o.slot,p.rule,p.starts,coalesce(p.ends_exclusive,''),o.due_at,
+	err = d.QueryRow(`select t.category,p.rotation,o.original_day,o.slot,p.rule,p.starts,coalesce(p.ends_exclusive,''),o.due_at,
  coalesce(o.snapshot->>'minutes',0),o.slot=o.id or o.parent_id is not null,
  exists(select 1 from absence where through_day>=o.original_day and from_day<=?)
  from occurrence o join schedule p on p.id=o.schedule_id join task t on t.id=p.task_id where o.id=?`, day(at), id).
-		Scan(&category, &scheduled, &slot, &raw, &start, &end, &due, &estimate, &excluded, &absent)
+		Scan(&category, &rotation, &scheduled, &slot, &raw, &start, &end, &due, &estimate, &excluded, &absent)
 	if err != nil || excluded || id == "start" || category == "Katten" {
 		return cloudEvent{}, err
 	}
@@ -119,7 +129,7 @@ func occurrenceCloud(d reader, id string, at time.Time) (cloudEvent, error) {
 	if !slices.Contains([]string{"daily", "weekly", "monthly", "after_done"}, rule.Kind) || due != slotTime(original, slot).UnixMilli() || scheduled > day(at) {
 		return cloudEvent{}, nil
 	}
-	cloud := cloudFor(original, category, estimate)
+	cloud := cloudFor(original, category, estimate, rotation)
 	if absent {
 		return cloud, nil
 	}

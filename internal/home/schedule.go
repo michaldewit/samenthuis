@@ -115,7 +115,7 @@ type reader interface {
 
 func schedules(d reader, now time.Time) ([]ScheduleView, error) {
 	today, _ := time.ParseInLocation(time.DateOnly, day(now), zone)
-	rows, e := d.Query(`select p.task_id,p.starts,coalesce(p.ends_exclusive,''),p.rule,t.enabled,t.category,t.minutes,
+	rows, e := d.Query(`select p.task_id,p.starts,coalesce(p.ends_exclusive,''),p.rule,t.enabled,t.category,t.minutes,p.rotation,
  coalesce((select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id where o.schedule_id=p.id and c.undone_at is null),0)
  from schedule p join task t on t.id=p.task_id where p.ends_exclusive is null or p.ends_exclusive>? order by p.starts`, day(now))
 	if e != nil {
@@ -125,10 +125,10 @@ func schedules(d reader, now time.Time) ([]ScheduleView, error) {
 	result := []ScheduleView{}
 	for rows.Next() {
 		var v ScheduleView
-		var raw, category string
+		var raw, category, rotation string
 		var estimate int
 		var done int64
-		if e = rows.Scan(&v.Task, &v.Start, &v.End, &raw, &v.Enabled, &category, &estimate, &done); e != nil {
+		if e = rows.Scan(&v.Task, &v.Start, &v.End, &raw, &v.Enabled, &category, &estimate, &rotation, &done); e != nil {
 			return nil, e
 		}
 		if e = json.Unmarshal([]byte(raw), &v.Rule); e != nil {
@@ -160,7 +160,7 @@ func schedules(d reader, now time.Time) ([]ScheduleView, error) {
 			if date.Before(start) || v.End != "" && day(date) >= v.End || !matches(v.Rule, start, last, date) {
 				continue
 			}
-			if cloud := cloudFor(date, category, estimate); boosted(drops(estimate), cloud) > drops(estimate) {
+			if cloud := cloudFor(date, category, estimate, rotation); boosted(drops(estimate), cloud) > drops(estimate) {
 				v.Clouds[day(date)] = forecastCloud{cloud, boosted(drops(estimate), cloud)}
 			}
 			for _, slot := range v.Rule.Slots {
