@@ -288,10 +288,11 @@ function App() {
         const actor = localStorage.getItem("active");
         if (actor && remember(actor)) {
           const saved = await get<State>("state:" + actor);
-          const queued = await pending(actor);
           if (start !== generation || localStorage.getItem("active") !== actor) return;
           if (saved?.session.Actor === actor) {
             set(saved);
+            const queued = await pending(actor);
+            if (start !== generation || localStorage.getItem("active") !== actor) return;
             show(queued);
           }
         }
