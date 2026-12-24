@@ -183,3 +183,17 @@ Schema 15 verruimt de toegestane waarden van het bonusveld en kopieert alle gebo
 Op abb81cd en de gecorrigeerde testopstelling 1a9b6ad slaagden de bouw, de vijf weerbeelden op 360/400/900/1280, toetsenbord en verbergen, groeireis, offline acceptatie, oude boekingen bij herstel, verdeling na opnieuw afronden en manifestcontrole. Trivy vond geen hoge of kritieke bevindingen in bron en compact testimage van de applicatie. WebKit, Android KVM, iOS Simulator, de officiële multistage-build en de volledige gehoste controle blijven open.
 
 De volledige Go-racetest en vet slaagden, evenals de Pixel 7-browserproef met twee bewoners, drie unieke afrondingen, twee conflicten en één open product.
+
+## Ons huis · fase A · [PR 24](https://github.com/michaldewit/samenthuis/pull/24)
+
+- [x] **1 · Eigen huisstijl** via Vandaag → Onze vensterbank → Ons huis → Uiterlijk. Vier gratis gevels, kleur, deur, gordijnen en bakken. Dezelfde lokale catalogus in Go en React. Het voorbeeld blijft lokaal tot opslaan. De gedeelde versie staat los van bezit, plaatsingen en verplaatsingsherstel. Een verouderde versie wordt geweigerd.
+- [x] **4 · Levend straatbeeld** met Amsterdamse lichtmomenten om 06, 10, 17, 19 en 23 uur, verlichte ramen, kat en seizoensgroen. Dagelijks uiterlijk laat de seizoenslaag weg. Het kleine weersymbool blijft de virtuele bonus aangeven, ook bij maanlicht.
+- [ ] **2 en 3** volgen apart. Gebruik de bestaande kamerankers voor taken en de bestaande inventaris voor interieurcollecties.
+
+Schema 16 voegt twee velden aan house_state toe. Eerdere huishoudens beginnen met het blauwe grachtenpand. Maak vooraf een export en bewaar de oude datamap met de oude image voor terugkeer. Geen wijziging van beloningen of afhankelijkheden.
+
+Lokaal bij 701d0dc op basis f29ca78 geslaagd: TypeScript/Vite, Go race (incl. jaarproef), vet, modulecontrole, controle.py, gate.py, dependencies.py, deployment.py, update-proef, stateful, Proxmox-simulatie, tijdelijke Cosign-sleutel. Chromium via tests/server.sh met facade, shared, rooms, scene, clouds, growth, archive, browser, acceptance, android en standalone, inclusief CLI-herstel. De gevelproef gebruikt twee sessies, SSE, offline opslaan en hervatten, een conflicterend ontwerp en controle van de herstelde keuze en versie. Service workers staan in die proef uit voor de seizoensfixtures. De aparte offline- en PWA-proeven gebruiken ze wel. De laatste kleine aanpassingen aan raamlicht, dakgroen en maan zijn met de gevel- en weerproeven opnieuw bekeken.
+
+[Voor](https://github.com/michaldewit/samenthuis/blob/91740cf152e121dd73125e2992c50cc8b2a570ab/groei/zon/zon-360.png) · [14 nieuwe schermen](https://github.com/michaldewit/samenthuis/tree/35ffb875b94fb959f6cff901bf9db7bcfb7a3afa/groei/gevels) uit Chromium op 360, 400, 900 en 1280 px. Synthetische bewoners, gecontroleerde klok en seizoensveld voor de vijf lichtbeelden.
+
+Trivy bron en compacte scratch-image zonder HIGH/CRITICAL, Compose inclusief herstel geslaagd. systemd-analyze --user verify slaagde, systeemmodus kan hier niet naar /run/systemd schrijven. Geen officiële multistage-build wegens beperkte schijfruimte. Geen nieuwe Renovate-validatorrun (config ongewijzigd), WebKit, Android-emulator, iOS-simulator of volledige hosted gate. Herhaal de volledige CI zodra er minuten zijn. Geen uitrol.
