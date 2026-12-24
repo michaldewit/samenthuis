@@ -146,7 +146,7 @@ try {
         const buttonRect=await button("Verplaats bevestigen").boundingBox();
         const bodyRect=await page.locator(".sheetBody").boundingBox();
         assert.ok(buttonRect.y+buttonRect.height<=bodyRect.y+bodyRect.height,
-          "Bevestigknop valt onder de zichtbare bediening op "+width+" px");
+          "Bevestigknop valt onder de zichtbare bediening op "+width+" px: "+JSON.stringify({buttonRect,bodyRect}));
       }
       assert.equal(await button("Annuleren").evaluate(el=>getComputedStyle(el).color),"rgb(32, 85, 170)");
       if(process.env.ST_GROWTH_IMAGES) await page.screenshot({path:process.env.ST_GROWTH_IMAGES+"/3d-wissel.png"});

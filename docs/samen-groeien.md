@@ -258,3 +258,7 @@ De hoofdmodule meet 109,03 kB gzip en het losse 3D-pakket 148,21 kB gzip. De ong
 Op `afba34ce1f479039f74092f7e13e6dc8e8adf4d2` slaagden de TypeScript/Vite-build en `ST_STYLE_IMAGES=1 ST_GROWTH_IMAGES=/tmp/world-art bash tests/server.sh miniature` met Chromium SwiftShader. De proef omvat de tik vanaf Vandaag, WebGL 2, toetsenbord en Escape, verminderde beweging, taken, offline wisselen, twee bewoners, terugdraaien, terugval, back-up en herstel. De teller voor instanced WebGL-tekenopdrachten stond op nul op Vandaag en bleef na de eerste rendering 350 ms gelijk. De controles voor de gevel en vijf spelweertypen slaagden eerder in deze ronde. De volledige gecombineerde controle, WebKit, OS-emulators en fysieke telefoons staan open. Het dak gebruikt de ontgrendeling van de bewoner en ontbreekt in de verse beeldproef.
 
 [26 schermbeelden op de privétak](https://github.com/michaldewit/samenthuis/tree/d29756dcd99799d7c896a410793116d5f3f81d60/groei/woonwereld)
+
+### Betrouwbaarheidscontrole na de 3D-woning
+
+Zie [de appcontrole](controle-app.md) voor de bevindingen vanuit architectuur, bediening en speleconomie. De 3D-download is losgekoppeld van offline installatie. Een fout bij het laden opent via de bestaande 2D-bediening een alternatief. Afgerond werk geeft alleen in de eigen kamer feedback. De kritieke wijzigingen staan in concept-PR 26. Vervolg eerst de gecombineerde controle van de PR en de simulatie van een limiet voor nieuwe discretionaire herhalingen. Het schilderachtige 2.5D-traject wacht op die uitkomsten.

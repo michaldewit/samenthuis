@@ -9,6 +9,7 @@ Eén Go-proces beheert SQLite in WAL en levert de ingebedde Nederlandstalige web
 | ST-08–09 | Go-tests voor 52 sjablonen, twee wasketens en 40/70 minuten. tests/acceptance.mjs bewerkt het rooster, trekt afwezigheid in en corrigeert een eerdere wasstap met behoud van het vervolg. |
 | ST-10–11 | Gesimuleerde Push, herstel in een lege map, verouderde epoch, gesimuleerde uitrol en de uitkomsten van de PR-controle. Geen live Renovate-schrijfactie of installatie. |
 | 3D-woning | tests/miniature.mjs controleert bevestigde kamertaken, offline verplaatsing, wisselen, synchronisatie en terugdraaien via het echte huis. |
+| Betrouwbaarheid na 3D | [Appcontrole](controle-app.md) met de bevindingen, reparaties en resterende controles. |
 
 De [telefoonproeven](emulatie.md) omvatten twee virtuele telefoons en een zelfstandige installatie in Chromium. De browserprojecten in web/mobile testen Android Chromium en iPhone WebKit via emulatie. tests/gate.py weigert elke combinatie met een mislukte, afgebroken of overgeslagen controle.
 

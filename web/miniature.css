@@ -110,7 +110,7 @@
 }
 /* Leave space for the action controls on shorter desktop and mobile screens. */
 .miniature[data-placement=true][data-scene=room] .miniatureCanvas {
-  height:clamp(180px,calc(100dvh - 280px - env(safe-area-inset-bottom)),590px);
+  height:clamp(180px,calc(100dvh - 360px - env(safe-area-inset-bottom)),590px);
 }
 @media (max-width:600px) {
   .miniature[data-scene=wide] .miniatureCanvas[data-view=inside] {
