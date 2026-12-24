@@ -189,7 +189,7 @@ De volledige Go-racetest en vet slaagden, evenals de Pixel 7-browserproef met tw
 - [x] **1 · Eigen huisstijl** via Vandaag → Onze vensterbank → Ons huis → Uiterlijk. Vier gratis gevels, kleur, deur, gordijnen en bakken. Dezelfde lokale catalogus in Go en React. Het voorbeeld blijft lokaal tot opslaan. De gedeelde versie staat los van bezit, plaatsingen en verplaatsingsherstel. Een verouderde versie wordt geweigerd.
 - [x] **4 · Levend straatbeeld** met Amsterdamse lichtmomenten om 06, 10, 17, 19 en 23 uur, verlichte ramen, kat en seizoensgroen. Dagelijks uiterlijk laat de seizoenslaag weg. Het kleine weersymbool blijft de virtuele bonus aangeven, ook bij maanlicht.
 - [x] **2 · Functionele kamers** staat in fase B hieronder.
-- [ ] **3 · Interieurcollecties** volgt met de bestaande inventaris en kamerlagen.
+- [x] **3 · Interieurcollecties** staat in fase C hieronder.
 
 Schema 16 voegt twee velden aan house_state toe. Eerdere huishoudens beginnen met het blauwe grachtenpand. Maak vooraf een export en bewaar de oude datamap met de oude image voor terugkeer. Geen wijziging van beloningen of afhankelijkheden.
 
@@ -207,6 +207,20 @@ De koppeling staat in web/roomTasks.tsx en gebruikt vaste sjabloon-ID’s. Balko
 
 [Schermafbeeldingen op 360, 400, 900 en 1280 px](https://github.com/michaldewit/samenthuis/tree/3c58cbb08f0a150ea37089356002e092c3945eeb/groei/kamertaken) tonen zes ruimtes, hetzelfde taakdetail en de keuken vóór, tijdens en na offline synchronisatie. Alle gegevens zijn synthetisch.
 
-Appcommit `1941c4d4e20b081cc476b14a6ca228236484433a`. De regressieproef voor overnemen, uitstellen en overslaan gebruikt sinds `891acca` het gedeelde taakdialoogvenster. Lokale build, Go-test/race/vet, release- en gateproeven en Trivy-bronscan geslaagd. WebKit, Android Emulator, iOS Simulator en de volledige hosted gate zijn voor deze fase niet uitgevoerd. Fase C en de gecombineerde lokale eindcontrole komen hierna.
+Appcommit `1941c4d4e20b081cc476b14a6ca228236484433a`. De regressieproef voor overnemen, uitstellen en overslaan gebruikt sinds `891acca` het gedeelde taakdialoogvenster. Lokale build, Go-test/race/vet, release- en gateproeven en Trivy-bronscan geslaagd. WebKit, Android Emulator, iOS Simulator en de volledige hosted gate zijn voor deze fase niet uitgevoerd. Zie fase C voor de vier stijlen.
 
 Chromium lokaal geslaagd met `room-tasks`, `rooms`, `scene`, `facade`, `growth`, `acceptance`, `browser`, `android` (1 Pixel 7-test) en `shared`. Alle draaiden met CLI-back-up en herstel.
+
+### Fase C · Interieurcollecties
+
+**Ons huis → Uiterlijk → Binnen** toont de vier gratis stijlen naast Origineel. Scandinavisch combineert licht eiken met blauwgrijs en ruiten. Botanisch heeft bladmotieven, hangend groen en donkere kasten. Retro gebruikt gebogen patronen, walnoot en roestoranje. Warm landelijk combineert balken, strepen en geruite stoffen. De preview gebruikt de keuken, slaap- of badkamer als je daar bent en anders een woonkamer. De keuze geldt voor het hele huis, inclusief vensterbank en een kleuraccent achter het raam op Vandaag.
+
+De bestaande winkel biedt onder meer potten, een plank, gieter en tuinbankje om los te combineren. Een stijl wisselen kost geen zaden. De proef verplaatst een gekochte keramieken pot naar het aanrecht, kiest Retro, vergelijkt de inventaris en winkelgegevens en draait de verplaatsing terug.
+
+Catalogus v2 in web/facades.json gebruikt een optioneel zesde veld in de bestaande gevelkeuze. Schema 16 blijft geldig. Vijf velden lezen als Origineel. De server behoudt de actuele interieurstijl bij oudere gevelacties en controleert de gedeelde versie. De vorige release vereist bij terugkeer de datamap van vóór de schema-16-upgrade.
+
+Commits `a5c8e51` (catalogus en server), `24152a8` (keuze, materialen en regressieproeven), `836788c` (glans vrij van de labels). De broncontrole van Trivy op 24152a8 vond geen hoge of kritieke kwetsbaarheden.
+
+Lokaal geslaagd: TypeScript/Vite, Go race en vet, gate.py, dependencies.py en Chromium met facade, room-tasks, rooms, scene, archive, clouds, acceptance, browser, android (Pixel 7) en growth inclusief CLI-herstel. De interieurproef doorloopt 360, 400, 900 en 1280 px, beide bewoners, toetsenbord, verminderde beweging, gelijktijdig bewerken, offline opslaan, opnieuw kiezen van Origineel en herstel. Fysieke telefoons, WebKit en OS-emulatie zijn voor deze fase niet getest. De gecombineerde eindcontrole en merge volgen na beeldreview.
+
+[14 beelden van de vier interieurs, stijlkeuze en combinatie met een eigen pot](https://github.com/michaldewit/samenthuis/tree/1f7c784746ddc0bde4e04678072a9d38554f15f1/groei/interieur).

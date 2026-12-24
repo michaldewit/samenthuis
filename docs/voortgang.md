@@ -38,3 +38,5 @@ De productiebuild en de Chromium-proeven voor kamers en vensterbank zijn lokaal 
 De schermcontrole van de virtuele wolken staat in [Samen Groeien](samen-groeien.md#vier-luchten-op-vandaag).
 
 Bij Samen Groeien controleert `bash tests/server.sh room-tasks` na de webbuild kamertaken, dezelfde taakafhandeling, offline wachten, SSE op het tweede scherm, één geboekte groeibron en ongedaan maken.
+
+Interieurcollecties · `tests/server.sh facade` controleert beide bewoners, offline opslaan, een verouderd ontwerp en herstel. `tests/server.sh growth` combineert een gekochte pot met Retro en controleert de plaatsing, inventaris en het terugdraaien.
