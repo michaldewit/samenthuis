@@ -1,3 +1,4 @@
+import { CloudShape } from "./clouds";
 const navy = "#244573";
 function House({
   x,
@@ -98,9 +99,10 @@ function Tree({
   );
 }
 export type StreetHome = {windows:Record<string,string>; winter?:boolean; anniversary?:boolean; roof?:boolean; balcony?:boolean; garden?:boolean;};
-export function Street({growing=false, interior=false, home, onHouse}: {growing?:boolean; interior?:boolean; home?:StreetHome; onHouse?:()=>void} = {}) {
+export function Street({growing=false, interior=false, home, onHouse, cloud}: {growing?:boolean; interior?:boolean; home?:StreetHome; cloud?:string; onHouse?:()=>void} = {}) {
   return (
     <svg className="street" viewBox="0 0 760 240" preserveAspectRatio={interior ? "xMidYMid slice" : undefined} aria-hidden="true">
+      {cloud && <g transform="translate(476 20) scale(1.5)" data-weather-cloud={cloud}><CloudShape type={cloud}/></g>}
       <circle cx="257" cy="93" r="52" fill="#ffcf59" />
       <g fill="#fff" opacity=".88">
         <path d="M24 111q4-17 25-15c12-37 63-32 68-4q29-4 33 19Z" />

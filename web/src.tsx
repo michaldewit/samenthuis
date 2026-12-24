@@ -1,3 +1,4 @@
+import { CloudChip, cloudNames, type Cloud } from "./clouds";
 import { GardenShop, RealPlants } from "./shop";
 import { PlantBook } from "./collection";
 import { Appreciation, Recap, type Week as GrowthWeek } from "./together";
@@ -86,6 +87,9 @@ function careHint(t?: Template) {
 type Task = {
   dropsMax?: number;
   dropsEarned?: number | null;
+  dropBoost?: Cloud;
+  dropsBase?: number;
+  earnedBoost?: string | null;
   template?: string;
   available?: number;
   child?: { title: string; status: string };
@@ -126,6 +130,7 @@ type Template = {
 };
 type State = {
   garden?: Garden;
+  cloud?: Cloud;
   absences: {
     id: string;
     actor: string;
@@ -802,6 +807,7 @@ function App() {
               <Hero
                 today={state.today}
                 growing={state.garden?.Visible}
+                cloud={state.garden?.Visible ? state.cloud : undefined}
                 home={streetHome}
                 onHouse={household ? ()=>arrange() : undefined}
                 done={done}
@@ -1320,12 +1326,13 @@ function App() {
                     <div className="panel rows">
                       {state.plans.flatMap((plan) => {
                         const template = state.templates.find(t => t.id === plan.Task);
+                        const cloud = state.garden?.Visible ? plan.Clouds?.[day] : undefined;
                         return plan.Preview.filter(time => time.startsWith(day)).map(time => (
                           <div className="taskrow forecast" key={plan.Task + time}>
                             <Clock3 />
                             {time.slice(11)} {template?.title}
                             {state.garden?.Visible && !!template?.dropsMax &&
-                              <small>Tot {dropText(template.dropsMax)}</small>}
+                              <small>Tot {dropText(cloud?.Maximum ?? template.dropsMax)} {cloud && <CloudChip event={cloud}/>}</small>}
                           </div>
                         ));
                       })}
@@ -1419,6 +1426,7 @@ function App() {
                                   {t.slot.includes(":") && t.slot.length <= 12
                                     ? " · " + t.slot
                                     : ""}
+                                  {state.garden?.Visible && t.dropBoost && <CloudChip event={t.dropBoost}/>}
                                   {budget && state.garden?.Visible && t.dropsMax && " · " + t.minutes + " min"}
                                   {budget && " · " + (t.physical ?? "onbekend")}
                                   {t.day !== state.today ? " · " + t.day : ""}
@@ -1491,6 +1499,7 @@ function App() {
                                 </div>
                                 {state.garden?.Visible && t.dropsMax &&
                                   <small>De druppels kunnen worden verdeeld. Extra herhalingen kunnen minder opleveren.</small>}
+                                {state.garden?.Visible && t.dropBoost && <p><CloudChip event={t.dropBoost}/> {t.dropBoost.Label} · {t.dropBoost.Effect}. Basis {dropText(t.dropsBase ?? t.dropsMax ?? 0)}.</p>}
                                 <dl>
                                   <div>
                                     <dt>Verantwoordelijk</dt>
@@ -1771,7 +1780,7 @@ function App() {
             {last && (!last.child || !!earned) && !history && (
               <div role="status" className="toast">
                 <span>{last.title} afgerond
-                {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant</small>}</span>
+                {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant{last.earnedBoost && cloudNames[last.earnedBoost] && " · "+cloudNames[last.earnedBoost]}</small>}</span>
                 {state.garden?.Visible && state.garden.Together && !message && !queue.length && <button onClick={()=>{setThanks(last.id);visitGarden("flower");}}>Stuur een bloem</button>}
                 {!!earned && <button onClick={()=>{track(undefined);open("sill")}}>Bekijk je plant</button>}
                 {!last.child && <button

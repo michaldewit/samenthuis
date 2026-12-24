@@ -40,3 +40,6 @@ var DevicesAndArchive string
 
 //go:embed 013_active_archive.sql
 var ActiveArchive string
+
+//go:embed 014_clouds.sql
+var Clouds string

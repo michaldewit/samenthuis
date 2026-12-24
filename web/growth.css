@@ -211,3 +211,6 @@
 .plantPortrait > svg {width:48px;height:54px}
 .plantPortrait h3 {overflow-wrap:anywhere}
 .toast .growthNotice {color:#d4eee1}
+.cloudChip {display:inline-flex;align-items:center;gap:3px;margin-inline:4px;padding:1px 5px;border-radius:7px;background:#e5ecfa;color:#243c75;font-size:.77rem;font-weight:700;white-space:nowrap}
+.cloudChip svg {width:16px;height:13px}
+.heroCloud {display:inline-block;background:#ffffffd9;color:#284267;padding:2px 7px;border-radius:6px;font-weight:650;margin-block:2px}

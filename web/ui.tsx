@@ -1,3 +1,4 @@
+import type { Cloud } from "./clouds";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   ArrowLeft, CalendarDays,
@@ -201,6 +202,7 @@ export function Hero({
   done,
   total,
   growing,
+  cloud,
   home,
   onHouse,
 }: {
@@ -208,16 +210,18 @@ export function Hero({
   done: number;
   total: number;
   growing?: boolean;
+  cloud?: Cloud;
   home?: StreetHome;
   onHouse?: () => void;
 }) {
   let pct = Math.round((done * 100) / Math.max(1, total));
   return (
     <section className="hero">
-      <Street growing={growing} home={home} onHouse={onHouse}/>
+      <Street growing={growing} cloud={cloud?.ID} home={home} onHouse={onHouse}/>
       <div className="intro">
         <h1 tabIndex={-1}>Vandaag</h1>
         <p>{date(today)}</p>
+        {cloud && <small className="heroCloud">Virtueel · {cloud.Label}</small>}
         <div className="progress">
           <div>
             <strong>

@@ -95,11 +95,17 @@ func reschedule(tx *sql.Tx, a Action, now time.Time) int {
 	return 200
 }
 
+type forecastCloud struct {
+	cloudEvent
+	Maximum int
+}
+
 type ScheduleView struct {
 	Task, Start, End string
 	Rule             Rule
 	Enabled          bool
 	Preview          []string
+	Clouds           map[string]forecastCloud `json:",omitempty"`
 }
 
 type reader interface {
@@ -109,7 +115,7 @@ type reader interface {
 
 func schedules(d reader, now time.Time) ([]ScheduleView, error) {
 	today, _ := time.ParseInLocation(time.DateOnly, day(now), zone)
-	rows, e := d.Query(`select p.task_id,p.starts,coalesce(p.ends_exclusive,''),p.rule,t.enabled,
+	rows, e := d.Query(`select p.task_id,p.starts,coalesce(p.ends_exclusive,''),p.rule,t.enabled,t.category,t.minutes,
  coalesce((select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id where o.schedule_id=p.id and c.undone_at is null),0)
  from schedule p join task t on t.id=p.task_id where p.ends_exclusive is null or p.ends_exclusive>? order by p.starts`, day(now))
 	if e != nil {
@@ -119,9 +125,10 @@ func schedules(d reader, now time.Time) ([]ScheduleView, error) {
 	result := []ScheduleView{}
 	for rows.Next() {
 		var v ScheduleView
-		var raw string
+		var raw, category string
+		var estimate int
 		var done int64
-		if e = rows.Scan(&v.Task, &v.Start, &v.End, &raw, &v.Enabled, &done); e != nil {
+		if e = rows.Scan(&v.Task, &v.Start, &v.End, &raw, &v.Enabled, &category, &estimate, &done); e != nil {
 			return nil, e
 		}
 		if e = json.Unmarshal([]byte(raw), &v.Rule); e != nil {
@@ -136,6 +143,7 @@ func schedules(d reader, now time.Time) ([]ScheduleView, error) {
 			last = time.UnixMilli(done).In(zone)
 		}
 		v.Preview = []string{}
+		v.Clouds = make(map[string]forecastCloud)
 		if len(v.Rule.Slots) == 0 {
 			v.Rule.Slots = []string{"dag"}
 		}
@@ -151,6 +159,9 @@ func schedules(d reader, now time.Time) ([]ScheduleView, error) {
 			date := today.AddDate(0, 0, n)
 			if date.Before(start) || v.End != "" && day(date) >= v.End || !matches(v.Rule, start, last, date) {
 				continue
+			}
+			if cloud := cloudFor(date, category, estimate); boosted(drops(estimate), cloud) > drops(estimate) {
+				v.Clouds[day(date)] = forecastCloud{cloud, boosted(drops(estimate), cloud)}
 			}
 			for _, slot := range v.Rule.Slots {
 				v.Preview = append(v.Preview, slotTime(date, slot).Format("2006-01-02 15:04"))

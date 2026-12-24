@@ -1,3 +1,4 @@
+import type { Cloud } from "./clouds";
 import { WeekPreview } from "./ui";
 import { useState } from "react";
 export type Plan = {
@@ -5,6 +6,7 @@ export type Plan = {
   Start: string;
   End: string;
   Preview: string[];
+  Clouds?: Record<string, Cloud>;
   Rule: {
     kind: string;
     slots: string[];
