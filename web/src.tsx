@@ -187,13 +187,15 @@ function App() {
   const [place, setPlace] = useState("");
   const [room, chooseRoom] = useState("Woonkamer");
   const [fromMiniature, setFromMiniature] = useState(false);
+  const [worldTitle,setWorldTitle]=useState("Ons huis");
+  const worldBack=useRef<(()=>void)|undefined>(undefined);
   const [miniatureRoom,setMiniatureRoom]=useState("");
   const [fromRoom, setFromRoom] = useState(false);
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
     setFromRoom(false);
-    if(next==="miniature")setMiniatureRoom("");
+    if(next==="miniature"){setMiniatureRoom("");setWorldTitle("Ons huis");}
     setSheet(next);
   };
   const arrange = (slot = "") => {
@@ -1194,8 +1196,11 @@ function App() {
                   climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
             )}
             {sheet === "miniature" && household && state.garden && (
-              <Sheet title="Ons huis" message={message} close={close}><Suspense fallback={<p role="status">Huis openen…</p>}>
-                <Miniature house={household} garden={state.garden} tend={tend} pending={queue.length>0 || !!saving || !!failed}
+              <Sheet title={worldTitle} message={message} close={close}
+                cancel={()=>worldBack.current ? worldBack.current() : close()}
+                back={worldTitle==="Ons huis"?undefined:()=>worldBack.current?.()}
+                backLabel={worldTitle==="Kamers"?"Naar buiten":"Alle kamers"}><Suspense fallback={<p role="status">Huis openen…</p>}>
+                <Miniature worldBack={worldBack} title={setWorldTitle} house={household} garden={state.garden} tend={tend} pending={queue.length>0 || !!saving || !!failed}
                   initialRoom={miniatureRoom} edit={()=>{arrange();open("exterior")}}
                   outside={state.garden.Outside?()=>open("outside"):undefined}
                   waiting={blocked} openTask={(id,name)=>{setMiniatureRoom(name);openRoomTask(id)}} tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}

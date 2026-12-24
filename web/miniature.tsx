@@ -2,23 +2,26 @@ import { useContext, useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { Neighbourhood, useLight } from "./facade";
 import { tasksInRoom, RoomTasks } from "./roomTasks";
+import { Meadow } from "./Meadow";
 import { Street } from "./Street";
 import { workshop } from "./diorama";
 import { anchors, corners, itemDisplay, roomViews } from "./miniatureLayout";
 import type { House } from "./house";
 import type { Garden, Tend } from "./growth";
-import { Archive, ArrowLeft, Settings2, Undo2 } from "lucide-react";
+import { Archive, Fence, Settings2, Undo2 } from "lucide-react";
 import type { CSSProperties } from "react";
 import "./house.css";
 import "./miniature.css";
 
 type Task = Parameters<typeof tasksInRoom>[0][number] & { day:string };
 type Props = {
+  title:(name:string)=>void;
+  worldBack:{current:(()=>void)|undefined};
   tasks:readonly Task[]; today:string; enter:(room:string)=>void; cloud?:string;
   house:House; garden:Garden; tend:Tend; pending:boolean; initialRoom:string; edit:()=>void; outside?:()=>void; waiting:ReadonlySet<string>; openTask:(id:string,room:string)=>void;
 };
 // -2 is the garden, -1 the cutaway, 0–3 are the furnished rooms.
-export default function Miniature({tasks,today,enter,cloud,house,garden,tend,pending,initialRoom,edit,outside,waiting,openTask}:Props) {
+export default function Miniature({worldBack,title,tasks,today,enter,cloud,house,garden,tend,pending,initialRoom,edit,outside,waiting,openTask}:Props) {
   const home=useContext(Neighbourhood);
   const views=roomViews(house);
   const [view,show]=useState(()=>views.findIndex(room=>room.name===initialRoom) >= 0
@@ -101,7 +104,7 @@ export default function Miniature({tasks,today,enter,cloud,house,garden,tend,pen
     function render(){
       node.dataset.paused=String(!visible || document.hidden);
       if(!visible || document.hidden || !node.clientWidth)return;
-      const scale=position.w/2;
+      const scale=position.w/2*Math.max(1,node.clientWidth/node.clientHeight*.875);
       camera.left=-scale;camera.right=scale;
       camera.top=scale*node.clientHeight/node.clientWidth;
       camera.bottom=-camera.top;
@@ -144,8 +147,14 @@ export default function Miniature({tasks,today,enter,cloud,house,garden,tend,pen
       const before=previous,initialAngle=angle;
       previous=id;
       const crossing=before===-2||id===-2;
-      let switched=false;
-      if(!crossing)display(-1);
+      house.position.y=0;
+      for(const room of interiors)room.scale.setScalar(1);
+      display(-1);
+      if(crossing)house.visible=true;
+      if(id>=4 || before>=4){
+        const patio=interiors[id>=4?id:before];
+        patio.visible=true;
+      }
       function advance(now:number){
         progress=motion.matches||!visible||document.hidden||before===id?1:Math.min(1,(now-start)/500);
         node.dataset.moving=String(progress<1);
@@ -153,10 +162,33 @@ export default function Miniature({tasks,today,enter,cloud,house,garden,tend,pen
         position.lerpVectors(from,to,t);
         angle=T.MathUtils.lerp(initialAngle,id===-2?.46:.76,t);
         if(crossing){
-          position.w-=Math.sin(t*Math.PI)*3;
-          if(!switched && t>=.5){display(id);switched=true;}
+          const inside=id===-2?1-t:t;
+          // Slide the shell up and unveil the furnished floor below.
+          house.position.y=inside*inside*14;
+          house.visible=inside<.88;
+          position.w-=Math.sin(t*Math.PI)*2.6;
+          for(const room of interiors.slice(0,4)){
+            room.scale.setScalar(.5+.5*inside);
+            room.position.y=-2.5*(1-inside);
+          }
+          renderer.shadowMap.needsUpdate=true;
+        }else if(id>=4 || before>=4){
+          const patio=id>=4?id:before;
+          const entered=id>=4?t:1-t;
+          interiors[patio].position.y=12*(1-entered);
+          for(const room of interiors.slice(0,4))room.position.y=-12*entered;
+        }else{
+          // Keep adjacent walls outside the chosen room as the camera closes in.
+          const focus=id>=0?id:before;
+          for(const [i,room] of interiors.slice(0,4).entries()){
+            if(i!==focus)room.position.y=-6*(id>=0?t:1-t);
+          }
         }
-        if(progress===1)display(id);
+        if(progress===1){
+          house.position.y=0;
+          for(const room of interiors)room.scale.setScalar(1);
+          display(id);
+        }
         render();
         if(progress<1)frame=requestAnimationFrame(advance);
       }
@@ -173,7 +205,7 @@ export default function Miniature({tasks,today,enter,cloud,house,garden,tend,pen
       if(!hit)return;
       if(id===-2)show(-1);
       else if(id===-1){
-        const room=hit.object.parent?.userData.room;
+        const room=hit.object.parent?.userData.room ?? hit.object.parent?.parent?.userData.room;
         if(typeof room==="number")show(room);
       } else {
         const prop=hit.object.parent?.userData.item;
@@ -206,6 +238,14 @@ export default function Miniature({tasks,today,enter,cloud,house,garden,tend,pen
   },[home?.facade,home?.season,failed,layout,light,roomsKey]);
   useEffect(()=>navigate.current(view),[view]);
   const selected=views[view];
+  useEffect(()=>{
+    title(selected?.name??(view===-1?"Kamers":"Ons huis"));
+    worldBack.current=view===-2?undefined:()=>{
+      if(view===-1)selectItem("");
+      show(view===-1?-2:-1);
+    };
+    return ()=>{worldBack.current=undefined};
+  },[view,selected?.name,title,worldBack]);
   const position=(key:string):CSSProperties=>({left:`var(--x-${key},50%)`,top:`var(--y-${key},50%)`});
   function progressFor(taskRoom:string){
     const relevant=tasksInRoom(tasks,taskRoom);
@@ -222,10 +262,11 @@ export default function Miniature({tasks,today,enter,cloud,house,garden,tend,pen
     if(!moving)pick("");
     show(index);
   }
-  return <div className="miniature" data-light={light}>
+  return <div className="miniature" data-scene={view<0?"wide":"room"} data-light={light}>
     {failed?<div className="miniatureCanvas miniatureFallback"><Street/></div>:
       <div className="miniatureCanvas" ref={host} data-weather={view===-2?cloud:undefined}
         data-view={view===-2?"outside":selected?.name??"inside"}>
+        {view===-2 && <Meadow autumn={home?.season==="herfst"}/>}
         {view===-1 && views.slice(0,4).map((room,index)=>{
           const {done,open}=progressFor(room.taskRoom);
           return <button key={room.name} className="roomMarker" style={position("room-"+index)}
@@ -242,18 +283,15 @@ export default function Miniature({tasks,today,enter,cloud,house,garden,tend,pen
             {objects.some(object=>object.Slot===slot.ID)?"⇄":"+"}
           </button>)}
       </div>}
-    <nav aria-label="Huis verkennen" className="miniatureNav">
-      <button className="option" onClick={()=>show(view===-1?-2:-1)}>
-        {view!==-2 && <ArrowLeft aria-hidden="true"/>}
-        {view===-2?"Bekijk de kamers":selected?"Alle kamers":"Naar buiten"}
-      </button>
+    {view<0 && <div role="navigation" aria-label="Huis verkennen" className="miniatureNav">
+      {view===-2 && <button className="primary" onClick={()=>show(-1)}>Bekijk de kamers</button>}
       {view===-1 && <select aria-label="Ruimte kiezen" value="" onChange={e=>visit(Number(e.target.value))}>
         <option value="">Kies een ruimte</option>
         {views.map((room,index)=><option key={room.name} value={index}>{room.name}</option>)}
       </select>}
       {view===-2 && <button aria-label="Uiterlijk" onClick={edit}><Settings2/></button>}
-      {view===-2 && outside && <button onClick={outside}>Tuin en herinneringen</button>}
-    </nav>
+      {view===-2 && outside && <button title="Tuin en herinneringen" aria-label="Tuin en herinneringen" onClick={outside}><Fence/></button>}
+    </div>}
     {failed && view===-1 && <ul>{views.map((room,index)=>{
       const {done,open}=progressFor(room.taskRoom);
       return <li key={room.name}><button onClick={()=>visit(index)}>
@@ -261,11 +299,11 @@ export default function Miniature({tasks,today,enter,cloud,house,garden,tend,pen
       </button></li>;
     })}</ul>}
     {selected && !failed && <>
-      <div className="roomTools">
+      {!moving && <div className="roomTools">
         <button aria-expanded={storage} onClick={()=>showStorage(!storage)}><Archive/>Opslag</button>
         {house.Undo && <button disabled={pending} aria-label="Verplaatsing ongedaan maken"
           onClick={()=>void tend("homeUndo",house.Undo,house.Version,{})}><Undo2/></button>}
-      </div>
+      </div>}
       {pending && <p role="status">Je ziet de laatst bevestigde inrichting.</p>}
       {storage && <section className="roomPanel"><strong>Opslag</strong>
         {objects.filter(object=>own(object.Seat)&&!object.Slot).map(object=>
@@ -282,7 +320,7 @@ export default function Miniature({tasks,today,enter,cloud,house,garden,tend,pen
           {own(item.Seat) && <button disabled={pending} className="option" onClick={()=>begin(item.ID)}>Verplaatsen</button>}
         </section>}
       </>}
-      <RoomTasks room={selected.taskRoom} tasks={tasks} waiting={waiting} openTask={id=>openTask(id,selected.name)} expanded={false}/>
+      {!moving && <RoomTasks room={selected.taskRoom} tasks={tasks} waiting={waiting} openTask={id=>openTask(id,selected.name)} expanded={false}/>}
     </>}
     {carried && moving && !failed && view!==-2 && <form className="roomPanel houseMove" onSubmit={e=>{
       e.preventDefault();

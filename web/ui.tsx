@@ -129,6 +129,7 @@ export function Circle({
 }
 export function Sheet({
   back,
+  backLabel="Terug",
   cancel,
   message,
   title,
@@ -136,6 +137,7 @@ export function Sheet({
   children,
 }: {
   back?: () => void;
+  backLabel?:string;
   cancel?: () => void;
   message: string;
   title: string;
@@ -167,7 +169,7 @@ export function Sheet({
     >
       <div className="sheet">
         <div className="sheetHead">
-          {back && <button type="button" className="ico" aria-label="Terug" onClick={back}><ArrowLeft/></button>}
+          {back && <button type="button" className="ico" aria-label={backLabel} onClick={back}><ArrowLeft/></button>}
           <h2>{title}</h2>
           <button
             type="button"

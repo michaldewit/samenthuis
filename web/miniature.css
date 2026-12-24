@@ -50,3 +50,58 @@
 }
 @media (min-width:600px) {.miniatureCanvas .placementMarker{margin-left:0!important}}
 .miniature .houseMove button[type=button] {background:transparent;color:var(--blue);box-shadow:none}
+
+.sheet:has(.miniature) {
+  inset:0;margin:auto;transform:none;width:min(100%,840px);height:min(100dvh,990px);
+  max-height:100dvh;border-radius:0;background:#fcfaf4;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.sheet:has(.miniature) .sheetHead {padding:6px 12px;min-height:56px;gap:8px}
+.sheet:has(.miniature) .sheetHead h2 {font-size:1.19rem;flex:1}
+.sheet:has(.miniature) .sheetBody {padding:0 0 14px;flex:1}
+.miniature {padding:0 14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.miniatureCanvas {
+  flex:none;width:calc(100% + 28px);margin:0 -14px 6px;border-radius:0;
+  height:clamp(280px, min(57dvh,125vw),680px);aspect-ratio:auto;
+  background:radial-gradient(ellipse at 46% 34%,#fff2da 3%,#efcfac 55%,#ceae92);
+}
+.miniature[data-scene=wide] .miniatureCanvas {height:clamp(300px,calc(100dvh - 161px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),825px)}
+.miniatureCanvas canvas {display:block;filter:drop-shadow(1px 13px 11px #592a2036)}
+.miniature .miniatureCanvas[data-view=outside] {background:linear-gradient(#70bfe7,#feecc6 53%,#c3cf76 55%,#80b064 76%,#628e56)}
+.miniatureCanvas[data-view=outside][data-weather=storm]{background:linear-gradient(#5d677e,#afaeb0 55%,#748864)}
+.miniatureCanvas[data-view=outside][data-weather=regen]{background:linear-gradient(#7898ae,#c4d5d6 53%,#88a176)}
+.miniatureCanvas[data-view=outside][data-weather=sluier]::before{filter:blur(4px);transform:scaleX(1.28)}
+.miniatureCanvas[data-view=outside][data-weather=zon]::before{background:radial-gradient(circle at 75% 17%,#fff4ac 0 6%,#ffd97880 7%,transparent 22%)}
+.miniatureNav {width:100%;justify-content:space-around;gap:4px;margin:0}
+.miniature .miniatureNav button {min-height:44px;min-width:44px;padding:6px 10px;font-size:.85rem}
+.miniature .miniatureNav button.primary {width:auto;flex:auto}
+.miniatureNav select,.miniature > select,.miniature .houseMove select {background:#f0f3ed;color:#25455f;border-radius:14px;min-height:44px;padding:6px 12px;min-width:0;font-size:.91rem;flex:1}
+.miniature .roomPanel,.miniature .roomWork,.miniature > p,.miniature > ul {width:100%;margin:0}
+.miniature .roomTools {margin:0}
+.miniature .roomTools button {padding:0 7px}
+.miniature .roomPanel {background:white;border:1px solid #eae4d8}
+.miniature .roomPanel p {font-size:.92rem;margin:3px 0}
+.miniature .houseMove {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.miniature .houseMove :is(label,p) {width:100%;font-size:.9rem}
+.miniature .houseMove button {width:auto;flex:1;min-width:95px;padding:7px 10px;border-radius:15px;font-size:.86rem}
+.miniature .houseMove select {display:block;width:100%;margin-top:4px}
+.miniature .roomMarker {background:#fffdf6ed;color:#213a40}
+.miniatureCanvas .roomRing {width:16px;height:16px}
+@media(min-width:800px) and (min-height:700px) {
+  .sheet:has(.miniature){height:min(94dvh,990px);border-radius:26px}
+  .miniature[data-scene=wide] .miniatureCanvas {height:min(76dvh,820px)}
+}
+@media(max-height:530px){.miniature .miniatureCanvas{height:70dvh}}
+.meadow {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.91}
+.miniature[data-light=avond] .meadow,.miniature[data-light=nacht] .meadow {filter:brightness(.52) saturate(.6)}
+.miniatureCanvas:is([data-weather=regen],[data-weather=storm]) .meadow {filter:brightness(.83) saturate(.6)}
+.miniature .miniatureNav button.primary {background:#205ce0;color:white}
+.miniature .miniatureNav button[aria-label] {display:grid;place-items:center;border-radius:50%;background:#e6eee8;color:#25455f}
+.sheet:has(.miniature) .houseMove button.option {color:#2055aa;background:#f2f6fc}
+.sheet:has(.miniature) .roomCompletion {margin:10px 14px;font-size:.9rem;gap:3px;color:#365b4e}
+.miniature .miniatureCanvas[data-view=inside] {
+  background:radial-gradient(ellipse at 50% 50%,#ffeccc 10%,transparent 65%),
+    repeating-linear-gradient(152deg,#ead1b3 0 39px,#dfc0a1 40px,#f1d7b9 42px 80px);
+}
+.miniature[data-scene=wide] .miniatureCanvas {height:clamp(300px,calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),825px)}
+@media (min-width:800px) {.miniature[data-scene=wide] .miniatureCanvas {height:min(78dvh,820px)}}

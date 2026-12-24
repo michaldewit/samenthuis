@@ -1,3 +1,4 @@
+import {Cottage} from "./Cottage";
 import {useContext} from "react";
 import {Architecture,Door,facadePaint,Neighbourhood,useLight,type StreetHome,type Paint} from "./facade";
 export type {StreetHome} from "./facade";
@@ -146,7 +147,7 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
         roof="#37548e"
         kind={1}
       />
-      <House growing={growing && !home} windows={home?.windows} x={426} y={86} paint={paint} c={paint?.front ?? "#5c8ef5"} shade={paint?.side ?? "#3967d6"} roof="#244881" />
+      {!(home && onHouse) && <House growing={growing && !home} windows={home?.windows} x={426} y={86} paint={paint} c={paint?.front ?? "#5c8ef5"} shade={paint?.side ?? "#3967d6"} roof="#244881" />}
       <House
         x={533}
         y={115}
@@ -155,6 +156,14 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
         roof="#ed7758"
         kind={2}
       />
+      {home && paint && onHouse && <>
+        <Cottage home={home} paint={paint} night={night}/>
+        {[308,362,587,650].map((x,i)=><g key={x} transform={`translate(${x} ${i%2?179:137})`}>
+          <path d="M0 0V78" stroke="#744731" strokeWidth="10"/>
+          {[[-14,12,23],[16,4,28],[0,-14,25],[-8,-19,16],[19,-9,14]].map(([cx,cy,r],j)=>
+            <circle key={j} cx={cx} cy={cy} r={r} fill={(home.season==="herfst"?["#9b6331","#b77633","#ed9a39","#ffbf54","#df913b"]:["#286459","#4c8049","#7ca546","#b1c957","#96b643"])[j]}/>)}
+        </g>)}
+      </>}
       {home?.winter && paint?.shape==="gracht" && <path d="M425 86l46-44 50 1-5 5h-44l-40 40Z" fill="#f7fbff"/>}
       {home?.anniversary && <path d="M429 88q52 37 91 0m-78 10 2 10 9-5m11 3 4 10 8-6m12-1 6 8 5-11" stroke="#fbcc75" strokeWidth="3" fill="none"/>}
       {home?.roof && <path transform={paint?.shape==="rij"?"translate(0 6)":paint?.shape==="land"?"translate(-19 1)":undefined} d="M478 49q-5-19 6-16 7-13 11 0 13-4 11 16h-27Z" fill="#63b17e"/>}
@@ -215,7 +224,7 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
         </g>
       </g>}
       {home?.garden && <g transform="translate(522 212)"><path d="M0 16h49l-5 8H4Z" fill="#bd805d"/><path d="M8 16v-10m12 12V3m13 14V5m10 11V8" stroke="#46886c" strokeWidth="2"/><g fill="#ef9e93"><circle cx="8" cy="5" r="4"/><circle cx="20" cy="3" r="4"/><circle cx="33" cy="5" r="4"/><circle cx="43" cy="8" r="4"/></g></g>}
-      {onHouse && <path className="streetHouseTap" d="M425 86l46-44h44l38 44v151H425Z" fill="transparent" onClick={onHouse}/>}
+      {onHouse && <path className="streetHouseTap" d="M385 118l70-65h64l54 46v126H385Z" fill="transparent" onClick={onHouse}/>}
     </svg>
   );
 }

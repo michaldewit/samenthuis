@@ -10,6 +10,29 @@ const leaves=["#386e48","#589a45","#94bd42","#c3d752"];
 const books=["#414e65","#b45436","#f2af4b","#478e83","#efe3bb"];
 const tile=["#be4934","#d25c39","#b44030","#df7046","#aa3826"];
 
+// A single local brush texture gives broad strokes and fine flecks at different scales.
+function brushTexture(){
+  const surface=document.createElement("canvas");
+  surface.width=surface.height=256;
+  const ctx=surface.getContext("2d")!;
+  ctx.fillStyle="#faf8f5";
+  ctx.fillRect(0,0,256,256);
+  let seed=950;
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+  for(let i=0;i<3200;i++){
+    const x=rand()*256,y=rand()*256;
+    ctx.strokeStyle=i%3?"#ffeab918":"#5e311409";
+    ctx.lineWidth=i<140?rand()*6:.8;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+13,y-2,x+rand()*48,y+rand()*3);
+    ctx.stroke();
+  }
+  const map=new T.CanvasTexture(surface);
+  map.colorSpace=T.SRGBColorSpace;
+  return map;
+}
+
 // One batch per primitive per room. Each room keeps its own hit geometry.
 export function workshop() {
   const shapes = {
@@ -19,7 +42,8 @@ export function workshop() {
     pot:new T.CylinderGeometry(.5,.37,1,12),
     disk:new T.CylinderGeometry(.5,.5,1,24),
   };
-  const material=new T.MeshStandardMaterial({roughness:.89});
+  const map=brushTexture();
+  const material=new T.MeshStandardMaterial({roughness:.89,map});
   const batches:T.InstancedMesh[]=[];
   let seed=27;
   const random=()=> (seed=seed*16807%2147483647)/2147483647;
@@ -93,11 +117,28 @@ export function workshop() {
         ball(leaves[i%4],x,.23,z,size,size*.85,size);
         for(let j=0;j<3;j++)ball([cream,gold,"#f27670"][i%3],x+random()*.38-.2,.27+size*.38,z+random()*.3,.15,.14,.15);
       }
+      // Pale stepping stones and two banks of hollyhocks flank the front door.
+      for(let i=0;i<6;i++){
+        const z=2.15+i*.37;
+        soft(i%2?"#e8bd84":"#f3d39c",.08*i*i-.28*i,.157,z,.84,.058,.29,0,.12*Math.sin(i));
+      }
+      for(const side of [-1,1]){
+        for(let n=0;n<5;n++){
+          const x=side*(1.48+n*.25),h=.45+random()*.62,z=2.03+random()*.38;
+          disk("#568344",x,h/2,z,.037,h,.037);
+          for(let i=0;i<3;i++){
+            ball(leaves[i],x+.09*Math.cos(i*3),h*(.35+.19*i),z,.27,.12,.17,.5*Math.cos(i*3));
+          }
+          ball(["#ff8060","#ffc74c","#fff3b6"][n%3],x,h,z,.21,.23,.2);
+        }
+      }
       for(let i=0;i<9;i++)box(cream,2.7+i*.24,.43,2.35,.17,.79,.12);
       box("#e7cc99",3.66,.55,2.3,2.19,.12,.15);
       box(paint.front,0,1.65,-.3,5.1,3.15,3.65);
       for(let row=0;row<3;row++)for(let i=0;i<10;i++)
         soft(["#bc9482","#d4ad8d","#b47f69"][(i+row)%3],i*.51-2.295,.19+row*.17,1.55,.5,.17,.19);
+      for(let i=0;i<9;i++)for(let row=0;row<3;row++)
+        box(row===1?"#b48466":"#c99772",2.56,.19+row*.17,-1.9+i*.4,.1,.16,.38);
       for(const x of [-2.48,-.69,.69,2.48])box(frame,x,1.78,1.57,.14,2.96,.16);
       box(frame,0,2.7,1.57,5.25,.14,.19);
       box(timber,0,1.18,1.64,1.27,2.2,.22);
@@ -105,6 +146,11 @@ export function workshop() {
       for(let i=0;i<4;i++)box(paint.door,i*.24-.36,.81,1.86,.21,1.16,.06);
       box(light,0,1.76,1.86,.7,.54,.07);
       ball(gold,.34,1.1,1.94,.15,.15,.15);
+      for(const x of [-.73,.73]){
+        box(timber,x,2.01,1.88,.22,.36,.23);
+        box("#ffd580",x,2.01,1.91,.18,.24,.24);
+        pot(timber,x,2.25,1.91,.32,.15,.31,0,0,Math.PI);
+      }
       box("#c4a78a",0,.19,1.93,1.55,.22,.55);
       for(const x of [-1.58,1.58]){
         box(timber,x,1.71,1.62,1.23,1.5,.23);
@@ -147,7 +193,11 @@ export function workshop() {
           for(const z of [-2.79,2.2])box(timber,sign*1.48,3.05+rise*.5,z,Math.hypot(2.96,rise)+.25,.24,.23,-sign*slope);
           box(frame,sign*1.48,3.14+rise*.5,2.33,Math.hypot(2.96,rise)+.28,.088,.1,-sign*slope);
         }
-        box("#914128",0,3.22+rise,-.27,.36,.3,5);
+        for(let i=0;i<12;i++)soft(i%2?"#aa492e":"#b85839",0,3.28+rise,-2.55+i*.42,.41,.34,.46);
+        for(const sign of [-1,1]){
+          box(frame,sign*.87,3.24+rise*.23,1.63,.084,rise*.46,.13);
+          box(timber,sign*1.32,2.95,1.69,.72,.12,.13,sign*.59);
+        }
         box("#884e3c",1.65,4.06,-1.25,.63,2.06,.75);
         box("#ce8060",1.65,5.12,-1.25,.82,.27,.94);
         box(timber,0,3.17,1.57,5.45,.18,.24);
@@ -178,11 +228,42 @@ export function workshop() {
         for(const x of [-1.54,-.43])box(timber,x,.28,-.82,.11,.52,.46);
         disk(p.wood,.89,.59,-.79,1.18,.14,1.01);
         disk(timber,.89,.31,-.79,.17,.57,.17);
+        if(garden){
+          for(let i=0;i<9;i++){
+            const x=-2.1+i*.52;
+            ball(leaves[i%3],x,.36,-1.75,.85,.64+random()*.6,.63);
+            for(let k=0;k<4;k++) ball(k%2?cream:"#ef8159",x+random()*.31,.73+random()*.12,-1.5,.12,.16,.13);
+          }
+          for(const x of [-1.98,1.98])box(p.wood,x,1.13,-1.64,.1,2.23,.12);
+          for(let i=0;i<7;i++)box(p.wood,0,2.24,-1.94+i*.14,4.4,.11,.083);
+        }else if(index===6){
+          for(let i=0;i<10;i++) {
+            const x=-2.1+i*.46;
+            box(i%2?"#987f79":"#797990",x,.32,-2.09,.42,.6+random()*1.7,.29);
+            box("#ffe295",x,.68,-1.933,.14,.2,.015);
+          }
+          box(p.wood,-1.7,1.28,.65,.07,2.42,.07);
+          for(let i=0;i<8;i++) soft(i%2?cream:p.accent,-1.7+.44*Math.sin(i*Math.PI/4),2.44,.65+.44*Math.cos(i*Math.PI/4),.39,.16,.91,0,i*Math.PI/4);
+        }else{
+          for(const x of [-2.13,2.13])box(p.wood,x,1.34,-1.8,.1,2.6,.12);
+          for(let i=0;i<12;i++){
+            const x=-2.09+i*.38;
+            box(i%2?cream:p.accent,x,2.52,-1.15,.39,.1,1.47,0,0,.21);
+            soft(i%2?cream:p.accent,x,2.25,-.43,.39,.26,.095);
+          }
+        }
         plant(-1.97,.07,-1.43,1.0);
         return;
       }
       box(timber,0,-.2,0,4.8,.42,4);
-      for(let i=0;i<14;i++)box(bath?"#acced0":p.floor,0,.015,-1.88+i*.288,4.79,.09,.281);
+      for(let i=0;i<14;i++){
+        const z=-1.88+i*.288;
+        const joint=bath?0:-1.6+(i*1.32)%3.4;
+        for(const [left,right] of [[-2.39,joint],[joint,2.39]])
+          box(bath?"#acced0":p.floor,(left+right)/2,.015,z,right-left-.012,.09,.281);
+        if(!bath)for(let j=0;j<3;j++)
+          box(j===0?"#d89e6b":p.wood,random()*3.7-1.85,.062,z+random()*.19-.095,.22+random()*.6,.004,.009);
+      }
       box(bath?"#bcdee1":p.wall,0,1.36,-1.94,4.8,2.74,.18);
       box(p.wall,-2.31,1.36,0,.18,2.74,4);
       box(p.wood,0,2.76,-1.94,4.86,.11,.23);
@@ -191,6 +272,21 @@ export function workshop() {
       box(p.wood,2.34,1.37,-1.94,.17,2.76,.22);
       box(p.wood,-2.19,.18,0,.1,.22,4);
       box(p.wood,0,.18,-1.81,4.7,.22,.12);
+      const style=interiorID(value);
+      // A rail, wallpaper and a small framed landscape on the return wall.
+      box(p.wood,-2.196,1.12,0,.09,.065,3.77);
+      for(let j=0;j<14;j++) {
+        const z=-1.78+j*.27;
+        box(p.wood,-2.21,.62,z,.035,.93,.021);
+        if(style==="flora" || style==="hoeve")for(let k=0;k<4;k++)
+          ball(style==="flora"?"#94b985":"#e4bca8",-2.215,1.43+k*.33,z,.024,.14,.064,0,0,j%2?.48:-.48);
+      }
+      const artZ=index===1?-.9:.18;
+      box(p.wood,-2.16,2.02,artZ,.11,1.08,1.3);
+      box(cream,-2.09,2.02,artZ,.055,.97,1.19);
+      box("#91c1ba",-2.052,2.02,artZ,.032,.8,1.02);
+      ball("#ffdc7c",-2.024,2.17,artZ-.17,.038,.28,.28);
+      for(let i=0;i<3;i++)ball(i%2?p.deep:"#739355",-2.01+i*.014,1.798,artZ-.29+i*.29,.038,.33+i*.065,.49);
       const wx=index===3?1.31:0;
       box(p.wood,wx,1.83,-1.81,1.8,1.49,.15);
       box("#bce0dd",wx,1.83,-1.72,1.62,1.32,.06);
@@ -199,10 +295,21 @@ export function workshop() {
       box(p.wood,wx,1.12,-1.6,2,.12,.47);
       for(const side of [-1,1])for(let i=0;i<3;i++)
         soft(p.fabric,wx+side*(.8+i*.1),1.86,-1.55,.15,1.47,.17);
+      box(timber,wx,2.61,-1.53,2.48,.054,.056);
+      for(const side of [-1,1]){
+        ball(gold,wx+side*1.26,2.61,-1.53,.11,.11,.11);
+        box(p.accent,wx+side*.916,1.59,-1.45,.36,.081,.124);
+      }
       const rug=bath?"#548c99":p.accent;
       soft(rug,.2,.085,.94,2.72,.05,1.48);
       for(const x of [-.99,1.39])for(let j=0;j<2;j++)box(cream,x+j*.066,.115,.94,.03,.01,1.39);
       for(let i=0;i<14;i++)box(cream,.2,.12,.31+i*.093,.24,.01,.024,0,.5);
+      for(const z of [.29,1.58])box(cream,.2,.117,z,2.48,.013,.026);
+      for(let j=0;j<6;j++){
+        const x=-.74+j*.381;
+        if(style==="retro")disk(j%2?p.deep:p.fabric,x,.119,1.31,.29,.018,.28);
+        else for(const z of [.48,1.4])box(cream,x,.118,z,.118,.009,.118,0,.785);
+      }
       if(index===0){
         soft(p.deep,-1.48,.51,.25,1.22,.62,2.71);
         soft(p.fabric,-2,.95,.25,.32,1.06,2.67);
@@ -223,7 +330,12 @@ export function workshop() {
             box(books[(i+j)%5],1.2+j*.155,.3+h/2+i*.51,-1.11,.135,h,.24,j===5?-.15:0);
           }
         }
-        plant(1.59,2.27,-1.4,.78);
+        for(const x of [-.35,-.23,-.11])box(cream,x,.761,.68,.024,.008,.21,0,-.33);
+        for(const z of [1.11,1.21,1.31])box(p.accent,-1.32,.999,z,.87,.038,.068);
+        if(style==="flora")for(let j=0;j<12;j++)ball(leaves[j%3],-2.08,2.6-j*.04,-1.35+j*.17,.19,.21,.32,0,.4);
+        box(p.wood,.95,.265,-1.05,.58,.1,.45);
+        if(objects.some(item=>item.Slot==="hanger"))disk(timber,-1.89,2.36,-1.4,.038,.8,.036);
+
       }else if(index===1){
         for(let i=0;i<5;i++){
           const x=-1.72+i*.89;
@@ -244,6 +356,12 @@ export function workshop() {
           disk(books[j+1],1.32+j*.34,2.05,-1.53,.25,.4,.25);
           disk(timber,1.32+j*.34,2.27,-1.53,.29,.06,.29);
         }
+        for(let i=0;i<3;i++){
+          const x=-1.79+i*.29;
+          disk(timber,x,2.07,-1.53,.043,.69,.043);
+          ball(i===1?p.fabric:timber,x,1.85,-1.53,.16,.24,.067);
+        }
+        box(timber,-1.49,2.43,-1.57,1.1,.063,.09);
         box(p.deep,-1.83,1.18,.8,.7,2.26,1.26);
         for(const y of [.64,1.77]){
           soft("#b5cfb3",-1.45,y,.8,.24,1.06,1.22);
@@ -261,6 +379,7 @@ export function workshop() {
         pot(cream,1.72,1.32,-1.21,.82,.29,.82);
         for(const [radius,color,z] of [[1.05,gold,-1.78],[.89,"#a1c7d5",-1.72]] as const)
           disk(color,1.68,2.07,z,radius,.09,radius,0,0,Math.PI/2);
+        for(const x of [-1.56,-1.17,-.78])disk(x===-1.17?cream:"#589e91",x,1.19,-1.43,.16,.31,.16);
         box(p.wood,-1.94,1.61,.88,.54,.1,1.35);
         for(let i=0;i<3;i++)soft(i%2?cream:p.fabric,-1.92,1.75+i*.16,.64,.49,.17,.61);
       }else{
@@ -270,6 +389,7 @@ export function workshop() {
         for(const x of [-1.21,-.2])soft(cream,x,1.16,-1.07,.95,.39,.72,0,.06,.24);
         soft(p.fabric,-.71,1,.46,2.39,.44,2.17);
         soft(p.accent,-.71,1.2,.96,2.41,.13,.63);
+        for(let j=0;j<4;j++)box(cream,-.71,1.272,.72+j*.052,2.37,.012,.023);
         box(p.wood,1.18,.51,-1.15,1.14,.9,1.02);
         box(gold,1.18,.67,-.62,.22,.09,.08);
         disk(timber,1.49,1.3,-1.1,.08,.74,.08);
@@ -312,6 +432,6 @@ export function workshop() {
   return {outside,room,dispose(){
     batches.forEach(batch=>batch.dispose());
     Object.values(shapes).forEach(geometry=>geometry.dispose());
-    material.dispose();
+    material.dispose();map.dispose();
   }};
 }
