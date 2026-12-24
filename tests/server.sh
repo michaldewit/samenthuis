@@ -29,6 +29,8 @@ elif [[ ${1:-} == clouds ]]; then
   node tests/clouds.mjs
 elif [[ ${1:-} == facade ]]; then
   node tests/facade.mjs
+elif [[ ${1:-} == room-tasks ]]; then
+  node tests/room-tasks.mjs
 elif [[ ${1:-} == rooms ]]; then
   node tests/rooms.mjs
 elif [[ ${1:-} == scene ]]; then

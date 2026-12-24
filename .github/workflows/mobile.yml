@@ -39,11 +39,11 @@ jobs:
         env:
           ST_GROWTH_IMAGES: ${{ runner.temp }}/groei
         run: bash tests/server.sh growth && bash tests/server.sh scene && bash tests/server.sh archive
-      - name: Controleer virtuele wolken en bevestigde bonus
+      - name: Controleer spelweer, gevels en kamertaken
         if: inputs.project == 'android'
         env:
           ST_GROWTH_IMAGES: ${{ runner.temp }}/groei
-        run: bash tests/server.sh clouds && bash tests/server.sh facade
+        run: bash tests/server.sh clouds && bash tests/server.sh facade && bash tests/server.sh room-tasks
       - name: Bewaar synthetische Samen Groeien-schermen
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

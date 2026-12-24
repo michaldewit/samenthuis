@@ -7,6 +7,8 @@ import { DecorIcon } from "./shop";
 import { PlantArt } from "./botany";
 import { starterFor, plantSnapshot, WindowScene, type Garden, type Tend } from "./growth";
 import { ChapterScene, type Chapter } from "./world";
+import { RoomTasks } from "./roomTasks";
+import type { ComponentProps } from "react";
 import "./house.css";
 
 type Slot = { ID:string; Room:string; Label:string; Gate:number };
@@ -24,9 +26,11 @@ const plantNames: Record<string,string> = {
   clay:"Kleipot",blue:"Keramieken pot",hanger:"Hangpot",shelf:"Eiken plank",can:"Gieter",chair:"Tuinbankje",garland:"Raamslinger",lantern:"Seizoenslantaarn",variegated:"Bonte bladvariant",
 };
 const label = (o:HouseObject) => o.Name || plantNames[o.Model] || (o.Model.startsWith("project-") ? "Projectdecoratie" : o.Model);
-export default function HousePanel({ exterior, edit, house, seat, tend, outside, garden, pending, initial }: {exterior:boolean;edit:()=>void;garden:Garden; pending:boolean; initial:string; house:House;seat:number;tend:Tend;outside?:()=>void}) {
- const [chapterID, pickChapter] = useState("");
- const [room, choose] = useState("Woonkamer");
+export default function HousePanel({ exterior, edit, house, seat, tend, outside, garden, pending, initial, room, chooseRoom, tasks, waiting, openTask, tasksExpanded }: {exterior:boolean;edit:()=>void;garden:Garden; pending:boolean; initial:string; house:House;seat:number;tend:Tend;outside?:()=>void;
+ room:string;chooseRoom:(room:string)=>void;tasks:ComponentProps<typeof RoomTasks>["tasks"];
+ waiting:ReadonlySet<string>;openTask:(id:string)=>void;tasksExpanded:boolean;
+}) {
+ const chapterID = rooms.includes(room) ? "" : room;
  const [focus, highlight] = useState(initial);
  const [moving, setMoving] = useState("");
  const [selected, setSelected] = useState("opslag");
@@ -64,8 +68,7 @@ export default function HousePanel({ exterior, edit, house, seat, tend, outside,
     <select aria-label="Ruimte of Hoofdstuk" value={chapterID || room} onChange={event=>{
       const value=event.target.value;
       pointTo("");
-      if(rooms.includes(value)){choose(value);pickChapter("")}
-      else pickChapter(value);
+      chooseRoom(value);
     }}>
       <optgroup label="Kamers">{rooms.map(r=><option key={r}>{r}</option>)}</optgroup>
       {chapters.length>0 && <optgroup label="Hoofdstukken">
@@ -74,7 +77,7 @@ export default function HousePanel({ exterior, edit, house, seat, tend, outside,
     </select>
   </label>
   {pending && <p role="status" className="sillPending">Je ziet de laatst bevestigde inrichting en plantstatus.</p>}
-  <div data-chapter={chapter?.ID}>
+  <div data-chapter={chapter?.ID} className="roomIllustration">
     {chapter && !chapter.Unlocked ?
       <p className="chapterProgress">Beschikbaar na {chapter.Completed} bevestigde beurten en {chapter.Mature} volgroeide planten.</p> :
       windowView ? <WindowScene garden={garden} pending={pending} arrange={pointTo} selectedSlot={focus}/> :
@@ -83,7 +86,9 @@ export default function HousePanel({ exterior, edit, house, seat, tend, outside,
         objectAt={id=>{
           const o=house.Objects.find(o=>o.Slot===id);
           return o && sceneObject(o);
-        }}/>}
+        }}/> }
+    {(!chapter || chapter.Unlocked) && <RoomTasks key={room} room={chapter?.Room ?? room}
+      tasks={tasks} waiting={waiting} openTask={openTask} expanded={tasksExpanded}/> }
   </div>
   <div className="roomTools">
     <button aria-label="Planten en decoratie in opslag" aria-expanded={extra==="storage"}

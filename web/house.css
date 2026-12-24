@@ -43,3 +43,32 @@
 .finishOptions label:first-child {grid-column:1/-1}
 .finishOptions select {margin-top:4px}
 .exterior .primary {width:100%}
+
+.roomIllustration { position: relative; }
+.roomWork summary,
+.roomWork li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.roomWork summary { width: max-content; cursor: pointer; padding-inline: 10px; color: #284d70; }
+.roomWork summary svg, .roomWork li svg { width: 18px; flex: none; }
+.roomWork ul { list-style: none; margin: 0; padding: 0; }
+.roomWork li button { width: 100%; justify-content: space-between; text-align: left; }
+.roomWork li small { display: block; }
+.roomGlow {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  color: #865c1b;
+  background: #fff5d7;
+  padding: 5px;
+  border-radius: 50%;
+  display: grid;
+  pointer-events: none;
+}
+.roomGlow svg { width: 18px; height: 18px; }
+.roomStatusText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.roomCompletion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.roomCompletion button { min-height: 44px; }
