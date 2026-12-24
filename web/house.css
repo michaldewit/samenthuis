@@ -81,3 +81,5 @@
 .styleChoices button:first-child { grid-column:1/-1 }
 .styleChoices button span { width:25px; flex:none; height:25px; border-radius:50% }
 .styleChoices [aria-pressed=true] { box-shadow:inset 0 0 0 2px #2563ed; color:#154895; background:#edf4ff }
+/* Keep the sparkle above the cat, clear of all three plant labels. */
+.sillView + .roomWork .roomGlow { left:auto; right:8px }

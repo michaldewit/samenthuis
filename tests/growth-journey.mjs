@@ -200,6 +200,11 @@ try {
   await a.getByRole("combobox",{name:/Verplaats Keramieken pot/}).selectOption("raam-1");
   await a.getByRole("button",{name:"Verplaats bevestigen"}).tap();
   await a.locator(".roomSlots").getByText("Keramieken pot",{exact:true}).waitFor();
+  assert.ok(await a.locator(".roomIllustration").evaluate(room => {
+    const sparkle = room.querySelector(".roomGlow")?.getBoundingClientRect();
+    return !sparkle || [...room.querySelectorAll(".plantTag")].every(tag =>
+      tag.getBoundingClientRect().right <= sparkle.left);
+  }), "De glans laat alle plantlabels vrij");
   await screenshot("fase5-wonen");
   await a.getByLabel("Hoofdstuk").selectOption("daktuin");
   await a.getByText(/Beschikbaar na 740 bevestigde beurten/).waitFor();
