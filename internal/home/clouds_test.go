@@ -38,10 +38,6 @@ func TestCloudReplayAndCarry(t *testing.T) {
 		t.Fatal(got)
 	}
 	// Exercise an actual schema-14 backup through restoration and startup.
-	var source string
-	if err := h.d.QueryRow("select file from pragma_database_list where name='main'").Scan(&source); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := h.d.Exec("alter table growth_source drop column boost; alter table growth_source drop column percent; pragma user_version=13"); err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +48,11 @@ func TestCloudReplayAndCarry(t *testing.T) {
 		t.Fatal(err)
 	}
 	target := filepath.Join(t.TempDir(), "restored.db")
-	if err := Copy(source, target, true); err != nil {
+	backup := filepath.Join(t.TempDir(), "schema14.db")
+	if _, err := h.d.Exec("vacuum into ?", backup); err != nil {
+		t.Fatal(err)
+	}
+	if err := Copy(backup, target, true); err != nil {
 		t.Fatal(err)
 	}
 	restored, err := Open(target)
@@ -209,8 +209,12 @@ func TestSunReplay(t *testing.T) {
 			t.Fatal(got)
 		}
 	}
+	// A normal task is corrected through undo and a new completion.
+	if code := applyAt(h.d, h.a, Action{ID: token(), Epoch: h.epoch, Version: 4, Kind: "undo", Target: "zondag"}, at.AddDate(0, 0, 11)); code != 200 {
+		t.Fatal(code)
+	}
 	minutes, other := 4, 4
-	action := Action{ID: token(), Epoch: h.epoch, Version: 4, Kind: "correct", Target: "zondag", Minutes: &minutes, Other: &other}
+	action := Action{ID: token(), Epoch: h.epoch, Version: 5, Kind: "done", Target: "zondag", Minutes: &minutes, Other: &other}
 	if code := applyAt(h.d, h.a, action, at.AddDate(0, 0, 12)); code != 200 {
 		t.Fatal(code)
 	}
