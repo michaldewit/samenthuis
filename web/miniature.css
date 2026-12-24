@@ -105,3 +105,6 @@
 }
 .miniature[data-scene=wide] .miniatureCanvas {height:clamp(300px,calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),825px)}
 @media (min-width:800px) {.miniature[data-scene=wide] .miniatureCanvas {height:min(78dvh,820px)}}
+@media(min-width:700px) and (min-height:630px){
+  .miniature[data-scene=room] .miniatureCanvas {height:min(71dvh,720px)}
+}

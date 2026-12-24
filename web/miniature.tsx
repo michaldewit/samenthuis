@@ -104,7 +104,7 @@ export default function Miniature({worldBack,title,tasks,today,enter,cloud,house
     function render(){
       node.dataset.paused=String(!visible || document.hidden);
       if(!visible || document.hidden || !node.clientWidth)return;
-      const scale=position.w/2*Math.max(1,node.clientWidth/node.clientHeight*.875);
+      const scale=position.w/2*Math.max(1,node.clientWidth/node.clientHeight*.99);
       camera.left=-scale;camera.right=scale;
       camera.top=scale*node.clientHeight/node.clientWidth;
       camera.bottom=-camera.top;
