@@ -99,3 +99,25 @@ func TestInteriorPreservesPlacementAndLegacyPaint(t *testing.T) {
 	}
 	edit(first.Facade+".basis", 3, 200)
 }
+
+func TestHouseCompetingMovesAndOwnership(t *testing.T) {
+	h := household(t)
+	move := Action{Kind: "homeMove", Target: "starter-1", Title: "raam-0", Version: 1, ID: token(), Epoch: h.epoch}
+	if code := Apply(h.d, h.b, move); code != 403 {
+		t.Fatalf("move of other resident's plant: %d", code)
+	}
+	move.ID = token()
+	other := move
+	other.ID, other.Target = token(), "starter-2"
+	results := make(chan int, 2)
+	go func() { results <- Apply(h.d, h.a, move) }()
+	go func() { results <- Apply(h.d, h.b, other) }()
+	first, second := <-results, <-results
+	if !((first == 200 && second == 409) || (first == 409 && second == 200)) {
+		t.Fatalf("competing moves: %d, %d", first, second)
+	}
+	var changes int
+	if err := h.d.QueryRow("select count(*) from house_move").Scan(&changes); err != nil || changes != 1 {
+		t.Fatalf("house moves: %d, %v", changes, err)
+	}
+}

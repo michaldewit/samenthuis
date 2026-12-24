@@ -173,6 +173,7 @@ const groups: [string, RegExp][] = [
   ["Overig", /.*/],
 ];
 const api = "/api/v1/";
+const Miniature = lazy(() => import("./miniature"));
 const HousePanel = lazy(() => import("./house"));
 const OutsidePanel = lazy(() => import("./outside"));
 const dropText = (amount: number) => amount + (amount === 1 ? " druppel" : " druppels");
@@ -185,17 +186,24 @@ function App() {
   const visitGarden = (next:string)=>{setFromGarden(sheet);open(next)};
   const [place, setPlace] = useState("");
   const [room, chooseRoom] = useState("Woonkamer");
+  const [fromMiniature, setFromMiniature] = useState(false);
+  const [worldTitle,setWorldTitle]=useState("Ons huis");
+  const worldBack=useRef<(()=>void)|undefined>(undefined);
+  const [miniatureRoom,setMiniatureRoom]=useState("");
   const [fromRoom, setFromRoom] = useState(false);
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
     setFromRoom(false);
+    if(next==="miniature"){setMiniatureRoom("");setWorldTitle("Ons huis");}
     setSheet(next);
   };
   const arrange = (slot = "") => {
+    setFromMiniature(false);
     setPlace(slot);
     chooseRoom("Woonkamer");
     expandRoomTasks(false);
+    setMiniatureRoom("");
     open("house");
   };
   const openRoomTask = (id: string) => {
@@ -204,7 +212,10 @@ function App() {
   };
   const returnToRoom = () => {
     expandRoomTasks(true);
-    open("house");
+    if(miniatureRoom){
+      setFromRoom(false);
+      setSheet("miniature");
+    } else open("house");
   };
   const [selected, select] = useState("");
   const [owner, filter] = useState("");
@@ -503,22 +514,19 @@ function App() {
     Kind: string,
     Quantity?: string,
   ) {
-    const a = {
-      ID: crypto.randomUUID(),
-      Kind,
-      Target: t.id,
-      Version: t.version,
-      Epoch: state!.session.Epoch,
-      Quantity,
-      At: Date.now(),
-    };
+    return submitAction({
+      ID: crypto.randomUUID(), Kind, Target:t.id, Version:t.version,
+      Epoch:state!.session.Epoch, Quantity, At:Date.now(),
+    });
+  }
+  function submitAction(a:Action) {
     if (failed) {
       notify("Controleer eerst de niet opgeslagen actie.");
       return;
     }
     if (
       !remember(state!.session.Actor) ||
-      !["done", "buy", "add", "facade"].includes(Kind)
+      !["done", "buy", "add", "facade", "homeMove", "homeUndo"].includes(a.Kind)
     )
       return send("actions", a);
     const actor = state!.session.Actor,
@@ -586,7 +594,7 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside", "weather", "exterior"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside", "weather", "exterior", "miniature"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
@@ -596,7 +604,10 @@ function App() {
   const tend: Tend = async (Kind, Target, Version, fields) => {
     const session = state?.session;
     if (!session) return;
-    if (Kind === "facade") return act({id:Target,version:Version},Kind,fields.Quantity);
+    if (["facade","homeMove","homeUndo"].includes(Kind)) {
+      await submitAction({Kind,Target,Version,...fields,ID:crypto.randomUUID(),Epoch:session.Epoch,At:Date.now()});
+      return;
+    }
     if (Kind === "vitalityArchive" && fields.Quantity === "confirm") {
       try {
         if (!storage || saving || unsaved.current || !remember(session.Actor) ||
@@ -904,8 +915,8 @@ function App() {
             Niet opgeslagen ·{" "}
             {failed.action.Kind === "add"
               ? failed.action.Target
-              : state.tasks.find((t) => t.id === failed.action.Target)?.title ||
-                "aankoop"}
+              : failed.action.Kind.startsWith("home") ? "inrichting" :
+                state.tasks.find((t) => t.id === failed.action.Target)?.title || "aankoop"}
             <button onClick={() => void send("actions", failed.action)}>
               Online opnieuw proberen
             </button>
@@ -952,7 +963,9 @@ function App() {
                   .map((a) =>
                     a.Kind === "add"
                       ? a.Target + " " + (a.Quantity || "")
-                      : a.Kind === "buy"
+                      : a.Kind.startsWith("home")
+                        ? "Inrichting"
+                        : a.Kind === "buy"
                         ? "Aankoop " +
                           (state.items.find((i) => i.id === a.Target)?.label ||
                             "")
@@ -986,7 +999,7 @@ function App() {
                 onCloud={()=>open("weather")}
                 cloud={state.garden?.Visible ? state.cloud : undefined}
                 home={streetHome}
-                onHouse={household ? ()=>arrange() : undefined}
+                onHouse={household ? ()=>open("miniature") : undefined}
                 done={done}
                 total={active.filter((t) => t.status !== "skipped").length}
               />
@@ -1165,6 +1178,7 @@ function App() {
                     {state.garden.Book && <button onClick={()=>open("book")}><BookOpen aria-hidden="true"/>Plantenboek</button>}
                     {state.garden.Shop && <button onClick={()=>open("shop")}><Store aria-hidden="true"/>Tuincentrum</button>}
                     {household && <button onClick={()=>arrange()}><House aria-hidden="true"/>Ons huis</button>}
+                    {household && <button onClick={()=>open("miniature")}>Bekijk het huis in 3D</button>}
                   </div>
                 </Windowsill>
               </Sheet>
@@ -1181,8 +1195,20 @@ function App() {
                   book={state.garden.Book} seat={state.garden.Seat} tend={tend}
                   climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
             )}
+            {sheet === "miniature" && household && state.garden && (
+              <Sheet title={worldTitle} message={message} close={close}
+                cancel={()=>worldBack.current ? worldBack.current() : close()}
+                back={worldTitle==="Ons huis"?undefined:()=>worldBack.current?.()}
+                backLabel={worldTitle==="Kamers"?"Naar buiten":"Alle kamers"}><Suspense fallback={<p role="status">Huis openen…</p>}>
+                <Miniature worldBack={worldBack} title={setWorldTitle} house={household} garden={state.garden} tend={tend} pending={queue.length>0 || !!saving || !!failed}
+                  initialRoom={miniatureRoom} edit={()=>{arrange();open("exterior")}}
+                  outside={state.garden.Outside?()=>open("outside"):undefined}
+                  waiting={blocked} openTask={(id,name)=>{setMiniatureRoom(name);openRoomTask(id)}} tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}
+                  enter={value=>{arrange();chooseRoom(value);setFromMiniature(true)}}/>
+              </Suspense>{completionNotice(true)}</Sheet>
+            )}
             {(sheet === "house" || sheet === "exterior") && household && state.garden && (
-              <Sheet back={()=>open(sheet==="exterior"?"house":"sill")} title={sheet==="exterior"?"Uiterlijk":"Ons huis"} close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel
+              <Sheet back={()=>open(sheet==="exterior"?"house":fromMiniature?"miniature":"sill")} title={sheet==="exterior"?"Uiterlijk":"Ons huis"} close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel
                 exterior={sheet==="exterior"} edit={()=>open("exterior")}
                 initial={place} garden={state.garden}
                 room={room} chooseRoom={value=>{chooseRoom(value);expandRoomTasks(false)}}
@@ -1839,7 +1865,7 @@ function App() {
                   <button onClick={()=>setTakeover(undefined)}>Later</button>
                 </div>
             )}
-            {sheet !== "house" && completionNotice(false)}
+            {sheet !== "house" && sheet !== "miniature" && completionNotice(false)}
           </>
         )}
       </main>

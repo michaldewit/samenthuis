@@ -17,6 +17,7 @@ var slots = []Slot{
 	{"plank", "Woonkamer", "Wandplank", 1}, {"hanger", "Woonkamer", "Hangplek", 3},
 	{"aanrecht", "Keuken", "Bij het kruidenrek", 1}, {"badrek", "Badkamer", "Naast de varen", 1},
 	{"nachtkast", "Slaapkamer", "Nachtkastje", 1}, {"balkon", "Balkon", "Balkonbank", 5},
+	{"keuken-rek", "Keuken", "Voorraadplank", 1}, {"badkast", "Badkamer", "Wastafelkast", 1}, {"slaap-venster", "Slaapkamer", "Slaapkamerraam", 1},
 	{"dak", "Balkon", "Daktuin", 10},
 	{"tuinbed", "Tuin", "Bloemenbed", 0}, {"terras", "Tuin", "Terras", 0}, {"tuinvaas", "Tuin", "Bloemenvaas", 0}, {"dakrand", "Balkon", "Dakrand", 10},
 }

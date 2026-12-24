@@ -1,0 +1,110 @@
+.miniatureCanvas {position:relative;aspect-ratio:1.1;overflow:hidden;border-radius:20px;background:radial-gradient(ellipse at 30% 15%,#fff4d3,#cbe4dc 65%,#abc4b7);margin-bottom:10px}
+.miniatureFallback .street {position:absolute;width:100%;height:100%;inset:0;mask:none}
+.miniature > ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:12px 0}
+.miniature > ul li button {display:grid;text-align:left;gap:3px;min-height:54px;width:100%;height:100%}
+.miniatureCanvas:is([data-weather="regen"],[data-weather="storm"])::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(110deg,transparent 0 29px,#d9ecff88 30px 31px,transparent 32px 55px);
+  mask-image:repeating-linear-gradient(0deg,#000 0 9px,transparent 10px 28px);
+  animation:miniRain 1s linear 6;
+}
+.miniatureCanvas[data-weather="storm"] {background:linear-gradient(135deg,#a8aebd,#65788e)}
+@keyframes miniRain {from {mask-position:0 -28px} to {mask-position:0 0}}
+@media(prefers-reduced-motion:reduce) {.miniatureCanvas::after {animation:none!important}}
+.miniatureCanvas {aspect-ratio:1.1;background:radial-gradient(ellipse at 40% 40%,#fff5cd,#f3dcbb 60%,#d6b798);isolation:isolate}
+.miniatureCanvas canvas {position:relative;z-index:1;cursor:pointer}
+.miniatureCanvas[data-view=outside]{background:linear-gradient(#78c8ed,#fff1c1 59%,#abc878 60%,#709963)}
+.miniatureCanvas[data-view=outside]::before {content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse 16% 5% at 17% 16%,#fffef0 75%,transparent 80%),radial-gradient(ellipse 10% 8% at 17% 13%,#fffef0 75%,transparent 80%),radial-gradient(ellipse 14% 5% at 82% 25%,#fffefaad 75%,transparent 80%),radial-gradient(circle at 80% 12%,#fff5be 0 6%,#ffeb9d80 7%,transparent 21%);animation:miniDrift 10s ease-in-out 2 alternate}
+.miniature:is([data-light=nacht],[data-light=avond]) .miniatureCanvas[data-view=outside]{background:linear-gradient(#30446b,#c89980)}
+.miniatureCanvas[data-weather]::after{z-index:2}
+.miniatureCanvas[data-weather=storm]::before,.miniatureCanvas[data-weather=regen]::before{filter:brightness(.75)}
+.miniature > ul li button {border-radius:14px;background:#eff5fb;color:#294862;padding:9px;gap:4px}
+.miniature > ul li button span {width:100%;height:5px;border-radius:8px;background:#d0deed;overflow:hidden}
+.miniature > ul li i {display:block;background:#38856e;height:100%}
+@keyframes miniDrift {to {transform:translateX(5%)}}
+@media(prefers-reduced-motion:reduce){.miniatureCanvas::before{animation:none!important}}
+.miniatureCanvas[data-weather=regen][data-view=outside]{background:linear-gradient(#829eba,#c5d7d9 60%,#72946c)}
+.miniatureCanvas:is([data-weather=storm],[data-weather=regen])::before,
+.miniature:is([data-light=nacht],[data-light=avond]) .miniatureCanvas[data-view=outside]::before {
+  background:radial-gradient(ellipse 31% 8% at 21% 13%,#c3ccdc 75%,transparent 80%),radial-gradient(ellipse 25% 10% at 78% 14%,#d0dae4 75%,transparent 80%),radial-gradient(ellipse 22% 7% at 48% 7%,#bccbdf 75%,transparent 80%);
+}
+.miniatureCanvas[data-paused=true]::before,.miniatureCanvas[data-paused=true]::after{animation-play-state:paused}
+.miniature {position:relative}
+.miniature .roomGlow{left:auto;right:12px;top:12px;z-index:3}
+.miniatureNav,.miniature .roomTools {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0}
+.miniatureNav button,.miniatureNav select,.miniature > select,.miniature .roomPanel button {min-height:44px}
+.miniatureNav button svg {width:17px;margin-right:4px;vertical-align:middle}
+.miniatureCanvas .roomMarker,.miniatureCanvas .placementMarker {
+  position:absolute;z-index:4;transform:translate(-50%,-50%);min-width:44px;min-height:44px;
+  border-radius:18px;background:#fffff4;color:#294862;box-shadow:0 2px 8px #42301648;
+}
+.miniatureCanvas .roomMarker {display:flex;align-items:center;gap:4px;padding:0 7px;font-size:.73rem}
+.roomRing {width:12px;height:12px;border-radius:50%;background:conic-gradient(#38856e var(--completed),#cae0d3 0);border:1px solid #80a595}
+.miniatureCanvas .placementMarker {border-radius:50%;font-size:1.15rem}
+.miniatureCanvas .placementMarker[aria-pressed=true] {background:#2563ed;color:white}
+.miniatureCanvas[data-moving=true] :is(.roomMarker,.placementMarker){visibility:hidden}
+.miniatureCanvas canvas:focus-visible,.miniatureCanvas button:focus-visible {outline:3px solid #1d4ed8;outline-offset:2px}
+.propFocus {
+  position:absolute;z-index:3;width:32px;height:23px;border:2px solid #fff8e1;border-radius:50%;
+  box-shadow:0 0 0 2px #226f73;transform:translate(-50%,-50%);pointer-events:none;
+}
+@media (min-width:600px) {.miniatureCanvas .placementMarker{margin-left:0!important}}
+.miniature .houseMove button[type=button] {background:transparent;color:var(--blue);box-shadow:none}
+
+.sheet:has(.miniature) {
+  inset:0;margin:auto;transform:none;width:min(100%,840px);height:min(100dvh,990px);
+  max-height:100dvh;border-radius:0;background:#fcfaf4;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.sheet:has(.miniature) .sheetHead {padding:6px 12px;min-height:56px;gap:8px}
+.sheet:has(.miniature) .sheetHead h2 {font-size:1.19rem;flex:1}
+.sheet:has(.miniature) .sheetBody {padding:0 0 14px;flex:1}
+.miniature {padding:0 14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.miniatureCanvas {
+  flex:none;width:calc(100% + 28px);margin:0 -14px 6px;border-radius:0;
+  height:clamp(280px, min(57dvh,125vw),680px);aspect-ratio:auto;
+  background:radial-gradient(ellipse at 46% 34%,#fff2da 3%,#efcfac 55%,#ceae92);
+}
+.miniature[data-scene=wide] .miniatureCanvas {height:clamp(300px,calc(100dvh - 161px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),825px)}
+.miniatureCanvas canvas {display:block;filter:drop-shadow(1px 13px 11px #592a2036)}
+.miniature .miniatureCanvas[data-view=outside] {background:linear-gradient(#70bfe7,#feecc6 53%,#c3cf76 55%,#80b064 76%,#628e56)}
+.miniatureCanvas[data-view=outside][data-weather=storm]{background:linear-gradient(#5d677e,#afaeb0 55%,#748864)}
+.miniatureCanvas[data-view=outside][data-weather=regen]{background:linear-gradient(#7898ae,#c4d5d6 53%,#88a176)}
+.miniatureCanvas[data-view=outside][data-weather=sluier]::before{filter:blur(4px);transform:scaleX(1.28)}
+.miniatureCanvas[data-view=outside][data-weather=zon]::before{background:radial-gradient(circle at 75% 17%,#fff4ac 0 6%,#ffd97880 7%,transparent 22%)}
+.miniatureNav {width:100%;justify-content:space-around;gap:4px;margin:0}
+.miniature .miniatureNav button {min-height:44px;min-width:44px;padding:6px 10px;font-size:.85rem}
+.miniature .miniatureNav button.primary {width:auto;flex:auto}
+.miniatureNav select,.miniature > select,.miniature .houseMove select {background:#f0f3ed;color:#25455f;border-radius:14px;min-height:44px;padding:6px 12px;min-width:0;font-size:.91rem;flex:1}
+.miniature .roomPanel,.miniature .roomWork,.miniature > p,.miniature > ul {width:100%;margin:0}
+.miniature .roomTools {margin:0}
+.miniature .roomTools button {padding:0 7px}
+.miniature .roomPanel {background:white;border:1px solid #eae4d8}
+.miniature .roomPanel p {font-size:.92rem;margin:3px 0}
+.miniature .houseMove {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.miniature .houseMove :is(label,p) {width:100%;font-size:.9rem}
+.miniature .houseMove button {width:auto;flex:1;min-width:95px;padding:7px 10px;border-radius:15px;font-size:.86rem}
+.miniature .houseMove select {display:block;width:100%;margin-top:4px}
+.miniature .roomMarker {background:#fffdf6ed;color:#213a40}
+.miniatureCanvas .roomRing {width:16px;height:16px}
+@media(min-width:800px) and (min-height:700px) {
+  .sheet:has(.miniature){height:min(94dvh,990px);border-radius:26px}
+  .miniature[data-scene=wide] .miniatureCanvas {height:min(76dvh,820px)}
+}
+@media(max-height:530px){.miniature .miniatureCanvas{height:70dvh}}
+.meadow {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.91}
+.miniature[data-light=avond] .meadow,.miniature[data-light=nacht] .meadow {filter:brightness(.52) saturate(.6)}
+.miniatureCanvas:is([data-weather=regen],[data-weather=storm]) .meadow {filter:brightness(.83) saturate(.6)}
+.miniature .miniatureNav button.primary {background:#205ce0;color:white}
+.miniature .miniatureNav button[aria-label] {display:grid;place-items:center;border-radius:50%;background:#e6eee8;color:#25455f}
+.sheet:has(.miniature) .houseMove button.option {color:#2055aa !important;background:#f2f6fc}
+.sheet:has(.miniature) .roomCompletion {margin:10px 14px;font-size:.9rem;gap:3px;color:#365b4e}
+.miniature .miniatureCanvas[data-view=inside] {
+  background:radial-gradient(ellipse at 50% 50%,#ffeccc 10%,transparent 65%),
+    repeating-linear-gradient(152deg,#ead1b3 0 39px,#dfc0a1 40px,#f1d7b9 42px 80px);
+}
+.miniature[data-scene=wide] .miniatureCanvas {height:clamp(300px,calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),825px)}
+@media (min-width:800px) {.miniature[data-scene=wide] .miniatureCanvas {height:min(78dvh,820px)}}
+@media(min-width:700px) and (min-height:630px){
+  .miniature[data-scene=room] .miniatureCanvas {height:min(71dvh,720px)}
+}

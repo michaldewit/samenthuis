@@ -213,7 +213,7 @@ try {
   await a.locator('[data-chapter="vensterbank"] .sillView').waitFor();
   await screenshot("2-0-wereld");
   await a.getByLabel("Hoofdstuk").selectOption("Keuken");
-  await a.locator(".roomSpot").tap();
+  await a.getByRole("button",{name:"Bij het kruidenrek · Vrije plek",exact:true}).tap();
   await a.locator(".placeOptions").waitFor();
   await screenshot("2-0-keuken");
   await a.getByLabel("Hoofdstuk").selectOption("vensterbank");
