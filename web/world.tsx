@@ -18,7 +18,7 @@ export type Chapter = {
 
 type Scene = "window"|"shelf"|"sofa"|"counter"|"balcony"|"garden"|"roof"|"bath"|"bed";
 const rooms:Record<string,Scene>={Woonkamer:"sofa",Keuken:"counter",Badkamer:"bath",Slaapkamer:"bed",Balkon:"balcony",Tuin:"garden"};
-const anchors:Record<string,number[]>={plank:[26,49],hanger:[74,38],aanrecht:[64,52],badrek:[74,54],nachtkast:[77,65],balkon:[50,79],dak:[19,60],dakrand:[80,51],tuinbed:[18,74],terras:[49,80],tuinvaas:[78,62]};
+const anchors:Record<string,number[]>={plank:[26,49],hanger:[74,38],aanrecht:[64,52],"keuken-rek":[80,39],badrek:[74,54],badkast:[37,61],nachtkast:[77,65],"slaap-venster":[65,45],balkon:[50,79],dak:[19,60],dakrand:[80,51],tuinbed:[18,74],terras:[49,80],tuinvaas:[78,62]};
 const oak="#c28a5c", pine="#376960", cream="#fff9eb", ink="#365269";
 
 function Herb({x,y,size=1,bloom=false}:{x:number;y:number;size?:number;bloom?:boolean}) {

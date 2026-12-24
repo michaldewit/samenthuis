@@ -71,9 +71,17 @@ try {
           await page.locator(".roomWork li button").first().click();
           await button("Terug").click();
           await page.locator('[data-view="Keuken"]').waitFor();
+          await page.locator(".roomWork summary").click();
+          await page.locator(".roomWork li button").first().click();
+          await button("Afronden").click();
+          await page.locator(".roomGlow").waitFor();
         }
         if (process.env.ST_GROWTH_IMAGES) await page.screenshot({path:process.env.ST_GROWTH_IMAGES+"/"+name+".png"});
         await button("Alle kamers").click();
+        if(name==="Keuken"){
+          await button(/^Keuken.*[1-9] klaar vandaag/).waitFor();
+          if(process.env.ST_GROWTH_IMAGES) await page.screenshot({path:process.env.ST_GROWTH_IMAGES+"/3d-voortgang.png"});
+        }
       }
       await page.setViewportSize({width:400,height:870});
       await button(/^Woonkamer.*klaar vandaag/).click();
@@ -145,5 +153,5 @@ try {
     }
     await page.close();
   }
-  console.log("OK WebGL 2, buiten → kamers → keuken, toetsenbord en terugval");
+  console.log("OK WebGL 2, kamerwissel, taken, offline plantwissel, twee sessies, terugdraaien en terugval");
 } finally { await browser.close(); }

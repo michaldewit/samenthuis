@@ -1200,7 +1200,7 @@ function App() {
                   outside={state.garden.Outside?()=>open("outside"):undefined}
                   waiting={blocked} openTask={(id,name)=>{setMiniatureRoom(name);openRoomTask(id)}} tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}
                   enter={value=>{arrange();chooseRoom(value);setFromMiniature(true)}}/>
-              </Suspense></Sheet>
+              </Suspense>{completionNotice(true)}</Sheet>
             )}
             {(sheet === "house" || sheet === "exterior") && household && state.garden && (
               <Sheet back={()=>open(sheet==="exterior"?"house":fromMiniature?"miniature":"sill")} title={sheet==="exterior"?"Uiterlijk":"Ons huis"} close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel
@@ -1860,7 +1860,7 @@ function App() {
                   <button onClick={()=>setTakeover(undefined)}>Later</button>
                 </div>
             )}
-            {sheet !== "house" && completionNotice(false)}
+            {sheet !== "house" && sheet !== "miniature" && completionNotice(false)}
           </>
         )}
       </main>
