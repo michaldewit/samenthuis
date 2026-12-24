@@ -210,3 +210,4 @@
 .plantPortrait {display:flex;align-items:center;gap:10px}
 .plantPortrait > svg {width:48px;height:54px}
 .plantPortrait h3 {overflow-wrap:anywhere}
+.toast .growthNotice {color:#d4eee1}

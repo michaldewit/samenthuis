@@ -61,6 +61,14 @@ try {
   await a.waitForFunction(async()=>Boolean((await navigator.serviceWorker.ready).active));
   if (!await a.evaluate(()=>Boolean(navigator.serviceWorker.controller))) await a.reload();
   await a.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const dishwasher = a.locator(".taskrow").filter({has:a.getByRole("button",{name:"Afvinken · Vaatwasser uitruimen",exact:true})});
+  await dishwasher.getByText(/Tot 5 druppels/).waitFor();
+  assert.equal((await get(a)).tasks.find(t=>t.title==="Vaatwasser uitruimen" && t.status==="open").minutes,8);
+  for(const width of [360,400]){
+    await a.setViewportSize({width,height:850});
+    await screenshot("druppels-vandaag-"+width);
+  }
+  await a.setViewportSize({width:360,height:850});
   await ctx.setOffline(true);
   await a.getByText(/Offline ·/).first().waitFor();
   await a.getByRole("button",{name:"Afvinken · Vaatwasser uitruimen",exact:true}).tap();
@@ -72,6 +80,9 @@ try {
   await close(a);
   await ctx.setOffline(false);
   await a.getByText(/wachtend/).waitFor({state:"detached"});
+  const confirmed = (await get(a)).tasks.find(t=>t.title==="Vaatwasser uitruimen"&&t.status==="done");
+  assert.equal(confirmed.dropsEarned,5);
+  assert.equal((await get(b)).tasks.find(t=>t.id===confirmed.id).dropsEarned,null);
   await entry(b);
   await b.locator(".windowTarget").first().tap();
   await b.getByTestId("plant-growth-1").getByText("5 van 100 druppels").waitFor();

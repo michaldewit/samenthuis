@@ -109,6 +109,11 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   const before = await snapshot(page);
   await button.tap();
   await expect(card(page, first)).toHaveCount(0);
+  await expect(page.locator(".toast")).toContainText("+5 druppels voor je plant");
+  await expect(page.getByRole("button", {name:"Bekijk je plant"})).toBeVisible();
+  if (process.env.ST_GROWTH_IMAGES) {
+    await page.screenshot({path:process.env.ST_GROWTH_IMAGES + "/bevestigd.png", scale:"css"});
+  }
   await expect
     .poll(() => bo.evaluate(() => Math.max(...window.events)), {
       timeout: 5000,

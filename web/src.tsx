@@ -4,7 +4,7 @@ import { Appreciation, Recap, type Week as GrowthWeek } from "./together";
 import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./growth";
 import { Now, levels, available, type Budget } from "./now";
 import {
-  BookOpen, Store, House, Flower2, CalendarDays, HardDrive,
+  BookOpen, Droplet, Store, House, Flower2, CalendarDays, HardDrive,
   LogOut,
   History,
   Plus,
@@ -84,6 +84,8 @@ function careHint(t?: Template) {
     : "Nog geen bevestiging";
 }
 type Task = {
+  dropsMax?: number;
+  dropsEarned?: number | null;
   template?: string;
   available?: number;
   child?: { title: string; status: string };
@@ -110,6 +112,7 @@ type Task = {
   version: number;
 };
 type Template = {
+  dropsMax?: number;
   by: string | null;
   id: string;
   title: string;
@@ -165,6 +168,7 @@ const groups: [string, RegExp][] = [
 const api = "/api/v1/";
 const HousePanel = lazy(() => import("./house"));
 const OutsidePanel = lazy(() => import("./outside"));
+const dropText = (amount: number) => amount + (amount === 1 ? " druppel" : " druppels");
 function App() {
   const [takeover, setTakeover] = useState<{id: string; version: number}>();
   const [thanks, setThanks] = useState("");
@@ -619,9 +623,9 @@ function App() {
       t.status === "done" &&
       t.id === recent?.id &&
       t.version === recent.version + 1 &&
-      t.who === state?.session.Name &&
-      !t.child,
+      t.who === state?.session.Name,
   );
+  const earned = state?.garden?.Visible && !message && !queue.length ? last?.dropsEarned : null;
   useEffect(() => {
     if (!last) return;
     const timer = setTimeout(() => track(undefined), 8000);
@@ -1314,23 +1318,17 @@ function App() {
                     <h2>{date(day)}</h2>
                     <p>Voorlopig rooster · open beurten blijven op Vandaag.</p>
                     <div className="panel rows">
-                      {state.plans.flatMap((plan) =>
-                        plan.Preview.filter((time) => time.startsWith(day)).map(
-                          (time) => (
-                            <div
-                              className="taskrow forecast"
-                              key={plan.Task + time}
-                            >
-                              <Clock3 />
-                              {time.slice(11)}{" "}
-                              {
-                                state.templates.find((t) => t.id === plan.Task)
-                                  ?.title
-                              }
-                            </div>
-                          ),
-                        ),
-                      )}
+                      {state.plans.flatMap((plan) => {
+                        const template = state.templates.find(t => t.id === plan.Task);
+                        return plan.Preview.filter(time => time.startsWith(day)).map(time => (
+                          <div className="taskrow forecast" key={plan.Task + time}>
+                            <Clock3 />
+                            {time.slice(11)} {template?.title}
+                            {state.garden?.Visible && !!template?.dropsMax &&
+                              <small>Tot {dropText(template.dropsMax)}</small>}
+                          </div>
+                        ));
+                      })}
                       {!state.plans.some((p) =>
                         p.Preview.some((x) => x.startsWith(day)),
                       ) && <p className="empty">Geen vaste momenten.</p>}
@@ -1416,11 +1414,12 @@ function App() {
                               <span className="copy">
                                 <strong>{t.title}</strong>
                                 <span className="sub">
-                                  <Clock3 />
+                                  {state.garden?.Visible && t.dropsMax ? <Droplet/> : <Clock3/>}
+                                  {state.garden?.Visible && t.dropsMax ? "Tot " + dropText(t.dropsMax) : t.minutes + " min"}
                                   {t.slot.includes(":") && t.slot.length <= 12
-                                    ? t.slot + " · "
+                                    ? " · " + t.slot
                                     : ""}
-                                  {t.minutes} min
+                                  {budget && state.garden?.Visible && t.dropsMax && " · " + t.minutes + " min"}
                                   {budget && " · " + (t.physical ?? "onbekend")}
                                   {t.day !== state.today ? " · " + t.day : ""}
                                 </span>
@@ -1484,11 +1483,14 @@ function App() {
                                   <div>
                                     <strong>{date(t.day)}</strong>
                                     <small>
+                                      {state.garden?.Visible && t.dropsMax ? "Tot " + dropText(t.dropsMax) + " · " : ""}
                                       {t.minutes} min ·{" "}
                                       {t.slot.length <= 12 ? t.slot : "extra"}
                                     </small>
                                   </div>
                                 </div>
+                                {state.garden?.Visible && t.dropsMax &&
+                                  <small>De druppels kunnen worden verdeeld. Extra herhalingen kunnen minder opleveren.</small>}
                                 <dl>
                                   <div>
                                     <dt>Verantwoordelijk</dt>
@@ -1766,19 +1768,20 @@ function App() {
                   <button onClick={()=>setTakeover(undefined)}>Later</button>
                 </div>
             )}
-            {last && !history && (
+            {last && (!last.child || !!earned) && !history && (
               <div role="status" className="toast">
                 <span>{last.title} afgerond
-                {state.garden?.Visible && !message && !queue.length && <small className="growthNotice"> · Water voor de vensterbank</small>}</span>
+                {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant</small>}</span>
                 {state.garden?.Visible && state.garden.Together && !message && !queue.length && <button onClick={()=>{setThanks(last.id);visitGarden("flower");}}>Stuur een bloem</button>}
-                <button
+                {!!earned && <button onClick={()=>{track(undefined);open("sill")}}>Bekijk je plant</button>}
+                {!last.child && <button
                   onClick={() => {
                     track(undefined);
                     act(last, "undo");
                   }}
                 >
                   Ongedaan maken
-                </button>
+                </button>}
               </div>
             )}
           </>
