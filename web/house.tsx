@@ -1,4 +1,4 @@
-import { Neighbourhood, fields, presets, defaults } from "./facade";
+import { Neighbourhood, fields, presets, defaults, interiors, interiorID } from "./facade";
 import { Street } from "./Street";
 import { Archive, Fence, Undo2, Settings2 } from "lucide-react";
 import { useState, useContext } from "react";
@@ -62,7 +62,16 @@ export default function HousePanel({ exterior, edit, house, seat, tend, outside,
    const {level,condition,summary}=plantSnapshot(garden,plant);
    return {name:description(o)+" · "+summary,art:<PlantArt seat={plant.Seat} level={level} state={condition?.State}/>};
  };
- if(exterior) return <Exterior house={house} pending={pending} tend={tend}/>;
+ if(exterior) {
+   const previewRoom = chapter?.Room ?? room;
+   const inside = ["Keuken", "Badkamer", "Slaapkamer"].includes(previewRoom) ? previewRoom : "Woonkamer";
+   return <Exterior house={house} pending={pending} tend={tend}>
+     <ChapterScene room={inside} focus="" pick={()=>{}} objectAt={id=>{
+       const o = house.Objects.find(o=>o.Slot===id);
+       return o && sceneObject(o);
+     }} slots={house.Slots.filter(s=>s.Room===inside && !s.ID.startsWith("raam-") && s.Gate<=house.Mature && house.Objects.some(o=>o.Slot===s.ID))} preview/>
+   </Exterior>;
+ }
  return <div className="ourHouse">
   <label className="chapterPicker">Ruimte
     <select aria-label="Ruimte of Hoofdstuk" value={chapterID || room} onChange={event=>{
@@ -142,20 +151,42 @@ export default function HousePanel({ exterior, edit, house, seat, tend, outside,
  </div>;
 }
 
-function Exterior({house,pending,tend}:{house:House;pending:boolean;tend:Tend}) {
+function Exterior({house,pending,tend,children}:{house:House;pending:boolean;tend:Tend;children:React.ReactNode}) {
+  const [inside, showInside] = useState(false);
   const home=useContext(Neighbourhood)!;
   const [draft,setDraft]=useState({value:house.Facade ?? defaults,version:house.FacadeVersion});
   const parts=draft.value.split(".");
-  const changed=draft.value!==house.Facade;
+  const style = interiorID(draft.value);
+  const changed=draft.value.replace(/\.basis$/, "")!==house.Facade;
+  const changedInside=style!==interiorID(house.Facade);
   const stale=draft.version!==house.FacadeVersion && changed;
   function update(index:number,value:string){
     const next=[...parts];
     next[index]=value;
     if(index===0 && parts[1]===presets[parts[0]]) next[1]=presets[value];
+    if (next[5]==="basis" && interiorID(house.Facade)==="basis") next.pop();
     setDraft({value:next.join("."),version:changed?draft.version:house.FacadeVersion});
   }
   return <div className="ourHouse exterior">
 
+    <div className="lookSwitch" role="group" aria-label="Uiterlijk aanpassen">
+      <button aria-pressed={!inside} onClick={()=>showInside(false)}>Buiten</button>
+      <button aria-pressed={inside} onClick={()=>showInside(true)}>Binnen</button>
+    </div>
+    {inside ? <>
+      <div role="img" aria-label={"Voorbeeld · "+interiors[style].name}>
+        <Neighbourhood.Provider value={{...home,facade:draft.value}}>
+          {children}
+        </Neighbourhood.Provider>
+      </div>
+      <div className="styleChoices" role="group" aria-label="Interieurstijl">
+        {Object.entries(interiors).map(([id,p])=>
+          <button key={id} aria-pressed={id===style} onClick={()=>update(5,id)}>
+            <span aria-hidden="true" style={{background:`linear-gradient(105deg,${p.floor} 31%,${p.fabric} 32% 65%,${p.deep} 66%)`}}/>
+            {p.name}
+          </button>)}
+      </div>
+    </> : <>
     <div className="facadePreview" aria-label="Voorbeeld van de gevel" role="img">
       <Street preview home={{...home,facade:draft.value}}/>
     </div>
@@ -166,14 +197,15 @@ function Exterior({house,pending,tend}:{house:House;pending:boolean;tend:Tend}) 
         </select>
       </label>)}
     </div>
+    </>}
     {stale ? <button className="option" onClick={()=>setDraft({value:house.Facade,version:house.FacadeVersion})}>
-      Gevel gewijzigd · nieuwste versie laden
+      {inside?"Uiterlijk":"Gevel"} gewijzigd · nieuwste versie laden
     </button> : <button className="primary" disabled={pending || !changed || !draft.version}
       onClick={()=>void tend("facade","home",draft.version,{Quantity:draft.value})}>
-      {pending?"Wacht op synchronisatie":changed?"Gevel opslaan":"Huidige gevel"}
+      {pending?"Wacht op synchronisatie":changed?(changedInside || inside ? "Uiterlijk opslaan" : "Gevel opslaan"):inside?"Huidig interieur":"Huidige gevel"}
     </button>}
-    <button className="option" disabled={pending} onClick={()=>void tend("homeLook","home",house.Version,{Enabled:!house.Everyday})}>
+    {!inside && <button className="option" disabled={pending} onClick={()=>void tend("homeLook","home",house.Version,{Enabled:!house.Everyday})}>
       {house.Everyday?"Seizoensuiterlijk tonen":"Dagelijks uiterlijk gebruiken"}
-    </button>
+    </button>}
   </div>;
 }

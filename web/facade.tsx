@@ -39,7 +39,9 @@ export function useLight() {
 export function facadePaint(value=defaults){
   const [shape,wall,door,curtain,box]=value.split(".");
   const [front,side]=walls[wall] ?? walls.blauw;
-  return {shape,front,side,door:doors[door],curtain:fabric[curtain],box};
+  const style = interiorID(value);
+  const accent = style === "basis" ? undefined : interiors[style].fabric;
+  return {shape,front,side,accent,door:doors[door],curtain:fabric[curtain],box};
 }
 export type Paint=ReturnType<typeof facadePaint>;
 
@@ -83,4 +85,11 @@ export function Door({paint}:{paint:Paint}){
     <circle cx="17" cy="31" r="1.7" fill="#fff4c6"/>
     <path d="M-6 43H27" stroke="#284563" strokeWidth="4"/>
   </g>
+}
+
+export const interiors = catalogue.interiors;
+export type StyleID = keyof typeof interiors;
+export function interiorID(value = defaults): StyleID {
+  const id = value.split(".")[5];
+  return Object.hasOwn(interiors, id) ? id as StyleID : "basis";
 }

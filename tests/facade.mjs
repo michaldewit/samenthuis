@@ -65,6 +65,69 @@ try{
     await a.locator('.hero .street[data-facade="'+shape+'"]').waitFor();
     await shot(shape+"-straat");
   }
+  const picker = page => page.getByLabel("Ruimte of Hoofdstuk");
+  async function kitchen(page) {
+    await page.getByRole("button",{name:/^Onze vensterbank/}).click();
+    await button(page,"Ons huis").click();
+    await picker(page).selectOption("Keuken");
+  }
+  await kitchen(a);
+  await kitchen(b);
+  await button(b,"Uiterlijk").click();
+  await button(b,"Binnen").click();
+  await button(b,"Retro").click();
+  for (const [id,name,width] of [
+    ["nord","Scandinavisch",360], ["flora","Botanisch",400],
+    ["retro","Retro",900], ["hoeve","Warm landelijk",1280],
+  ]) {
+    await a.setViewportSize({width,height:850});
+    await button(a,"Uiterlijk").click();
+    await button(a,"Binnen").click();
+    await button(a,name).focus();
+    await a.keyboard.press("Enter");
+    await a.locator('.chapterScene[data-interior="'+id+'"]').waitFor();
+    assert.ok(await a.locator(".styleChoices button").evaluateAll(nodes=>nodes.every(n=>n.offsetHeight>=44 && n.offsetWidth>=44)));
+    await shot("keuze-"+id);
+    for (const size of [360,400,900,1280]) {
+      await a.setViewportSize({width:size,height:850});
+      assert.ok(await a.locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
+      assert.ok(await a.locator(".styleChoices button").evaluateAll(nodes=>nodes.every(n=>n.offsetHeight>=44 && n.scrollWidth<=n.clientWidth)));
+    }
+    await a.setViewportSize({width,height:850});
+    if(id==="flora") await a.context().setOffline(true);
+    await button(a,"Uiterlijk opslaan").click();
+    if(id==="flora") {
+      await button(a,"Wacht op synchronisatie").waitFor();
+      assert.equal(await b.locator(".chapterScene").getAttribute("data-interior"),"nord");
+      await a.context().setOffline(false);
+    }
+    await button(a,"Huidig interieur").waitFor();
+    if(id==="nord") {
+      await button(b,/Uiterlijk gewijzigd/).click();
+      assert.equal(await button(b,name).getAttribute("aria-pressed"),"true");
+      await button(b,"Terug").click();
+    }
+    await b.locator('.chapterScene[data-interior="'+id+'"]').waitFor();
+    await button(a,"Terug").click();
+    await a.locator('.scene-counter[data-interior="'+id+'"]').waitFor();
+    await a.setViewportSize({width:360,height:850});
+    await shot("keuken-"+id);
+    await picker(a).selectOption("Slaapkamer");
+    await shot("bed-"+id);
+    await picker(a).selectOption("Keuken");
+  }
+  await a.reload();
+  await a.locator('.hero .street[data-facade="land"]').waitFor();
+  await kitchen(a);
+  await a.locator('.scene-counter[data-interior="hoeve"]').waitFor();
+  await button(a,"Uiterlijk").click();
+  await button(a,"Binnen").click();
+  for(const name of ["Origineel","Warm landelijk"]) {
+    await button(a,name).click();
+    await button(a,"Uiterlijk opslaan").click();
+    await button(a,"Huidig interieur").waitFor();
+  }
+  await a.keyboard.press("Escape");
   // Only the visual clock and season change here. All writes above use real time.
   let seasonOverride;
   await a.route("**/api/v1/snapshot*",async route=>{
@@ -83,5 +146,5 @@ try{
 
   }
   await a.unrouteAll({behavior:"wait"});
-  console.log("OK vier gevels, twee bewoners, conflict, offline, herladen en vijf lichtmomenten");
+  console.log("OK vier interieurs, vier gevels, twee bewoners, conflict, offline, herladen en vijf lichtmomenten");
 }finally{await browser.close()}

@@ -53,7 +53,7 @@ import sqlite3
 import sys
 with sqlite3.connect(sys.argv[1]) as db:
     assert db.execute("SELECT facade, facade_version FROM house_state").fetchone() == (
-        "land.zand.rood.linnen.bloei", 5)
+        "land.zand.rood.linnen.bloei.hoeve", 11)
 PYTHON
 fi
 if [[ ${1:-} == clouds ]]; then

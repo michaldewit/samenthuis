@@ -56,6 +56,7 @@ function House({
           <g key={s + n} transform={`translate(${s} ${n})`}>
             <rect width="18" height="26" fill="#fffae9" rx="1.5" />
             <rect className={(s+n+x)%4 ? "litPane":"quietPane"} x="2" y="2" width="14" height="22" fill={navy} />
+            {paint?.accent && n===87 && <path d="M2 16h14v8H2Z" fill={paint.accent}/>}
             {paint?.curtain && <path d="M2 2h6L4 17l1 7H2Zm14 0h-6l4 15-1 7h3Z" fill={paint.curtain}/>}
             <path d="M9 2v22M2 9h14" stroke="#fff9ee" strokeWidth="1.5" />
             <path d="M-2 26h22" stroke={shade} strokeWidth="3" />
