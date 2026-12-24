@@ -1,3 +1,4 @@
+import { CloudChip, cloudNames, type Cloud } from "./clouds";
 import { GardenShop, RealPlants } from "./shop";
 import { PlantBook } from "./collection";
 import { Appreciation, Recap, type Week as GrowthWeek } from "./together";
@@ -86,6 +87,9 @@ function careHint(t?: Template) {
 type Task = {
   dropsMax?: number;
   dropsEarned?: number | null;
+  dropBoost?: Cloud;
+  dropsBase?: number;
+  earnedBoost?: string | null;
   template?: string;
   available?: number;
   child?: { title: string; status: string };
@@ -126,6 +130,7 @@ type Template = {
 };
 type State = {
   garden?: Garden;
+  cloud?: Cloud;
   absences: {
     id: string;
     actor: string;
@@ -558,7 +563,7 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside", "weather"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
@@ -802,6 +807,8 @@ function App() {
               <Hero
                 today={state.today}
                 growing={state.garden?.Visible}
+                onCloud={()=>open("weather")}
+                cloud={state.garden?.Visible ? state.cloud : undefined}
                 home={streetHome}
                 onHouse={household ? ()=>arrange() : undefined}
                 done={done}
@@ -964,6 +971,13 @@ function App() {
                   ),
                 )}
               </section>
+            )}
+            {sheet === "weather" && state.garden?.Visible && state.cloud && (
+              <Sheet title={state.cloud.Label} message={message} close={close}>
+                <p><CloudChip event={state.cloud}/> {state.cloud.Effect}</p>
+                <p>Deze virtuele wolk geeft extra druppels bij geplande taken met dit symbool. Het weer buiten speelt geen rol.</p>
+                <p>De oorspronkelijke plandatum bepaalt de wolk. Een oudere taak kan dus een andere wolk hebben. Wachten verandert die niet.</p>
+              </Sheet>
             )}
             {sheet === "sill" && state.garden?.Visible && (
               <Sheet message={message} title="Onze vensterbank" close={close}>
@@ -1320,12 +1334,14 @@ function App() {
                     <div className="panel rows">
                       {state.plans.flatMap((plan) => {
                         const template = state.templates.find(t => t.id === plan.Task);
+                        const cloud = state.garden?.Visible ? plan.Clouds?.[day] : undefined;
                         return plan.Preview.filter(time => time.startsWith(day)).map(time => (
                           <div className="taskrow forecast" key={plan.Task + time}>
                             <Clock3 />
-                            {time.slice(11)} {template?.title}
+                            <div>{time.slice(11)} {template?.title}
                             {state.garden?.Visible && !!template?.dropsMax &&
-                              <small>Tot {dropText(template.dropsMax)}</small>}
+                              <small className="dropQuote">Tot {dropText(cloud?.Maximum ?? template.dropsMax)} {cloud && <CloudChip event={cloud}/>}</small>}
+                            </div>
                           </div>
                         ));
                       })}
@@ -1414,14 +1430,16 @@ function App() {
                               <span className="copy">
                                 <strong>{t.title}</strong>
                                 <span className="sub">
-                                  {state.garden?.Visible && t.dropsMax ? <Droplet/> : <Clock3/>}
-                                  {state.garden?.Visible && t.dropsMax ? "Tot " + dropText(t.dropsMax) : t.minutes + " min"}
-                                  {t.slot.includes(":") && t.slot.length <= 12
-                                    ? " · " + t.slot
-                                    : ""}
+                                  {state.garden?.Visible && t.dropsMax ?
+                                    <span className="dropQuote"><Droplet/>Tot {dropText(t.dropsMax)}
+                                      {t.dropBoost && <CloudChip event={t.dropBoost}/>}
+                                    </span> : <><Clock3/>{t.minutes} min</>}
+                                  {state.garden?.Visible && t.dropBoost ?
+                                    <span>{t.slot}{t.day !== state.today && " · " + t.day}</span> :
+                                    t.slot.includes(":") && t.slot.length <= 12 && " · " + t.slot}
                                   {budget && state.garden?.Visible && t.dropsMax && " · " + t.minutes + " min"}
                                   {budget && " · " + (t.physical ?? "onbekend")}
-                                  {t.day !== state.today ? " · " + t.day : ""}
+                                  {!(state.garden?.Visible && t.dropBoost) && t.day !== state.today && " · " + t.day}
                                 </span>
                                 {queue.some((a) => a.Target === t.id) && (
                                   <small>
@@ -1491,6 +1509,8 @@ function App() {
                                 </div>
                                 {state.garden?.Visible && t.dropsMax &&
                                   <small>De druppels kunnen worden verdeeld. Extra herhalingen kunnen minder opleveren.</small>}
+                                {state.garden?.Visible && t.dropBoost && <p><CloudChip event={t.dropBoost}/> {t.dropBoost.Label} · {t.dropBoost.Effect}. Basis {dropText(t.dropsBase ?? t.dropsMax ?? 0)}.
+                                  {t.dropBoost.ID !== "inhaal" && " De wolk hoort bij de oorspronkelijke plandatum en verandert niet door te wachten."}</p>}
                                 <dl>
                                   <div>
                                     <dt>Verantwoordelijk</dt>
@@ -1771,7 +1791,7 @@ function App() {
             {last && (!last.child || !!earned) && !history && (
               <div role="status" className="toast">
                 <span>{last.title} afgerond
-                {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant</small>}</span>
+                {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant{last.earnedBoost && cloudNames[last.earnedBoost] && " · "+cloudNames[last.earnedBoost]}</small>}</span>
                 {state.garden?.Visible && state.garden.Together && !message && !queue.length && <button onClick={()=>{setThanks(last.id);visitGarden("flower");}}>Stuur een bloem</button>}
                 {!!earned && <button onClick={()=>{track(undefined);open("sill")}}>Bekijk je plant</button>}
                 {!last.child && <button

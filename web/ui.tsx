@@ -1,3 +1,4 @@
+import { StreetSky, cloudFocus, type Cloud } from "./clouds";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   ArrowLeft, CalendarDays,
@@ -201,6 +202,8 @@ export function Hero({
   done,
   total,
   growing,
+  cloud,
+  onCloud,
   home,
   onHouse,
 }: {
@@ -208,16 +211,24 @@ export function Hero({
   done: number;
   total: number;
   growing?: boolean;
+  cloud?: Cloud;
+  onCloud: () => void;
   home?: StreetHome;
   onHouse?: () => void;
 }) {
   let pct = Math.round((done * 100) / Math.max(1, total));
   return (
-    <section className="hero">
-      <Street growing={growing} home={home} onHouse={onHouse}/>
+    <section className="hero" data-sky={cloud?.ID}>
+      {cloud && <StreetSky type={cloud.ID}/> }
+      <Street growing={growing} cloud={cloud?.ID} home={home} onHouse={onHouse}/>
       <div className="intro">
         <h1 tabIndex={-1}>Vandaag</h1>
         <p>{date(today)}</p>
+        {cloud && <button className="heroCloud" aria-haspopup="dialog" onClick={onCloud}
+          aria-label={`Virtuele ${cloud.Label.toLowerCase()} · ${cloud.Effect} · uitleg`}>
+          <span><strong>{cloud.Label}</strong>{cloudFocus[cloud.ID]}</span>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2"/></svg>
+        </button>}
         <div className="progress">
           <div>
             <strong>

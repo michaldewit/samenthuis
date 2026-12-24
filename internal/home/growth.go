@@ -24,7 +24,7 @@ func drops(minutes int) int {
 }
 
 // The task estimate is the whole base pool before splitting or repeat discounts.
-func withDropEstimates(rows string, visible, templates bool) (json.RawMessage, error) {
+func withDropEstimates(d reader, rows string, visible, templates bool, now time.Time) (json.RawMessage, error) {
 	var result []map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(rows), &result); err != nil {
 		return nil, err
@@ -32,6 +32,7 @@ func withDropEstimates(rows string, visible, templates bool) (json.RawMessage, e
 	for _, row := range result {
 		if !visible {
 			delete(row, "dropsEarned")
+			delete(row, "earnedBoost")
 			continue
 		}
 		if !templates && string(row["status"]) != `"open"` && string(row["status"]) != `"review"` {
@@ -41,7 +42,26 @@ func withDropEstimates(rows string, visible, templates bool) (json.RawMessage, e
 		if err := json.Unmarshal(row["minutes"], &estimate); err != nil {
 			return nil, err
 		}
-		row["dropsMax"] = json.RawMessage(strconv.Itoa(drops(estimate)))
+		base := drops(estimate)
+		if !templates {
+			var id string
+			if err := json.Unmarshal(row["id"], &id); err != nil {
+				return nil, err
+			}
+			boost, err := occurrenceCloud(d, id, now)
+			if err != nil {
+				return nil, err
+			}
+			if boosted(base, boost) > base {
+				row["dropsBase"] = json.RawMessage(strconv.Itoa(base))
+				row["dropBoost"], err = json.Marshal(boost)
+				if err != nil {
+					return nil, err
+				}
+				base = boosted(base, boost)
+			}
+		}
+		row["dropsMax"] = json.RawMessage(strconv.Itoa(base))
 	}
 	return json.Marshal(result)
 }
@@ -62,10 +82,14 @@ func grow(tx *sql.Tx, a Action, now int64) error {
 		date = day(time.UnixMilli(at))
 		if a.Kind == "correct" {
 			// Preserve original eligibility and rule inputs. Historic chores have no source.
-			_, err = tx.Exec(`insert into growth_source select ?,g.local_day,g.rule,g.estimate,g.task,g.discretionary,g.base
+			_, err = tx.Exec(`insert into growth_source select ?,g.local_day,g.rule,g.estimate,g.task,g.discretionary,g.base,g.boost,g.percent
    from completion c join growth_source g on g.completion_id=c.id where c.occurrence_id=? order by c.rowid desc limit 1`, id, a.Target)
 		} else {
-			_, err = tx.Exec("insert into growth_source values(?,?,1,?,?,?,?)", id, date, estimate, task, extra, drops(estimate))
+			boost, e := occurrenceCloud(tx, a.Target, time.UnixMilli(at))
+			if e != nil {
+				return e
+			}
+			_, err = tx.Exec("insert into growth_source values(?,?,1,?,?,?,?,?,?)", id, date, estimate, task, extra, drops(estimate), boost.ID, max(100, boost.Percent))
 		}
 		if err != nil {
 			return err
@@ -110,7 +134,7 @@ func reconcile(tx *sql.Tx, date string, now int64) error {
   where g.local_day=? and c.undone_at is null and g.rule=1
  ), split as (
   select l.*,m.seat,count(*) over(partition by l.completion_id) as people,
-  case when not discretionary or repeat=1 then base else max(2,base/repeat) end as amount
+  case when not discretionary or repeat=1 then base+min(base/4,(base*(percent-100)+50)/100) else max(2,base/repeat) end as amount
   from live l join effort e on e.completion_id=l.completion_id join member m on m.id=e.person
   where e.minutes>0 or (e.person=l.performer and not exists(select 1 from effort f where f.completion_id=l.completion_id and f.minutes>0))
  )

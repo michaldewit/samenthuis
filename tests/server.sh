@@ -25,6 +25,8 @@ elif [[ ${1:-} == standalone ]]; then
   node tests/device/standalone.mjs
 elif [[ ${1:-} == growth ]]; then
   node tests/growth-journey.mjs
+elif [[ ${1:-} == clouds ]]; then
+  node tests/clouds.mjs
 elif [[ ${1:-} == rooms ]]; then
   node tests/rooms.mjs
 elif [[ ${1:-} == scene ]]; then
@@ -41,4 +43,20 @@ fi
 "$tmp/st" backup "$tmp/export.db"
 ST_DB="$tmp/restore.db" "$tmp/st" restore "$tmp/export.db"
 test -s "$tmp/restore.db"
+if [[ ${1:-} == clouds ]]; then
+  python3 - "$tmp/live.db" "$tmp/restore.db" <<'PYTHON'
+import sqlite3
+import sys
+
+def bonuses(path):
+    with sqlite3.connect(path) as db:
+        return db.execute(
+            "select completion_id, boost, percent from growth_source where boost != '' order by completion_id"
+        ).fetchall()
+
+original = bonuses(sys.argv[1])
+assert original and any(row[1:] == ("stapel", 115) for row in original), original
+assert bonuses(sys.argv[2]) == original
+PYTHON
+fi
 echo 'OK CLI backup/restore'

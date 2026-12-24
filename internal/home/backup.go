@@ -112,6 +112,11 @@ func Copy(source, target string, restore bool) error {
 			return e
 		}
 	}
+	if version <= 13 {
+		if _, e = check.Exec(db.Clouds); e != nil {
+			return e
+		}
+	}
 	if restore {
 		if _, e = check.Exec(`begin immediate;
 		  insert or ignore into sync_unknown_session select token from session where token not in (select token from sync_session);
