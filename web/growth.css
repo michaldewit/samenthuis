@@ -213,4 +213,29 @@
 .toast .growthNotice {color:#d4eee1}
 .cloudChip {display:inline-flex;align-items:center;gap:3px;margin-inline:4px;padding:1px 5px;border-radius:7px;background:#e5ecfa;color:#243c75;font-size:.77rem;font-weight:700;white-space:nowrap}
 .cloudChip svg {width:16px;height:13px}
-.heroCloud {display:inline-block;background:#ffffffd9;color:#284267;padding:2px 7px;border-radius:6px;font-weight:650;margin-block:2px}
+
+.hero[data-sky="storm"] {background:linear-gradient(103deg,#e3e9fa 12%,#cbd3ee 46%,#939dc6)}
+.hero[data-sky="regen"] {background:linear-gradient(105deg,#e6f2ff 12%,#d4e8f6 50%,#a5cbe1)}
+.hero[data-sky="sluier"] {background:linear-gradient(105deg,#edf1ff,#c6defa 70%,#bed2f8)}
+.streetSky {
+  position:absolute;right:0;top:0;width:min(59%,580px);height:100%;pointer-events:none;
+  mask-image:linear-gradient(to right,transparent,#000 22%);
+}
+.hero[data-sky] .street {z-index:0}
+.hero[data-sky] .progress {margin-top:10px}
+.heroCloud {
+  pointer-events:auto;justify-content:space-between;gap:5px;max-width:100%;margin-top:6px;
+  padding:4px 8px;border-radius:12px;background:#ffffffdf;color:#304d74;
+  text-align:left;font-size:.79rem;line-height:1.3;font-weight:530;
+}
+.heroCloud strong {display:block;color:#183460;font-size:.86rem}
+.heroCloud:hover {background:white}
+.dropQuote {display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.dropQuote .cloudChip {margin:0;font-size:.76rem}
+@media (min-width:641px) {
+  .hero[data-sky] .street {height:auto;width:min(55%,520px)}
+  .streetSky {height:94%;width:min(57%,530px)}
+  .streetSky circle {transform-box:fill-box;transform-origin:center;transform:scaleX(.56)}
+  .heroCloud span {display:flex;gap:7px;align-items:baseline}
+}
+.forecast .dropQuote {display:flex;color:var(--muted);margin-top:3px}

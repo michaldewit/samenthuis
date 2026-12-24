@@ -27,3 +27,47 @@ export function CloudChip({event}:{event:Cloud}) {
     ×{(event.Percent/100).toLocaleString("nl-NL")}
   </span>;
 }
+
+export const cloudFocus: Record<string,string> = {
+  stapel:"Kleine klusjes", regen:"Schoonmaak en was",
+  storm:"Grote klussen", sluier:"Organisatie"
+};
+
+// The sky fits the available air above the street, independent of the crop on the houses.
+export function StreetSky({type}:{type:string}) {
+  const storm=type==="storm";
+  const wet=storm || type==="regen";
+  return <svg className="streetSky" data-weather-cloud={type} aria-hidden="true"
+      viewBox="0 0 400 310" preserveAspectRatio="none">
+    {wet ? <>
+      <path fill={storm?"#99a1c4":"#bdd6ed"}
+        d="M0 92Q12 53 62 60C70 26 106 24 128 32Q163 -9 216 22Q255 -16 320 14L400 0V94Q365 118 320 102T233 104Q192 122 130 101T0 92"/>
+      <path fill={storm?"#6d77a2":"#95b7d9"}
+        d="M57 64Q65 39 97 40Q115 9 144 17L155 -5H408V61Q362 96 321 67Q285 96 239 74C203 109 167 93 147 71Q96 94 57 64"/>
+      <path fill={storm?"#48577f":"#779dc2"}
+        d="M92 27Q126 24 138 -4H410V40Q365 70 330 37Q302 61 268 48Q211 95 167 43Q127 57 92 27"/>
+      <g stroke={storm?"#586a9a":"#5288ba"} strokeWidth="4" strokeLinecap="round" opacity=".78">
+        {[104,132,161,203,247,286,335,371,404].map((x,i)=>{
+          const y=103+(i*17)%37;
+          return <path key={x} d={`M${x} ${y}l-10 19m-10 20-5 10`}/>;
+        })}
+      </g>
+      {storm && <path d="M222 62L177 123H204L177 184L255 103H223L256 62Z"
+        fill="#ffda70" stroke="#fff5cb" strokeWidth="4" strokeLinejoin="round"/>}
+    </> : type==="stapel" ? <>
+      <circle cx="218" cy="86" r="47" fill="#ffd067"/>
+      <path fill="#fff" d="M16 91Q21 67 48 69C63 28 124 28 131 66Q167 62 174 91Z"/>
+      <path fill="#fffaf1" d="M151 139Q155 104 204 106Q220 72 257 79C269 13 376 25 374 88Q414 82 428 139Z"/>
+      <path fill="#e9f4ff" d="M151 139Q171 119 207 125Q245 99 282 116Q347 76 408 117V139Z"/>
+    </> : <>
+      <circle cx="268" cy="95" r="43" fill="#ffe3a0"/>
+      <g fill="#fff" opacity=".88">
+        <path d="M13 93C127 91 181 1 341 24C218 27 174 109 13 93Z"/>
+        <path d="M104 137C213 118 262 44 421 55C300 70 207 149 104 137Z"/>
+        <path d="M227 155Q301 107 418 97Q333 140 227 155Z"/>
+      </g>
+      <path d="M64 65Q138 19 203 16M155 104Q247 52 314 40M285 154L399 120"
+        fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round"/>
+    </>}
+  </svg>;
+}

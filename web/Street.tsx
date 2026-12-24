@@ -1,4 +1,3 @@
-import { CloudShape } from "./clouds";
 const navy = "#244573";
 function House({
   x,
@@ -102,6 +101,7 @@ export type StreetHome = {windows:Record<string,string>; winter?:boolean; annive
 export function Street({growing=false, interior=false, home, onHouse, cloud}: {growing?:boolean; interior?:boolean; home?:StreetHome; cloud?:string; onHouse?:()=>void} = {}) {
   return (
     <svg className="street" viewBox="0 0 760 240" preserveAspectRatio={interior ? "xMidYMid slice" : undefined} aria-hidden="true">
+      {!cloud && <>
       <circle cx="257" cy="93" r="52" fill="#ffcf59" />
       <g fill="#fff" opacity=".88">
         <path d="M24 111q4-17 25-15c12-37 63-32 68-4q29-4 33 19Z" />
@@ -112,6 +112,7 @@ export function Street({growing=false, interior=false, home, onHouse, cloud}: {g
       <g fill="none" stroke="#395581" strokeWidth="3.5" strokeLinecap="round">
         <path d="M109 51q9 0 14 7 3-9 13-11M154 32q7-1 11 5 3-7 10-8M288 27q9 0 13 6 4-9 13-10" />
       </g>
+      </>}
       <path
         d="M0 240Q12 180 108 196T249 163T389 177L643 108L780 172V240"
         fill="#b9d6ff"
@@ -189,7 +190,6 @@ export function Street({growing=false, interior=false, home, onHouse, cloud}: {g
         <path d="M711 255Q627 232 659 208Q672 202 696 223Q657 155 690 164Q706 168 714 207Q715 114 744 146Q757 155 735 208Q759 158 785 181V260Z" />
       </g>
       {home?.garden && <g transform="translate(522 212)"><path d="M0 16h49l-5 8H4Z" fill="#bd805d"/><path d="M8 16v-10m12 12V3m13 14V5m10 11V8" stroke="#46886c" strokeWidth="2"/><g fill="#ef9e93"><circle cx="8" cy="5" r="4"/><circle cx="20" cy="3" r="4"/><circle cx="33" cy="5" r="4"/><circle cx="43" cy="8" r="4"/></g></g>}
-      {cloud && <g transform="translate(450 13) scale(1.40)" data-weather-cloud={cloud}><CloudShape type={cloud}/></g>}
       {onHouse && <path className="streetHouseTap" d="M425 86l46-44h44l38 44v151H425Z" fill="transparent" onClick={onHouse}/>}
     </svg>
   );

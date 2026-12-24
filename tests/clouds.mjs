@@ -50,24 +50,59 @@ try {
    await page.reload();
    await page.locator('[data-weather-cloud="'+id+'"]').waitFor({state:"attached"});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-   await shot(id+"-"+width);
+   const trigger=page.getByRole("button",{name:/Virtuele .*wolk .*uitleg/});
+   for(const size of [360,400,900,1280]){
+     await page.setViewportSize({width:size,height:850});
+     await page.evaluate(()=>window.scrollTo(0,0));
+     assert.ok(await trigger.evaluate(el=>el.offsetHeight>=44 && el.offsetWidth>=44));
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),size);
+     assert.equal(await page.locator(".streetSky").evaluate(el=>el.getAnimations({subtree:true}).length),0);
+     await shot(id+"-"+size);
+   }
+   await page.setViewportSize({width,height:850});
+   await trigger.focus();
+   await page.keyboard.press("Enter");
+   const dialog=page.getByRole("dialog");
+   await dialog.getByText(/oorspronkelijke plandatum/).waitFor();
+   assert.match(await dialog.innerText(),/virtuele wolk/);
+   await shot("uitleg-"+id);
+   await page.keyboard.press("Escape");
+   await page.waitForFunction(()=>document.activeElement?.matches(".heroCloud"));
+
    const button=page.getByRole("button",{name:new RegExp("^Proef "+id)});
    assert.match(await button.innerText(),new RegExp("Tot "+max+" druppels"));
    assert.equal(await button.locator(".cloudChip").getAttribute("aria-label").then(s=>s.endsWith(percent+" procent")),true);
+   assert.ok(await button.locator(".dropQuote .cloudChip").evaluate(el=>{
+     const icon=el.parentElement.querySelector("svg").getBoundingClientRect();
+     return Math.abs(el.getBoundingClientRect().y-icon.y)<5;
+   }));
    if(outputs) await button.screenshot({path:outputs+"/badge-"+id+".png",scale:"css"});
+   await button.evaluate(el=>el.scrollIntoView({block:"center"}));
+   await shot("taken-"+id);
    await button.focus();
    await page.keyboard.press("Enter");
    await page.getByRole("dialog",{name:"Proef "+id}).waitFor();
+   assert.match(await dialog.innerText(),/oorspronkelijke plandatum/);
    await shot("detail-"+id+"-"+width);
    await page.keyboard.press("Escape");
  }
  await page.getByRole("button",{name:"Afvinken · Proef stapel",exact:true}).tap();
  await page.getByText("+6 druppels voor je plant · Stapelwolk",{exact:false}).waitFor();
  await shot("bevestigd");
+ await page.getByRole("button",{name:"Planning",exact:true}).tap();
+ for(let i=1;i<=6;i++){
+   await page.locator(".week button").nth(i).tap();
+   if(await page.locator(".forecast .dropQuote .cloudChip").count()) break;
+ }
+ assert.ok(await page.locator(".forecast .dropQuote .cloudChip").count());
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),400);
+ await page.locator(".forecast .dropQuote .cloudChip").first().evaluate(el=>el.scrollIntoView({block:"center"}));
+ await shot("planning");
+ await page.getByRole("button",{name:"Vandaag",exact:true}).tap();
  await page.getByLabel("Beheer, Ada").tap();
  await page.getByText("Samen Groeien verbergen").tap();
  await page.getByText("Samen Groeien tonen").waitFor();
  await page.keyboard.press("Escape");
- assert.equal(await page.locator(".cloudChip,[data-weather-cloud]").count(),0);
+ assert.equal(await page.locator(".cloudChip,[data-weather-cloud],.heroCloud,[data-sky]").count(),0);
  console.log("OK vier wolken, voorvertoning, toetsenbord, echte bonus en verbergen");
 } finally { await browser.close(); }
