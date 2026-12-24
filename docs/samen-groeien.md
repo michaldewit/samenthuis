@@ -227,7 +227,7 @@ Lokaal geslaagd: TypeScript/Vite, Go race en vet, gate.py, dependencies.py en Ch
 
 ### Proef met een ruimtelijke woning
 
-Open het huis op Vandaag of **Onze vensterbank → Bekijk het huis in 3D**. Tik op de woning en daarna op een kamer. Onder de doorsnede tonen vier knoppen de bevestigde afrondingen van vandaag en de open taken. De keuken, woonkamer, badkamer en slaapkamer gebruiken dezelfde planning als Vandaag. Zonder WebGL blijven de straat en de gewone kamerbediening beschikbaar.
+Open het huis op Vandaag of **Onze vensterbank → Bekijk het huis in 3D**. Tik op de woning en daarna op een kamer. In de doorsnede tonen vier knoppen de bevestigde afrondingen van vandaag en de open taken. De keuken, woonkamer, badkamer en slaapkamer gebruiken dezelfde planning als Vandaag. Zonder WebGL blijven de straat en de gewone kamerbediening beschikbaar.
 
 - `aa3b5df` bouwt de gevelvarianten, dakpannen, tuin, meubels en potplanten met lokale, herbruikbare 3D-vormen. De modellen gebruiken de bestaande gevel, interieurkeuze, lichtperiode en een eerste reeks plaatsingsankers.
 - `8c406ed` koppelt de camera, taaklijsten en aanraakbediening. De overgang duurt 500 ms en wisselt halverwege van buitenkant naar doorsnede. Wolken en regen bewegen tijdelijk via CSS. Verminderde beweging geeft een stil beeld. WebGL tekent op aanvraag met maximaal 1,65× pixeldichtheid. Het losse Three.js-pakket inclusief modellen is 563,84 kB (142,84 kB gzip), boven de Vite-waarschuwingsgrens. De hoofdmodule is 107,48 kB gzip. De service worker haalt ook de losse module op voor offline gebruik.
@@ -241,8 +241,20 @@ Tik op een plant of voorwerp. Kies **Verplaatsen**, tik op **+** bij een vrije p
 
 Het overzicht projecteert vier kamerknoppen op de doorsnede. Hun ringen gebruiken dezelfde bevestigde dagtaken en open beurten als de kamer. Balkon, tuin en beschikbare daktuin staan in de ruimtekeuze. De bestaande zeven hoofdstukken leveren hun plekken aan de bijbehorende ruimte zodra de server ze vrijgeeft. De hoofdstukken hebben geen afzonderlijke 3D-weergaven. Keuken, badkamer en slaapkamer kregen ieder één extra plek met hetzelfde bestaande groeimoment als hun andere plek. De stabiele IDs en bestaande plaatsingsacties blijven bruikbaar in 2D. Planten tonen groeifase en de beschikbare conditie. Veelgebruikte decoraties hebben eigen vormen. Een deel van de seizoensdecoratie deelt een model.
 
-De Chromium-proef op `1bd44af` gebruikt echte tikken op de pot en bestemming, een offline wissel van twee planten, synchronisatie naar de tweede bewoner, eigendomsbediening, herstel, een afgeronde taak op de doorsnede en terugval zonder WebGL. De proef draait met 360/400/900/1280 px en voert de CLI-back-up en het herstel uit. De nieuwe Go-proef controleert verboden eigendom en concurrerende bewegingen op dezelfde huisversie. De hoofdmodule is 107,61 kB gzip. De losse 3D-module is 145,74 kB gzip. De Vandaag-banner gebruikt het bestaande straatbeeld.
+De Chromium-proef op `1bd44af` gebruikt echte tikken op de pot en bestemming, een offline wissel van twee planten, synchronisatie naar de tweede bewoner, eigendomsbediening, herstel, een afgeronde taak op de doorsnede en terugval zonder WebGL. De proef draait met 360/400/900/1280 px en voert de CLI-back-up en het herstel uit. De nieuwe Go-proef controleert verboden eigendom en concurrerende bewegingen op dezelfde huisversie. De hoofdmodule is 107,61 kB gzip. De losse 3D-module is 145,74 kB gzip. De eerste versie gebruikte het bestaande straatbeeld op Vandaag.
 
 [Beelden van een wissel en de voortgang na een taak](https://github.com/michaldewit/samenthuis/tree/f60a96fc8fbe38eb42544703ed16e977e8d8be06/groei/3d-inrichten).
 
 De lokale Chromium-proeven voor de groeireis, offline heropenen en acceptatie slaagden op `1bd44af`. De eerdere lokale ronde in dezelfde reeks controleerde vensterbank, kamers, kamertaken, gevel en weer. Voor de definitieve beoordeling staan WebKit, de telefoonemulators, fysieke toestellen en de volledige GitHub-controle open. De review blijft een concept.
+
+#### Woning op volledig scherm
+
+De gevel op Vandaag gebruikt een lichte SVG met de gekozen dakvorm, kleuren, bloembakken, ramen en gordijnen. De 3D-module wordt uitgevoerd bij het openen. De service worker kan de module vooraf downloaden voor offline gebruik. De camera tilt de buitenschil op en zoomt door naar een gekozen kamer. De bovenbalk en Escape brengen je een niveau terug. Bij verminderde beweging verschijnt de nieuwe stand direct.
+
+De meubels, wandpanelen, vloeren en tuinen gebruiken lokale geometrie en een herbruikbare penseeltextuur. De zon, tuinkleuren en lampen volgen de bestaande tijd- en seizoensinstellingen. De neerslag is een tijdelijk visueel effect. Een tik buiten de precieze vorm van een kleine plant kan de dichtstbijzijnde bezette plek binnen 22 CSS-pixels selecteren. De bewoner bevestigt de verplaatsing afzonderlijk.
+
+De hoofdmodule meet 109,03 kB gzip en het losse 3D-pakket 148,21 kB gzip. De ongecomprimeerde 3D-module van 577,45 kB geeft een Vite-waarschuwing. De mobiele proef telt WebGL-tekenopdrachten bij het openen en na stilstand. De stijlfoto’s gebruiken synthetische huishoudengegevens en geselecteerde gevelwaarden in de proefsnapshot.
+
+Op `afba34ce1f479039f74092f7e13e6dc8e8adf4d2` slaagden de TypeScript/Vite-build en `ST_STYLE_IMAGES=1 ST_GROWTH_IMAGES=/tmp/world-art bash tests/server.sh miniature` met Chromium SwiftShader. De proef omvat de tik vanaf Vandaag, WebGL 2, toetsenbord en Escape, verminderde beweging, taken, offline wisselen, twee bewoners, terugdraaien, terugval, back-up en herstel. De teller voor instanced WebGL-tekenopdrachten stond op nul op Vandaag en bleef na de eerste rendering 350 ms gelijk. De controles voor de gevel en vijf spelweertypen slaagden eerder in deze ronde. De volledige gecombineerde controle, WebKit, OS-emulators en fysieke telefoons staan open. Het dak gebruikt de ontgrendeling van de bewoner en ontbreekt in de verse beeldproef.
+
+[26 schermbeelden op de privétak](https://github.com/michaldewit/samenthuis/tree/d29756dcd99799d7c896a410793116d5f3f81d60/groei/woonwereld)
