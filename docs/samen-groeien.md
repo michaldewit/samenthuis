@@ -232,3 +232,7 @@ Via het huis op Vandaag of **Onze vensterbank → Bekijk het huis in 3D** opent 
 De proef gebruikt Three.js 0.188.0 met één WebGL-renderer, een begrensde pixeldichtheid, tekenen op aanvraag en een overgang van 400 ms. Verminderde beweging schakelt de beweging uit. Het losse pakket kost ongeveer 135 kB gzip. De service worker haalt het mee op voor offline gebruik. De eerste scène is een geometrische proef voor camera en bediening.
 
 Volgende bouwstap: werk de vier gevelsilhouetten en kamermeubels uit, verbind bestaande planten en voorwerpen met echte 3D-ankers, maak de zoom naar de gekozen kamer doorlopend, en breid het weer en de woonomgeving uit. Plaatsing, eigendom, verplaatsing en terugdraaien lopen via de bestaande kamerbediening en SQLite-acties. De proef wijzigt geen schema.
+
+Lokaal geslaagd op `b5b260f`: webbuild, npm-audit voor productiedependencies en `bash tests/server.sh miniature` met Chromium SwiftShader. De proef controleert een getekend WebGL 2-canvas, een tik naar het kameroverzicht, toetsenbordnavigatie naar de keuken en navigatie met WebGL uitgeschakeld. CLI-export en herstel zijn meegetest. Vite meldt dat het aparte 3D-pakket ongecomprimeerd boven 500 kB ligt. Fysieke telefoons, WebKit en hosted CI zijn nog open.
+
+[Beelden van buiten en het kameroverzicht op 360 px](https://github.com/michaldewit/samenthuis/tree/b330f628816fc2bdf604e888269cc643cab0e4db/groei/miniatuur).
