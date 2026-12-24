@@ -32,3 +32,5 @@ Zie [uitrol](uitrol.md) voor main-releases, lokaal goedgekeurde digests en VM-in
 [Afhankelijkheden en onderhoud](afhankelijkheden.md) · tests/dependencies.py controleert de bouw, Go-imports en vaste referenties. De twee browserprojecten gebruiken dezelfde Playwright-installatie.
 
 De bediening van planten en kamers en de lokale mobiele controles staan in [Samen Groeien](samen-groeien.md#bediening-vanuit-de-kamer--d9e9fe6).
+
+De productiebuild en de Chromium-proeven voor kamers en vensterbank zijn lokaal uitgevoerd op 360, 400, 900 en 1280 px. Groei, archief en het Android-profiel met twee sessies zijn tijdens de aanpassing gecontroleerd. De laatste visuele wijziging aan de plantenbak is afzonderlijk met de scène- en kamerproeven gecontroleerd. Geen fysieke telefoons of WebKit getest. Zie [beeldproef](samen-groeien.md#één-plantenbak-en-herkenbare-groeiplanten).

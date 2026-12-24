@@ -16,6 +16,10 @@ try {
     for(const chapter of json.garden.House.Chapters) chapter.Unlocked=true;
     json.garden.House.Mature=20;
     for(const plant of json.garden.Plants) plant.Total=85;
+    const garden=json.garden;
+    garden.House.Objects.find(o=>o.Slot==="raam-1").Slot="keuken-venster";
+    garden.Plants.find(p=>p.Seat===1).Total=25;
+    garden.Climate.Personal={State:"thirsty",Score:76};
     await route.fulfill({response,json});
   });
   await page.goto(process.env.ST_ORIGIN);
@@ -55,6 +59,10 @@ try {
     await page.keyboard.press("Enter");
     await page.locator(".roomSlots section[data-selected=true]").waitFor();
     assert.equal(await page.locator(".roomSlots section").count(),1);
+    if(id==="keuken") {
+      assert.equal(await spots.first().locator('[data-stage="2"][data-foliage="thirsty"]').count(),1);
+      assert.match(await page.locator(".roomGrowth").innerText(),/Jong plantje · 25% groei · Dorstig/);
+    }
     if(id==="keuken" && width===360) await shot("kruidenrek");
    }
    console.log("OK kamers",width);

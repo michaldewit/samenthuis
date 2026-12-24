@@ -49,6 +49,8 @@ try {
   await entry.click();
   const seeds = page.locator(".sillForeground [data-stage='0']");
   assert.equal(await seeds.count(), 3);
+  assert.equal(await page.locator(".windowBox").count(),1);
+  assert.equal(await page.locator(".plantPortrait svg").count(),1);
   if (output) await page.screenshot({path: join(output, "start-360.png"), scale: "css"});
   await page.keyboard.press("Escape");
   await entry.click();

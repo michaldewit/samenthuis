@@ -2,7 +2,8 @@ import { Archive, Fence, Undo2, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { SpeciesArt } from "./collection";
 import { DecorIcon } from "./shop";
-import { WindowScene, type Garden, type Tend } from "./growth";
+import { PlantArt } from "./botany";
+import { starterFor, plantSnapshot, WindowScene, type Garden, type Tend } from "./growth";
 import { ChapterScene, type Chapter } from "./world";
 import "./house.css";
 
@@ -47,7 +48,13 @@ export default function HousePanel({ house, seat, tend, outside, garden, pending
    const source = garden.Book?.Plants.find(p=>p.ID===o.ID)?.Source;
    return source ? label(o)+" · "+(source==="starter"?"groeiplant":source) : label(o);
  };
- const art = (o:HouseObject) => o.Kind==="plant" ? <SpeciesArt name={o.Model} level={5}/> : <DecorIcon item={o.Model}/>;
+ const selectedPlant=starterFor(garden,object);
+ const sceneObject = (o:HouseObject) => {
+   const plant=starterFor(garden,o);
+   if (!plant) return {name:description(o),art:o.Kind==="plant" ? <SpeciesArt name={o.Model} level={5}/> : <DecorIcon item={o.Model}/>};
+   const {level,condition,summary}=plantSnapshot(garden,plant);
+   return {name:description(o)+" · "+summary,art:<PlantArt seat={plant.Seat} level={level} state={condition?.State}/>};
+ };
  return <div className="ourHouse">
   <label className="chapterPicker">Ruimte
     <select aria-label="Ruimte of Hoofdstuk" value={chapterID || room} onChange={event=>{
@@ -62,6 +69,7 @@ export default function HousePanel({ house, seat, tend, outside, garden, pending
       </optgroup>}
     </select>
   </label>
+  {pending && <p role="status" className="sillPending">Je ziet de laatst bevestigde inrichting en plantstatus.</p>}
   <div data-chapter={chapter?.ID}>
     {chapter && !chapter.Unlocked ?
       <p className="chapterProgress">Beschikbaar na {chapter.Completed} bevestigde beurten en {chapter.Mature} volgroeide planten.</p> :
@@ -70,7 +78,7 @@ export default function HousePanel({ house, seat, tend, outside, garden, pending
         slots={shows.filter(s=>s.Gate<=house.Mature)}
         objectAt={id=>{
           const o=house.Objects.find(o=>o.Slot===id);
-          return o && {name:description(o),art:art(o)};
+          return o && sceneObject(o);
         }}/>}
   </div>
   <div className="roomTools">
@@ -99,6 +107,7 @@ export default function HousePanel({ house, seat, tend, outside, garden, pending
         <strong>{selectedSlot.Label}</strong>
         {selectedSlot.Gate>house.Mature ? <p>Beschikbaar bij {selectedSlot.Gate} volgroeide {selectedSlot.Gate===1?"plant":"planten"}.</p> : object ?
           <><p>{label(object)}</p>
+            {selectedPlant && <p className="roomGrowth">{plantSnapshot(garden,selectedPlant).summary}</p>}
             <small>{object.Kind==="decor"?"Decoratie":garden.Book?.Plants.some(p=>p.ID===object.ID&&p.Source==="starter")?"Groeiplant":"Sierplant"} · {garden.Plants.find(p=>p.Seat===object.Seat)?.Resident||"Samen"}</small>
             {(!object.Seat||object.Seat===seat)&&<button className="option" onClick={()=>{setMoving(object.ID);setSelected("opslag")}}>Verplaatsen</button>}
           </> : <div className="placeOptions">

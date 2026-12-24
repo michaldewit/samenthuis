@@ -43,8 +43,8 @@ function Blade({ seat, color, vein }: { seat: number; color: string; vein: strin
   </>;
 }
 
-export function PlantArt({ seat, level, pot = "klei", state = "healthy" }: {
-  seat: number; level: number; pot?: Pot; state?: Stage;
+export function PlantArt({ seat, level, pot = "klei", state = "healthy", container = true }: {
+  seat: number; level: number; pot?: Pot; state?: Stage; container?: boolean;
 }) {
   const [base, edge, light] = pots[pot];
   const { bend, tilt, soil, veins } = profiles[state];
@@ -65,8 +65,8 @@ export function PlantArt({ seat, level, pot = "klei", state = "healthy" }: {
     }[state];
     return { left, tip, angle: rotation + side*tilt, color: tint[index%2], side };
   });
-  return <svg viewBox="0 0 112 126" data-foliage={state} data-stage={level} aria-hidden="true">
-    <ellipse cx="57" cy="120" rx="38" ry="5" fill="#70472c" opacity=".21"/>
+  return <svg viewBox={container ? "0 0 112 126" : "0 0 112 92"} data-foliage={state} data-stage={level} aria-hidden="true">
+    {container && <><ellipse cx="57" cy="120" rx="38" ry="5" fill="#70472c" opacity=".21"/>
     <path d="M29 89H83L76 116Q56 124 36 116Z" fill={base} fillOpacity={pot === "glas" ? .72 : 1} stroke={edge} strokeWidth="1.5"/>
     <path d="M32 94Q51 99 79 94L76 116Q69 119 63 118L68 98Q44 100 32 94" fill={edge} opacity=".5"/>
     <path d="M40 99L43 113" stroke={light} strokeWidth="4" strokeLinecap="round" opacity=".75"/>
@@ -74,7 +74,7 @@ export function PlantArt({ seat, level, pot = "klei", state = "healthy" }: {
     <ellipse cx="56" cy="86" rx="29" ry="5" fill={light}/>
     <ellipse cx="56" cy="86" rx="25" ry="3.8" fill={pot==="glas"?"#77b4ba":soil}/>
     {pot==="glas" && <path d="M34 103Q56 106 78 103M55 88L60 101L54 115M60 101L68 109" stroke="#4e8589" strokeWidth="1.7" fill="none"/>}
-    {state!=="healthy" && <path d="M38 86L46 85L50 88M68 84L62 87L70 88" fill="none" stroke="#684533" strokeWidth="1.4"/>}
+    {state!=="healthy" && <path d="M38 86L46 85L50 88M68 84L62 87L70 88" fill="none" stroke="#684533" strokeWidth="1.4"/>}</>}
     {!level && <g transform={`translate(56 83) rotate(${tilt-22})`}>
       <path d="M-7 0Q0-9 8 0Q1 9-7 0" fill={state==="dead"?stalk:"#efbe67"}/>
       <path d="M-5 0H5" stroke="#a47139" strokeWidth="1.4"/>
