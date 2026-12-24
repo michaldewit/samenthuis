@@ -1187,7 +1187,7 @@ function App() {
             )}
             {sheet === "miniature" && household && (
               <Sheet title="Ons huis" message={message} close={close}><Suspense fallback={<p role="status">Huis openen…</p>}>
-                <Miniature tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}
+                <Miniature objects={household.Objects} waiting={blocked} openTask={(id,name)=>{chooseRoom(name);openRoomTask(id)}} tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}
                   enter={value=>{arrange();chooseRoom(value);setFromMiniature(true)}}/>
               </Suspense></Sheet>
             )}

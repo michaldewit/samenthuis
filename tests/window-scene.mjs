@@ -93,7 +93,7 @@ try {
         });
     }));
     assert.ok(await page.locator(".sillLinks button").evaluateAll(items =>
-      items.length === 5 && items.every(button => button.offsetHeight >= 44)));
+      items.length === 6 && items.every(button => button.offsetHeight >= 44)));
     assert.ok(await targets.evaluateAll(nodes => nodes.length===3 && nodes.every(n=>n.offsetHeight>=44 && n.offsetWidth>=44)));
     if (output) {
       const name = `${index}-${states[index]}-${poses[index]}-${width}.png`;

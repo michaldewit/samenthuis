@@ -1,172 +1,168 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import * as T from "three";
-import { facadePaint, interiorID, interiors, Neighbourhood } from "./facade";
-import { tasksInRoom } from "./roomTasks";
+import { Neighbourhood, useLight } from "./facade";
+import { tasksInRoom, RoomTasks } from "./roomTasks";
 import { Street } from "./Street";
+import { corners, rooms, workshop } from "./diorama";
+import type { HouseObject } from "./house";
+import "./house.css";
 import "./miniature.css";
 
-const rooms = ["Woonkamer", "Keuken", "Badkamer", "Slaapkamer"];
-const corners = [[-2, -1.5], [2, -1.5], [-2, 1.5], [2, 1.5]];
-type Task = Parameters<typeof tasksInRoom>[0][number] & { day: string };
-
-export default function Miniature({ tasks, today, enter, cloud }: {
-  tasks: readonly Task[]; today: string; enter: (room: string) => void; cloud?: string;
-}) {
-  const home = useContext(Neighbourhood);
-  const [inside, showInside] = useState(false);
-  const [failed, fail] = useState(false);
-  const host = useRef<HTMLDivElement>(null);
-  const change = useRef<(inside: boolean) => void>(() => {});
-  const selectRoom = useRef(enter);
-  selectRoom.current = enter;
-  const open = useRef(inside);
-  open.current = inside;
-
-  useEffect(() => {
-    const node = host.current;
-    if (!node || failed) return;
-    let renderer: T.WebGLRenderer;
-    try {
-      renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-    } catch {
-      fail(true);
-      return;
-    }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+type Task = Parameters<typeof tasksInRoom>[0][number] & { day:string };
+type Props = {
+  tasks:readonly Task[]; today:string; enter:(room:string)=>void; cloud?:string;
+  objects:HouseObject[]; waiting:ReadonlySet<string>; openTask:(id:string,room:string)=>void;
+};
+// -2 is the garden, -1 the cutaway, 0–3 are the furnished rooms.
+export default function Miniature({tasks,today,enter,cloud,objects,waiting,openTask}:Props) {
+  const home=useContext(Neighbourhood);
+  const [view,show]=useState(-2);
+  const [failed,fail]=useState(false);
+  const light=useLight();
+  const host=useRef<HTMLDivElement>(null);
+  const navigate=useRef<(target:number)=>void>(()=>{});
+  const current=useRef(view);
+  current.current=view;
+  const layout=JSON.stringify(objects.map(({Slot,Model,Kind})=>({Slot,Model,Kind})));
+  useEffect(()=>{
+    const node=host.current!;
+    if(!node || failed || !home)return;
+    let renderer:T.WebGLRenderer;
+    try {renderer=new T.WebGLRenderer({antialias:true,alpha:true});}
+    catch {fail(true);return;}
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=T.PCFShadowMap;
+    renderer.shadowMap.autoUpdate=false;
     node.append(renderer.domElement);
-    const scene = new T.Scene();
-    const camera = new T.OrthographicCamera(-5, 5, 4, -4, .1, 80);
-    camera.position.set(9, 9, 13);
-    camera.lookAt(0, .8, 0);
-    scene.add(new T.HemisphereLight(0xfff6e7, 0xa0bab2, 2.1));
-    const sun = new T.DirectionalLight(0xffedcf, 2);
-    sun.position.set(-4, 9, 7);
+    const scene=new T.Scene();
+    const camera=new T.OrthographicCamera(-6,6,6,-6,.1,80);
+    const night=light==="nacht"||light==="avond";
+    scene.add(new T.HemisphereLight(night?0xbac9ff:0xfff7ea,0xe6b499,night?1.12:1.75));
+    const sun=new T.DirectionalLight(night?0xffcd8c:0xffebc7,night?1.8:2.36);
+    sun.position.set(4,10,6);
+    sun.castShadow=true;
+    sun.shadow.mapSize.set(1024,1024);
+    Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:32});
+    sun.shadow.normalBias=.023;
+    sun.shadow.bias=-.00025;
+    sun.shadow.radius=3;
     scene.add(sun);
-    const facade = facadePaint(home?.facade);
-    const palette = interiors[interiorID(home?.facade)];
-    const shell = new T.Group();
-    const cutaway = new T.Group();
-    scene.add(shell, cutaway);
-    const cube = new T.BoxGeometry();
-    const materials = new Map<string, T.MeshStandardMaterial>();
-    function material(color: string) {
-      const existing = materials.get(color);
-      if (existing) return existing;
-      const created = new T.MeshStandardMaterial({ color, roughness: .9 });
-      materials.set(color, created);
-      return created;
-    }
-    function box(parent: T.Group, color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
-      const mesh = new T.Mesh(cube, material(color));
-      mesh.position.set(x, y, z);
-      mesh.scale.set(w, h, d);
-      parent.add(mesh);
-      return mesh;
-    }
-    box(shell, "#709a68", 0, -.2, 0, 9, .4, 7);
-    box(shell, facade.front, 0, 1.4, 0, 5.6, 2.8, 4);
-    for (const side of [-1, 1]) {
-      const roof = box(shell, "#994b3b", 0, 3.15, side * 1.05, 6, .18, 2.65);
-      roof.rotation.x = side * .34;
-    }
-    box(shell, facade.door ?? "#1d3965", 0, .65, 2.03, .75, 1.3, .12);
-    for (const x of [-1.65, 1.65]) {
-      box(shell, "#fff2d5", x, 1.55, 2.04, 1.05, 1, .14);
-      box(shell, "#789baf", x, 1.55, 2.14, .85, .8, .05);
-      box(shell, "#dbc09d", x, 1.55, 2.18, .07, .85, .04);
-    }
-    corners.forEach(([x, z], i) => {
-      const group = new T.Group();
-      cutaway.add(group);
-      box(group, palette.floor, x, -.08, z, 3.9, .35, 2.9);
-      box(group, palette.wall, x, .65, z - 1.38, 3.9, 1.45, .15);
-      box(group, palette.wall, x - 1.87, .65, z, .15, 1.45, 2.85);
-      box(group, palette.deep, x, .35, z - .83, i===1 ? 2.65 : 1.95, .7, .65);
-      box(group, palette.fabric, x, .75, z - .83, i===1 ? 2.72 : 2.04, .16, .73);
-      box(group, palette.accent, x + .32, .12, z + .43, 1.65, .055, .88);
-      group.userData.room = rooms[i];
-    });
-
-    const pointer = new T.Vector2();
-    const ray = new T.Raycaster();
-    const tap = (event: MouseEvent) => {
-      if (!open.current) { showInside(true); return; }
-      const rect = node.getBoundingClientRect();
-      pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
-      ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObjects(cutaway.children, true)[0]?.object.parent;
-      if (typeof hit?.userData.room === "string") selectRoom.current(hit.userData.room);
+    const model=workshop();
+    const house=model.outside(home.facade,night,home.season);
+    const interiors=rooms.map((_,i)=>model.room(i,home.facade,JSON.parse(layout)));
+    scene.add(house,...interiors);
+    const motion=matchMedia("(prefers-reduced-motion: reduce)");
+    let frame=0,visible=true,progress=1;
+    const eye=new T.Vector3();
+    const target=new T.Vector3();
+    const pose=(id:number)=>{
+      const [x,z]=corners[id]??[0,0];
+      return new T.Vector4(x,id===-2?1.95:id===-1?.86:1.06,z,id===-2?13.4:id===-1?13:7.35);
     };
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let onScreen = true;
-    let frame = 0;
-    let zoom = 1;
-    function draw() {
-      if (onScreen && !document.hidden) renderer.render(scene, camera);
-    }
-    change.current = (active) => {
-      cancelAnimationFrame(frame);
-      shell.visible = !active;
-      cutaway.visible = active;
-      const from = zoom, to = active ? 1 : .85;
-      const started = performance.now();
-      function advance(now: number) {
-        const fraction = motion.matches || !onScreen || document.hidden ? 1 : Math.min(1, (now - started) / 400);
-        zoom = from + (to - from) * (1 - (1 - fraction) ** 3);
-        camera.zoom = zoom;
-        camera.updateProjectionMatrix();
-        draw();
-        if (fraction < 1) frame = requestAnimationFrame(advance);
-      }
-      advance(started);
-    };
-    const resize = new ResizeObserver(() => {
-      const { clientWidth: w, clientHeight: h } = node;
-      if (!w || !h) return;
-      camera.left = -4.5 * w / h;
-      camera.right = -camera.left;
+    let position=pose(current.current);
+    let angle=current.current===-2?.46:.76;
+    function render(){
+      node.dataset.paused=String(!visible || document.hidden);
+      if(!visible || document.hidden || !node.clientWidth)return;
+      const scale=position.w/2;
+      camera.left=-scale;camera.right=scale;
+      camera.top=scale*node.clientHeight/node.clientWidth;
+      camera.bottom=-camera.top;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-      draw();
-    });
-    const intersection = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
-      draw();
-    });
-    const lost = (event: Event) => { event.preventDefault(); fail(true); };
-    node.addEventListener("click", tap);
-    renderer.domElement.addEventListener("webglcontextlost", lost);
-    document.addEventListener("visibilitychange", draw);
-    resize.observe(node);
-    intersection.observe(node);
-    change.current(open.current);
-    return () => {
+      target.set(position.x,position.y,position.z);
+      eye.set(Math.sin(angle)*10,angle*14,Math.cos(angle)*10);
+      camera.position.copy(target).add(eye);
+      camera.lookAt(target);
+      renderer.render(scene,camera);
+    }
+    function display(id:number){
+      house.visible=id===-2;
+      interiors.forEach((room,i)=>{
+        room.visible=id===-1||id===i;
+        room.position.set(corners[i][0],0,corners[i][1]);
+      });
+      renderer.shadowMap.needsUpdate=true;
+    }
+    let previous=current.current;
+    display(previous);
+    navigate.current=(id)=>{
       cancelAnimationFrame(frame);
-      resize.disconnect();
-      intersection.disconnect();
-      node.removeEventListener("click", tap);
-      renderer.domElement.removeEventListener("webglcontextlost", lost);
-      document.removeEventListener("visibilitychange", draw);
-      change.current = () => {};
-      cube.dispose();
-      materials.forEach(value => value.dispose());
-      renderer.dispose();
-      renderer.domElement.remove();
+      const start=performance.now(), from=position.clone(), to=pose(id);
+      const before=previous,initialAngle=angle;
+      previous=id;
+      const crossing=before===-2||id===-2;
+      let switched=false;
+      if(!crossing)display(-1);
+      function advance(now:number){
+        progress=motion.matches||!visible||document.hidden||before===id?1:Math.min(1,(now-start)/500);
+        node.dataset.moving=String(progress<1);
+        const t=progress*progress*(3-2*progress);
+        position.lerpVectors(from,to,t);
+        angle=T.MathUtils.lerp(initialAngle,id===-2?.46:.76,t);
+        if(crossing){
+          position.w-=Math.sin(t*Math.PI)*3;
+          if(!switched && t>=.5){display(id);switched=true;}
+        }
+        if(progress===1)display(id);
+        render();
+        if(progress<1)frame=requestAnimationFrame(advance);
+      }
+      advance(start);
     };
-  }, [home?.facade, failed]);
-  useEffect(() => change.current(inside), [inside]);
-
-  return <div className="miniature">
-    {failed ? <div className="miniatureCanvas miniatureFallback"><Street cloud={cloud}/></div> :
-      <div className="miniatureCanvas" data-weather={!inside ? cloud : undefined} ref={host} aria-hidden="true" data-view={inside ? "inside" : "outside"}/>}
-    <button className="primary full" onClick={() => showInside(!inside)}>{inside ? "Naar buiten" : "Bekijk de kamers"}</button>
-    {inside && <ul>{rooms.map(room => {
-      const relevant = tasksInRoom(tasks, room);
-      const done = relevant.filter(t => t.status === "done" && t.day === today).length;
-      const remaining = relevant.filter(t => t.status === "open" || t.status === "review").length;
-      return <li key={room}><button className="option" onClick={() => enter(room)}>
+    const ray=new T.Raycaster();
+    const tap=(event:MouseEvent)=>{
+      const rect=node.getBoundingClientRect();
+      const pointer=new T.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
+      ray.setFromCamera(pointer,camera);
+      const id=current.current;
+      const hit=ray.intersectObjects(id===-2?[house]:interiors.filter(r=>r.visible),true)[0];
+      if(!hit)return;
+      if(id===-2)show(-1);
+      else if(id===-1)show(rooms.indexOf(hit.object.parent?.userData.room));
+    };
+    const resize=new ResizeObserver(()=>{
+      renderer.setSize(node.clientWidth,node.clientHeight);
+      render();
+    });
+    const intersection=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;render()});
+    const lost=(event:Event)=>{event.preventDefault();fail(true)};
+    node.addEventListener("click",tap);
+    renderer.domElement.addEventListener("webglcontextlost",lost);
+    document.addEventListener("visibilitychange",render);
+    resize.observe(node);intersection.observe(node);
+    render();
+    return ()=>{
+      cancelAnimationFrame(frame);
+      resize.disconnect();intersection.disconnect();
+      node.removeEventListener("click",tap);
+      renderer.domElement.removeEventListener("webglcontextlost",lost);
+      document.removeEventListener("visibilitychange",render);
+      navigate.current=()=>{};
+      model.dispose();sun.shadow.dispose();renderer.dispose();renderer.domElement.remove();
+    };
+  },[home?.facade,home?.season,failed,layout,light]);
+  useEffect(()=>navigate.current(view),[view]);
+  const selected=rooms[view];
+  return <div className="miniature" data-light={light}>
+    {failed?<div className="miniatureCanvas miniatureFallback"><Street/></div>:
+      <div className="miniatureCanvas" ref={host} aria-hidden="true" data-weather={view===-2?cloud:undefined}
+        data-view={view===-2?"outside":selected??"inside"}/>}
+    <button className="primary full" onClick={()=>show(view===-1?-2:-1)}>
+      {view===-2?"Bekijk de kamers":selected?"Alle kamers":"Naar buiten"}
+    </button>
+    {view===-1 && <ul>{rooms.map((room,i)=>{
+      const relevant=tasksInRoom(tasks,room);
+      const done=relevant.filter(t=>t.status==="done" && t.day===today).length;
+      const remaining=relevant.filter(t=>t.status==="open"||t.status==="review").length;
+      return <li key={room}><button onClick={()=>failed?enter(room):show(i)}>
         <strong>{room}</strong><small>{done} klaar vandaag · {remaining} open</small>
+        <span aria-hidden="true"><i style={{width:100*done/(done+remaining||1)+"%"}}/></span>
       </button></li>;
     })}</ul>}
+    {selected && <>
+      <button className="option" onClick={()=>enter(selected)}>{selected} inrichten</button>
+      <RoomTasks room={selected} tasks={tasks} waiting={waiting} openTask={id=>openTask(id,selected)} expanded/>
+    </>}
   </div>;
 }
