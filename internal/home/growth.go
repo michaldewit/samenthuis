@@ -2,6 +2,8 @@ package home
 
 import (
 	"database/sql"
+	"encoding/json"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -19,6 +21,29 @@ func drops(minutes int) int {
 		}
 	}
 	return 30
+}
+
+// The task estimate is the whole base pool before splitting or repeat discounts.
+func withDropEstimates(rows string, visible, templates bool) (json.RawMessage, error) {
+	var result []map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(rows), &result); err != nil {
+		return nil, err
+	}
+	for _, row := range result {
+		if !visible {
+			delete(row, "dropsEarned")
+			continue
+		}
+		if !templates && string(row["status"]) != `"open"` && string(row["status"]) != `"review"` {
+			continue
+		}
+		var estimate int
+		if err := json.Unmarshal(row["minutes"], &estimate); err != nil {
+			return nil, err
+		}
+		row["dropsMax"] = json.RawMessage(strconv.Itoa(drops(estimate)))
+	}
+	return json.Marshal(result)
 }
 
 func grow(tx *sql.Tx, a Action, now int64) error {
@@ -129,12 +154,21 @@ type Garden struct {
 	Shop          *Shop
 	House         *House
 	Outside       *Outside
+	Climate       *GrowthClimate
 }
 
 func windowsill(d reader, actor string) (Garden, error) {
 	var g Garden
 	err := d.QueryRow("select seat,visible,version from plant join member using(seat) where member.id=?", actor).Scan(&g.Seat, &g.Visible, &g.Version)
-	if err != nil || !g.Visible {
+	if err != nil {
+		return g, err
+	}
+	now := time.Now()
+	g.Climate, err = readGrowthClimate(d, g.Seat, g.Visible, now)
+	if err != nil {
+		return g, err
+	}
+	if err = readArchiveViews(d, actor, g.Seat, g.Climate, now); err != nil || !g.Visible {
 		return g, err
 	}
 	g.Stages = stages

@@ -17,23 +17,8 @@ type Item struct {
 	Cost          int
 }
 
-var seasonal = map[string][]Item{
-	"lente":  {{"tulp", "Tulpen", "Bloemenbed", 3}, {"hyacint", "Hyacinten", "Bloemenbed", 3}, {"narcis", "Narcissen", "Bloemenvaas", 3}, {"lentevlag", "Lentevlag", "Raam", 4}},
-	"zomer":  {{"zonnebloem", "Zonnebloem", "Bloemenbed", 3}, {"citrus", "Citrusboompje", "Terras", 5}, {"lavendel", "Lavendel", "Bloemenbed", 3}, {"zomerstoel", "Terrasstoel", "Terras", 5}},
-	"herfst": {{"pompoen", "Pompoen", "Terras", 3}, {"herfstblad", "Herfsttakken", "Bloemenvaas", 3}, {"herfstlamp", "Warme lantaarn", "Raam", 4}},
-	"winter": {{"amaryllis", "Amaryllis", "Bloemenvaas", 3}, {"miniatuurboom", "Miniatuurboom", "Terras", 5}, {"lichtjes", "Lichtslinger", "Dakrand", 4}},
-}
-
 func currentItems(now time.Time) []Item {
 	return append(append([]Item(nil), shopItems...), seasonal[season(now)]...)
-}
-
-var shopItems = []Item{
-	{"clay", "Kleipot", "Vensterbank", 0}, {"blue", "Keramieken pot", "Vensterbank", 4},
-	{"hanger", "Hangpot", "Woonkamer", 5}, {"shelf", "Eiken plank", "Woonkamer", 7},
-	{"can", "Gieter", "Keuken", 4}, {"chair", "Tuinbankje", "Balkon", 8},
-	{"garland", "Raamslinger", "Raam", 5}, {"lantern", "Seizoenslantaarn", "Balkon", 6},
-	{"variegated", "Bonte bladvariant", "Vensterbank", 9},
 }
 
 type Wallet struct{ Earned, Spent, Reserved, Available, Correction int }

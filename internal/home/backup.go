@@ -40,7 +40,7 @@ func Copy(source, target string, restore bool) error {
 	if e = src.QueryRow("pragma user_version").Scan(&version); e != nil {
 		return e
 	}
-	if version < 3 || version > 9 {
+	if version < 3 || version > 12 {
 		if e = Ready(src); e != nil {
 			return e
 		}
@@ -97,8 +97,26 @@ func Copy(source, target string, restore bool) error {
 			return e
 		}
 	}
+	if version <= 10 {
+		if _, e = check.Exec(db.Vitality); e != nil {
+			return e
+		}
+	}
+	if version <= 11 {
+		if _, e = check.Exec(db.DevicesAndArchive); e != nil {
+			return e
+		}
+	}
+	if version <= 12 {
+		if _, e = check.Exec(db.ActiveArchive); e != nil {
+			return e
+		}
+	}
 	if restore {
-		if _, e = check.Exec(`begin immediate;delete from session;delete from subscription;update home set epoch=lower(hex(randomblob(16))),rev=rev+1;commit`); e != nil {
+		if _, e = check.Exec(`begin immediate;
+		  insert or ignore into sync_unknown_session select token from session where token not in (select token from sync_session);
+		  update plant_archive_warning set consent_revision=null,consent_at=null;
+		  delete from sync_session;delete from session;delete from subscription;update home set epoch=lower(hex(randomblob(16))),rev=rev+1;commit`); e != nil {
 			return e
 		}
 	}

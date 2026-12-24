@@ -61,6 +61,14 @@ try {
   await a.waitForFunction(async()=>Boolean((await navigator.serviceWorker.ready).active));
   if (!await a.evaluate(()=>Boolean(navigator.serviceWorker.controller))) await a.reload();
   await a.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const dishwasher = a.locator(".taskrow").filter({has:a.getByRole("button",{name:"Afvinken · Vaatwasser uitruimen",exact:true})});
+  await dishwasher.getByText(/Tot 5 druppels/).waitFor();
+  assert.equal((await get(a)).tasks.find(t=>t.title==="Vaatwasser uitruimen" && t.status==="open").minutes,8);
+  for(const width of [360,400]){
+    await a.setViewportSize({width,height:850});
+    await screenshot("druppels-vandaag-"+width);
+  }
+  await a.setViewportSize({width:360,height:850});
   await ctx.setOffline(true);
   await a.getByText(/Offline ·/).first().waitFor();
   await a.getByRole("button",{name:"Afvinken · Vaatwasser uitruimen",exact:true}).tap();
@@ -72,7 +80,11 @@ try {
   await close(a);
   await ctx.setOffline(false);
   await a.getByText(/wachtend/).waitFor({state:"detached"});
+  const confirmed = (await get(a)).tasks.find(t=>t.title==="Vaatwasser uitruimen"&&t.status==="done");
+  assert.equal(confirmed.dropsEarned,5);
+  assert.equal((await get(b)).tasks.find(t=>t.id===confirmed.id).dropsEarned,null);
   await entry(b);
+  await b.locator(".windowTarget").first().tap();
   await b.getByTestId("plant-growth-1").getByText("5 van 100 druppels").waitFor();
   await close(b);
   await a.bringToFront();
@@ -129,7 +141,16 @@ try {
   await a.getByRole("button",{name:/Kweek met stekje/}).tap();
   await a.getByText(/stekje ·/).waitFor();
   await screenshot("fase3-plant");
-  await a.getByText("Terug naar het plantenboek",{exact:true}).tap();
+  await a.getByRole("button",{name:"Bewaar in het herbarium",exact:true}).tap();
+  await a.getByText("In het herbarium",{exact:true}).waitFor();
+  await screenshot("2-0-herbarium");
+  const archived=(await get(a)).garden.Book.Plants.find(p=>p.Source==="stekje"&&p.Archived);
+  assert.ok(archived);
+  await a.getByRole("button",{name:"Terug naar opslag",exact:true}).tap();
+  await a.getByRole("button",{name:"Bewaar in het herbarium",exact:true}).waitFor();
+  assert.ok((await get(a)).garden.Book.Plants.some(p=>p.ID===archived.ID&&!p.Archived));
+
+  await a.getByRole("dialog").getByRole("button",{name:"Terug",exact:true}).tap();
   await screenshot("fase3-boek");
   await close(a);
   await entry(a);
@@ -148,12 +169,30 @@ try {
   await close(a);
   await entry(a);
   await a.getByRole("button",{name:"Ons huis",exact:true}).tap();
-  await a.getByText("Planten en decoratie in opslag",{exact:true}).tap();
+  await a.locator(".windowTarget").first().tap();
+  assert.ok(await a.locator(".roomSlots section[data-selected=true]").innerText().then(t=>t.includes("Linker raam")));
+  await a.getByRole("button",{name:"Planten en decoratie in opslag",exact:true}).tap();
   await a.getByRole("button",{name:"Keramieken pot verplaatsen",exact:true}).tap();
   await a.getByRole("combobox",{name:/Verplaats Keramieken pot/}).selectOption("raam-1");
   await a.getByRole("button",{name:"Verplaats bevestigen"}).tap();
   await a.locator(".roomSlots").getByText("Keramieken pot",{exact:true}).waitFor();
   await screenshot("fase5-wonen");
+  await a.getByLabel("Hoofdstuk").selectOption("daktuin");
+  await a.getByText(/Beschikbaar na 740 bevestigde beurten/).waitFor();
+  await screenshot("2-0-daktuin-vergrendeld");
+  await a.getByLabel("Hoofdstuk").selectOption("vensterbank");
+  await a.locator('[data-chapter="vensterbank"] .sillView').waitFor();
+  await screenshot("2-0-wereld");
+  await a.getByLabel("Hoofdstuk").selectOption("Keuken");
+  await a.locator(".roomSpot").tap();
+  await a.locator(".placeOptions").waitFor();
+  await screenshot("2-0-keuken");
+  await a.getByLabel("Hoofdstuk").selectOption("vensterbank");
+  await a.getByRole("dialog").getByRole("button",{name:"Terug",exact:true}).tap();
+  await a.getByTestId("plant-growth-1").waitFor();
+  await a.locator(".windowTarget").first().tap();
+  await a.locator(".roomSlots section[data-selected=true]").getByText("Keramieken pot").waitFor();
+
   await a.getByRole("button",{name:"Onze tuin en herinneringen"}).tap();
   await a.getByText("Samen aan een project").waitFor();
   const eligible=(await get(a)).tasks.filter(t=>t.status==="open"&&!t.care).slice(0,2);

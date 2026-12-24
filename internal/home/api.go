@@ -73,9 +73,10 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 	}
 	m.HandleFunc("GET /api/v1/plant-photo/{plant}", auth(plantPhoto(d)))
 	m.HandleFunc("POST /api/v1/plant-photo/{plant}", auth(plantPhoto(d)))
+	m.HandleFunc("POST /api/v1/sync-observation", auth(syncObservation(d)))
 	m.HandleFunc("POST /api/v1/push", auth(subscribe(d)))
 	m.HandleFunc("POST /api/v1/logout", auth(func(w http.ResponseWriter, r *http.Request, s Session, k string) {
-		if _, e := d.Exec("delete from session where token=?", k); e != nil {
+		if e := closeSyncSession(d, k); e != nil {
 			w.WriteHeader(503)
 			return
 		}
@@ -111,7 +112,7 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 			w.WriteHeader(400)
 			return
 		}
-		code := Apply(d, s.Actor, a)
+		code := applySession(d, s.Actor, a, time.Now(), k)
 		var result string
 		if code == 200 && d.QueryRow("select result from receipt where actor=? and action_id=?", s.Actor, a.ID).Scan(&result) == nil {
 			w.Header().Set("Content-Type", "application/json")
@@ -194,12 +195,22 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 		var tasks string
 		e := tx.QueryRow(`select json_group_array(json_object('id',o.id,'template',t.id,'available',coalesce(o.assigned=?,o.planned is null),'day',o.original_day,'review',o.status='review',
  'child',json((select json_object('title',child.snapshot->>'title','status',child.status) from occurrence child where child.parent_id=o.id and child.status!='cancelled')),
- 'records',json((select json_group_array(json_object('name',person.name,'actor',person.id,'minutes',e.minutes,'old',h.undone_at is not null,'at',h.received_at)) from completion h join effort e on e.completion_id=h.id join member person on person.id=e.person where h.occurrence_id=o.id and o.chain is not null)),'slot',o.slot,'due',o.due_at,'care',t.category='Katten','physical',coalesce(o.snapshot->>'physical','onbekend'),'load',coalesce(o.snapshot->>'load',t.load),'title',coalesce(o.snapshot->>'title',t.title),'steps',json(coalesce(o.snapshot->'checklist',t.checklist)),'status',o.status,'version',o.version,'who',case when o.assigned is null and o.planned is not null then 'Geen vervanger' else m.name end,'minutes',json_extract(o.snapshot,'$.minutes'))) from occurrence o join schedule p on o.schedule_id=p.id join task t on t.id=p.task_id left join completion c on c.occurrence_id=o.id and undone_at is null left join member m on m.id=coalesce(c.performer,o.assigned)`, s.Actor).Scan(&tasks)
+ 'records',json((select json_group_array(json_object('name',person.name,'actor',person.id,'minutes',e.minutes,'old',h.undone_at is not null,'at',h.received_at)) from completion h join effort e on e.completion_id=h.id join member person on person.id=e.person where h.occurrence_id=o.id and o.chain is not null)),'slot',o.slot,'due',o.due_at,'care',t.category='Katten','physical',coalesce(o.snapshot->>'physical','onbekend'),'load',coalesce(o.snapshot->>'load',t.load),'title',coalesce(o.snapshot->>'title',t.title),'steps',json(coalesce(o.snapshot->'checklist',t.checklist)),'status',o.status,'version',o.version,'who',case when o.assigned is null and o.planned is not null then 'Geen vervanger' else m.name end,'minutes',json_extract(o.snapshot,'$.minutes'),'dropsEarned',(select units from growth_credit where rule=1 and source=o.id and seat=? and seat>0 and c.id is not null))) from occurrence o join schedule p on o.schedule_id=p.id join task t on t.id=p.task_id left join completion c on c.occurrence_id=o.id and undone_at is null left join member m on m.id=coalesce(c.performer,o.assigned)`, s.Actor, garden.Seat).Scan(&tasks)
 		if e != nil {
 			w.WriteHeader(503)
 			return
 		}
+		taskRows, err := withDropEstimates(tasks, garden.Visible, false)
+		if err != nil {
+			w.WriteHeader(503)
+			return
+		}
+		templateRows, err := withDropEstimates(templates, garden.Visible, true)
+		if err != nil {
+			w.WriteHeader(503)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"garden": garden, "absences": json.RawMessage(absences), "today": day(time.Now()), "plans": plans, "push": publicKey(), "templates": json.RawMessage(templates), "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": json.RawMessage(tasks)})
+		json.NewEncoder(w).Encode(map[string]any{"garden": garden, "absences": json.RawMessage(absences), "today": day(time.Now()), "plans": plans, "push": publicKey(), "templates": templateRows, "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": taskRows})
 	}
 }

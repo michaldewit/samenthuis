@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-test -c /dev/kvm
-sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+if [[ ! -c /dev/kvm || ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+  echo 'Deze proef vereist lees- en schrijftoegang tot /dev/kvm.' >&2
+  exit 1
+fi
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 # Keep adb and the emulator on the runner's same disposable Android home.
 export ANDROID_USER_HOME="$HOME/.android" ANDROID_EMULATOR_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"

@@ -4,7 +4,7 @@ import { Appreciation, Recap, type Week as GrowthWeek } from "./together";
 import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./growth";
 import { Now, levels, available, type Budget } from "./now";
 import {
-  HardDrive,
+  BookOpen, Droplet, Store, House, Flower2, CalendarDays, HardDrive,
   LogOut,
   History,
   Plus,
@@ -38,7 +38,7 @@ import {
   type View,
 } from "./ui";
 import { Editor, type Plan } from "./schedule";
-import { Fragment, Suspense, lazy, useEffect, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 import { get, del } from "idb-keyval";
@@ -46,6 +46,7 @@ import {
   exclusive,
   cache,
   pending,
+  browserIdentity,
   enqueue,
   remove,
   type Action,
@@ -83,6 +84,8 @@ function careHint(t?: Template) {
     : "Nog geen bevestiging";
 }
 type Task = {
+  dropsMax?: number;
+  dropsEarned?: number | null;
   template?: string;
   available?: number;
   child?: { title: string; status: string };
@@ -109,6 +112,7 @@ type Task = {
   version: number;
 };
 type Template = {
+  dropsMax?: number;
   by: string | null;
   id: string;
   title: string;
@@ -164,11 +168,16 @@ const groups: [string, RegExp][] = [
 const api = "/api/v1/";
 const HousePanel = lazy(() => import("./house"));
 const OutsidePanel = lazy(() => import("./outside"));
+const dropText = (amount: number) => amount + (amount === 1 ? " druppel" : " druppels");
 function App() {
   const [takeover, setTakeover] = useState<{id: string; version: number}>();
   const [thanks, setThanks] = useState("");
   const [budget, change] = useState<Budget | null>(null);
   const [view, choose] = useState<View>("Vandaag");
+  const [fromGarden, setFromGarden] = useState("");
+  const visitGarden = (next:string)=>{setFromGarden(sheet);open(next)};
+  const [place, setPlace] = useState("");
+  const arrange = (slot="")=>{setPlace(slot);open("house")};
   const [sheet, open] = useState("");
   const [selected, select] = useState("");
   const [owner, filter] = useState("");
@@ -207,7 +216,12 @@ function App() {
   }, [state?.session.Actor]);
   const [saving, save] = useState<Action>();
   const [storage, setStorage] = useState(true);
-  const [failed, retry] = useState<{ actor: string; action: Action }>();
+  const [failed, setFailed] = useState<{ actor: string; action: Action }>();
+  const unsaved = useRef<typeof failed>(undefined);
+  function retry(value?: typeof failed) {
+    unsaved.current = value;
+    setFailed(value);
+  }
   function run(fn: () => Promise<void>) {
     const stamp = generation;
     serial = serial
@@ -270,18 +284,35 @@ function App() {
       try {
         const q = await pending(actor);
         show(q);
+        let confirmed = data.session;
+        const observe = async (State: string) => {
+          try {
+            const Device = await browserIdentity(actor);
+            if (start !== generation) return;
+            await request("sync-observation", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-CSRF": confirmed.CSRF },
+              body: JSON.stringify({ Device, State, Epoch: confirmed.Epoch, Revision: confirmed.Rev }),
+            });
+          } catch {
+            // An unavailable observation is never treated as synchronization.
+          }
+        };
+        let storageVerified = true;
         try {
           await cache(data);
           if (start !== generation) return;
           localStorage.setItem("active", actor);
           setStorage(true);
         } catch {
+          storageVerified = false;
           setStorage(false);
         }
         for (const a of q) {
           if (a.Epoch !== data.session.Epoch) {
             check(true);
             notify("Herstelde database. Controleer de oude actie.");
+            await observe("conflict");
             return;
           }
           let result: Response;
@@ -299,7 +330,9 @@ function App() {
             return;
           }
           if (!result.ok) {
-            check([400, 409].includes(result.status));
+            const rejected = [400, 409].includes(result.status);
+            check(rejected);
+            await observe(rejected ? "conflict" : "pending");
             notify("Controleer de laatste stand.");
             return;
           }
@@ -320,12 +353,16 @@ function App() {
             latest.session.Rev < (receipt.Rev ?? 0)
           )
             return;
+          confirmed = latest.session;
           set(latest);
           await cache(latest);
           await remove(actor, a.ID);
           show(await pending(actor));
           channel?.postMessage(actor);
         }
+        const queueState = !storageVerified || unsaved.current?.actor === actor ? "unknown" :
+          (await pending(actor)).length ? "pending" : "empty";
+        await observe(queueState);
       } catch {
         setStorage(false);
       }
@@ -426,7 +463,7 @@ function App() {
         );
         return;
       }
-      retry(undefined);
+      if (path === "session" || ("ID" in body && body.ID === unsaved.current?.action.ID)) retry(undefined);
       notify("");
       await refresh();
     } catch {
@@ -528,9 +565,27 @@ function App() {
     )
       close();
   }, [state, sheet]);
-  const tend: Tend = (Kind,Target,Version,fields) => send("actions", {
-    Kind, Target, Version, Epoch: state!.session.Epoch, ID: crypto.randomUUID(), ...fields
-  });
+  const tend: Tend = async (Kind, Target, Version, fields) => {
+    const session = state?.session;
+    if (!session) return;
+    if (Kind === "vitalityArchive" && fields.Quantity === "confirm") {
+      try {
+        if (!storage || saving || unsaved.current || !remember(session.Actor) ||
+            (await pending(session.Actor)).length) throw Error();
+        const Device = await browserIdentity(session.Actor);
+        const report = await request("sync-observation", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF": session.CSRF },
+          body: JSON.stringify({ Device, State: "empty", Epoch: session.Epoch, Revision: session.Rev }),
+        });
+        if (!report.ok) throw Error();
+      } catch {
+        notify("Controleer de lokale synchronisatie voordat je archiveert.");
+        return;
+      }
+    }
+    await send("actions", { Kind, Target, Version, Epoch: session.Epoch, ID: crypto.randomUUID(), ...fields });
+  };
   async function loadWeek(day:string): Promise<GrowthWeek|undefined> {
     try {
       const response=await request("recap?day="+encodeURIComponent(day));
@@ -568,9 +623,9 @@ function App() {
       t.status === "done" &&
       t.id === recent?.id &&
       t.version === recent.version + 1 &&
-      t.who === state?.session.Name &&
-      !t.child,
+      t.who === state?.session.Name,
   );
+  const earned = state?.garden?.Visible && !message && !queue.length ? last?.dropsEarned : null;
   useEffect(() => {
     if (!last) return;
     const timer = setTimeout(() => track(undefined), 8000);
@@ -673,7 +728,7 @@ function App() {
             <button onClick={() => void send("actions", failed.action)}>
               Online opnieuw proberen
             </button>
-            <button onClick={() => retry(undefined)}>Verwerpen</button>
+            <button onClick={() => { retry(undefined); void refresh(); }}>Verwerpen</button>
           </aside>
         )}
         {loading && !state ? (
@@ -748,7 +803,7 @@ function App() {
                 today={state.today}
                 growing={state.garden?.Visible}
                 home={streetHome}
-                onHouse={household ? ()=>open("house") : undefined}
+                onHouse={household ? ()=>arrange() : undefined}
                 done={done}
                 total={active.filter((t) => t.status !== "skipped").length}
               />
@@ -912,41 +967,47 @@ function App() {
             )}
             {sheet === "sill" && state.garden?.Visible && (
               <Sheet message={message} title="Onze vensterbank" close={close}>
-                {state.garden.Together && <div className="sillButtons"><button onClick={()=>{setThanks("");open("flower");}}>Stuur een bloem</button><button onClick={()=>open("recap")}>Week in bloei</button></div>}
-                {state.garden.Book && <button className="option" onClick={()=>open("book")}>Plantenboek</button>}
-                {state.garden.Shop && <button className="option" onClick={()=>open("shop")}>Tuincentrum</button>}
-                {household && <button className="option" onClick={()=>open("house")}>Ons huis</button>}
-                <Windowsill garden={state.garden} pending={queue.some(a => a.Kind === "done") || message.includes("Offline")} tend={tend}/>
+                <Windowsill arrange={arrange} garden={state.garden} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)} tend={tend}>
+                  <div className="sillLinks">
+                    {state.garden.Together && <>
+                      <button onClick={()=>{setThanks("");visitGarden("flower");}}><Flower2 aria-hidden="true"/>Stuur een bloem</button>
+                      <button onClick={()=>visitGarden("recap")}><CalendarDays aria-hidden="true"/>Week in bloei</button>
+                    </>}
+                    {state.garden.Book && <button onClick={()=>open("book")}><BookOpen aria-hidden="true"/>Plantenboek</button>}
+                    {state.garden.Shop && <button onClick={()=>open("shop")}><Store aria-hidden="true"/>Tuincentrum</button>}
+                    {household && <button onClick={()=>arrange()}><House aria-hidden="true"/>Ons huis</button>}
+                  </div>
+                </Windowsill>
               </Sheet>
             )}
             {sheet === "flower" && state.garden?.Visible && state.garden.Together && (
-              <Sheet title="Stuur een bloem" close={close} message={message}>
+              <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Stuur een bloem" close={close} message={message}>
                 <Appreciation model={state.garden.Together} recipient={state.garden.Plants.find(p=>p.Seat>0 && p.Seat!==state.garden?.Seat)?.Resident ?? "je huisgenoot"} task={thanks} tend={tend}/>
               </Sheet>
             )}
             {sheet === "book" && state.garden?.Visible && state.garden.Book && (
-              <Sheet title="Plantenboek" close={close} message={message}>
-                {state.garden.Shop && <button className="option" onClick={()=>open("realPlants")}>Echte planten en foto’s</button>}
-                <PlantBook book={state.garden.Book} seat={state.garden.Seat} tend={tend}/>
-              </Sheet>
+              <PlantBook back={()=>open("sill")} close={close} message={message}
+                  photos={state.garden.Shop ? ()=>visitGarden("realPlants") : undefined}
+                  book={state.garden.Book} seat={state.garden.Seat} tend={tend}
+                  climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
             )}
             {sheet === "house" && household && state.garden && (
-              <Sheet title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel house={household} seat={state.garden.Seat} tend={tend} back={()=>open("sill")} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense></Sheet>
+              <Sheet back={()=>open("sill")} title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel initial={place} garden={state.garden} pending={queue.length>0 || !!saving || !!failed || Boolean(message)} house={household} seat={state.garden.Seat} tend={tend} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense></Sheet>
             )}
             {sheet === "outside" && household && state.garden?.Outside && (
               <Sheet title="Onze tuin" close={close} message={message}><Suspense fallback={<p role="status">Tuin openen…</p>}>
                 <OutsidePanel model={state.garden.Outside} season={household.Season} everyday={household.Everyday} tasks={state.tasks} tend={tend}
-                  back={()=>open("house")} memories={()=>open("recap")} photos={()=>open("realPlants")}/>
+                  back={()=>arrange()} memories={()=>visitGarden("recap")} photos={()=>visitGarden("realPlants")}/>
               </Suspense></Sheet>
             )}
             {sheet === "shop" && state.garden?.Visible && state.garden.Shop && (
-              <Sheet title="Tuincentrum" close={close} message={message}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Sheet>
+              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Sheet>
             )}
             {sheet === "realPlants" && state.garden?.Visible && state.garden.Shop && (
-              <Sheet title="Echte planten" close={close} message={message}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Sheet>
+              <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Echte planten" close={close} message={message}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Sheet>
             )}
             {sheet === "recap" && state.garden?.Visible && state.garden.Together && (
-              <Sheet title="Week in bloei" close={close} message={message}>
+              <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Week in bloei" close={close} message={message}>
                 <Recap model={state.garden.Together} tend={tend} today={state.today} loadWeek={loadWeek}/>
               </Sheet>
             )}
@@ -1257,23 +1318,17 @@ function App() {
                     <h2>{date(day)}</h2>
                     <p>Voorlopig rooster · open beurten blijven op Vandaag.</p>
                     <div className="panel rows">
-                      {state.plans.flatMap((plan) =>
-                        plan.Preview.filter((time) => time.startsWith(day)).map(
-                          (time) => (
-                            <div
-                              className="taskrow forecast"
-                              key={plan.Task + time}
-                            >
-                              <Clock3 />
-                              {time.slice(11)}{" "}
-                              {
-                                state.templates.find((t) => t.id === plan.Task)
-                                  ?.title
-                              }
-                            </div>
-                          ),
-                        ),
-                      )}
+                      {state.plans.flatMap((plan) => {
+                        const template = state.templates.find(t => t.id === plan.Task);
+                        return plan.Preview.filter(time => time.startsWith(day)).map(time => (
+                          <div className="taskrow forecast" key={plan.Task + time}>
+                            <Clock3 />
+                            {time.slice(11)} {template?.title}
+                            {state.garden?.Visible && !!template?.dropsMax &&
+                              <small>Tot {dropText(template.dropsMax)}</small>}
+                          </div>
+                        ));
+                      })}
                       {!state.plans.some((p) =>
                         p.Preview.some((x) => x.startsWith(day)),
                       ) && <p className="empty">Geen vaste momenten.</p>}
@@ -1303,7 +1358,7 @@ function App() {
                   />
                 )}
                 {view === "Vandaag" && !history && state.garden?.Visible && (
-                  <SillEntry garden={state.garden} open={() => open("sill")}/>
+                  <SillEntry garden={state.garden} pending={queue.length > 0 || Boolean(message)} open={() => open("sill")}/>
                 )}
                 {!history && !budget && (
                   <div className="heading">
@@ -1359,11 +1414,12 @@ function App() {
                               <span className="copy">
                                 <strong>{t.title}</strong>
                                 <span className="sub">
-                                  <Clock3 />
+                                  {state.garden?.Visible && t.dropsMax ? <Droplet/> : <Clock3/>}
+                                  {state.garden?.Visible && t.dropsMax ? "Tot " + dropText(t.dropsMax) : t.minutes + " min"}
                                   {t.slot.includes(":") && t.slot.length <= 12
-                                    ? t.slot + " · "
+                                    ? " · " + t.slot
                                     : ""}
-                                  {t.minutes} min
+                                  {budget && state.garden?.Visible && t.dropsMax && " · " + t.minutes + " min"}
                                   {budget && " · " + (t.physical ?? "onbekend")}
                                   {t.day !== state.today ? " · " + t.day : ""}
                                 </span>
@@ -1427,11 +1483,14 @@ function App() {
                                   <div>
                                     <strong>{date(t.day)}</strong>
                                     <small>
+                                      {state.garden?.Visible && t.dropsMax ? "Tot " + dropText(t.dropsMax) + " · " : ""}
                                       {t.minutes} min ·{" "}
                                       {t.slot.length <= 12 ? t.slot : "extra"}
                                     </small>
                                   </div>
                                 </div>
+                                {state.garden?.Visible && t.dropsMax &&
+                                  <small>De druppels kunnen worden verdeeld. Extra herhalingen kunnen minder opleveren.</small>}
                                 <dl>
                                   <div>
                                     <dt>Verantwoordelijk</dt>
@@ -1705,23 +1764,24 @@ function App() {
               !last && !sheet && !history && view === "Vandaag" &&
               state.tasks.some(t=>t.id===takeover?.id && t.version===takeover.version+1 && t.status==="open" && t.who===state.session.Name) && (
                 <div className="sillButtons">
-                  <button onClick={()=>{setThanks(takeover!.id);setTakeover(undefined);open("flower");}}>Stuur een bloem</button>
+                  <button onClick={()=>{setThanks(takeover!.id);setTakeover(undefined);visitGarden("flower");}}>Stuur een bloem</button>
                   <button onClick={()=>setTakeover(undefined)}>Later</button>
                 </div>
             )}
-            {last && !history && (
+            {last && (!last.child || !!earned) && !history && (
               <div role="status" className="toast">
                 <span>{last.title} afgerond
-                {state.garden?.Visible && !message && !queue.length && <small className="growthNotice"> · Water voor de vensterbank</small>}</span>
-                {state.garden?.Visible && state.garden.Together && !message && !queue.length && <button onClick={()=>{setThanks(last.id);open("flower");}}>Stuur een bloem</button>}
-                <button
+                {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant</small>}</span>
+                {state.garden?.Visible && state.garden.Together && !message && !queue.length && <button onClick={()=>{setThanks(last.id);visitGarden("flower");}}>Stuur een bloem</button>}
+                {!!earned && <button onClick={()=>{track(undefined);open("sill")}}>Bekijk je plant</button>}
+                {!last.child && <button
                   onClick={() => {
                     track(undefined);
                     act(last, "undo");
                   }}
                 >
                   Ongedaan maken
-                </button>
+                </button>}
               </div>
             )}
           </>

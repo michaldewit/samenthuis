@@ -1,9 +1,13 @@
+import { Sheet } from "./ui";
 import { useState } from "react";
-import { PlantArt, type Tend } from "./growth";
+import type { Tend } from "./growth";
+import type { Climate } from "./vitality";
+import { PlantArt } from "./botany";
 
 type Species = {ID:string; Name:string; Botanical:string; Rarity:string; Description:string; Hint:string; Fit:string};
-type Specimen = { ID:string; Species:string; Name:string; Resident:string; Source:string; Seat:number; Version:number; Acquired:number; Displayed:boolean };
-export type Book = {Catalogue:Species[]; Plants:Specimen[]; Unlocked:string[]; Next:string; FreeCuttings:number[]};
+type Specimen = { ID:string; Species:string; Name:string; Resident:string; Source:string; Seat:number; Version:number; Acquired:number; Displayed:boolean; Stored:boolean; Archived:boolean };
+export type Book = {
+  ArchiveHistory?: { Seat:number; ArchivedAt:number; RestoredAt:number; Reason:string }[];Catalogue:Species[]; Plants:Specimen[]; Unlocked:string[]; Next:string; FreeCuttings:number[]};
 const botanical: Record<string,{leaf:string;color:string;stem:string}> = {
   graslelie: {leaf:"M0 8Q-18 0-24-22Q-9-13 0 8Z",color:"#76a349",stem:"#dce8a3"},
   sansevieria:{leaf:"M0 13Q-8-1-2-25Q6-27 6-10Q8 4 0 13Z",color:"#527953",stem:"#dfc85f"},
@@ -11,6 +15,8 @@ const botanical: Record<string,{leaf:string;color:string;stem:string}> = {
   alocasia:{leaf:"M0 13Q-10 1-10-9L0-17L10-9Q11 1 0 13Z",color:"#316c64",stem:"#c3d6a6"},
   orchidee:{leaf:"M0 8Q-18 7-11-3Q-17-16-7-13Q0-21 7-13Q17-16 11-3Q18 7 0 8Z",color:"#ba71a6",stem:"#f4c1d0"},
   albo:{leaf:"M0 14Q-19 6-15-8Q-11-17 0-11Q12-18 16-8Q20 7 0 14Z",color:"#33795f",stem:"#f1efc8"},
+  varen:{leaf:"M0 12Q-6-4-21-9Q-12-22 0 12M0 5Q-4-12 1-27Q8-12 0 5M-1 9Q9-15 23-16Q17-1-1 9Z",color:"#69a66d",stem:"#c4d68f"},
+  bergpalm:{leaf:"M0 15Q-10-17-23-16Q-21-22-16-22L0 2L-12-26L-5-26L2 0L5-28L11-25L5 1L20-24L23-19L8 4L27-14L27-8L0 15Z",color:"#4c895d",stem:"#afc993"},
   bonsai:{leaf:"M-18 5Q-21-3-11-8Q-9-19 0-13Q11-16 14-9Q25-7 21 4Z",color:"#598351",stem:"#885945"},
 };
 export function SpeciesArt({name,level}:{name:string;level:number}) {
@@ -37,15 +43,19 @@ export function SpeciesArt({name,level}:{name:string;level:number}) {
     })}
   </svg>;
 }
-export function PlantBook({ book, seat, tend }: {book:Book;seat:number;tend:Tend}) {
+export function PlantBook({ back, close, message, photos, book, seat, tend, climate, pending }: {
+  back:()=>void; close:()=>void; message:string; photos?:()=>void; book:Book; seat:number; tend:Tend; climate?:Climate; pending:boolean;
+}) {
   const [selected,select] = useState("");
   const species=book.Catalogue.find(x=>x.ID===selected);
   const owned=book.Plants.filter(p=>p.Species===selected);
   const unlocked=book.Unlocked.includes(selected)||owned.some(p=>p.Seat===seat);
   const cycle=book.FreeCuttings[0];
-  return <div className="plantBook">
+  const archived=book.Plants.filter(p=>p.Archived);
+  return <Sheet key={selected} back={species?()=>select(""):back} close={close} title="Plantenboek" message={message}>
+    <div className="plantBook">
     {species ? <>
-      <button className="option" onClick={()=>select("")}>Terug naar het plantenboek</button>
+
       <section className="bookDetail">
         <SpeciesArt name={species.ID} level={unlocked?5:0}/>
         <div><h3>{species.Name}</h3><em>{species.Botanical}</em><p>{species.Rarity} · {species.Fit}</p></div>
@@ -59,15 +69,44 @@ export function PlantBook({ book, seat, tend }: {book:Book;seat:number;tend:Tend
       {owned.map(p=><section className="bookOwned" key={p.ID}>
         <h4>{p.Name || species.Name}</h4>
         <p>{p.Resident || "Samen"} · {p.Source} · {new Date(p.Acquired).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam"})}</p>
-        {p.Seat===seat && <><form key={p.Version} onSubmit={e=>{e.preventDefault();void tend("bookName",p.ID,p.Version,{Title:String(new FormData(e.currentTarget).get("name"))});}}><label>Naam<input name="name" maxLength={32} defaultValue={p.Name}/></label><button>Naam bewaren</button></form>
+        {p.Archived && <p>In het herbarium</p>}
+        {p.Seat===seat && p.Stored && p.Source!=="starter" && <button className="option"
+          onClick={()=>void tend("bookArchive",p.ID,p.Version,{Enabled:!p.Archived})}>
+          {p.Archived?"Terug naar opslag":"Bewaar in het herbarium"}
+        </button>}
+        {p.Seat===seat && !p.Archived && <><form key={p.Version} onSubmit={e=>{e.preventDefault();void tend("bookName",p.ID,p.Version,{Title:String(new FormData(e.currentTarget).get("name"))});}}><label>Naam<input name="name" maxLength={32} defaultValue={p.Name}/></label><button>Naam bewaren</button></form>
           <button className="option" disabled={p.Displayed} onClick={()=>void tend("bookDisplay",p.ID,p.Version,{Title:"vensterbank"})}>{p.Displayed?"Staat op de vensterbank":"Zet op de vensterbank"}</button></>}
       </section>)}
-    </> : <div className="bookGrid">{book.Catalogue.map(item=>{
+    </> : <>
+      {photos&&<button className="option" onClick={photos}>Echte planten en foto’s</button>}
+      <details><summary>Herbarium</summary>
+        {archived.length ? archived.map(p=><button className="option" key={p.ID} onClick={()=>select(p.Species)}>
+          {p.Name || book.Catalogue.find(item=>item.ID===p.Species)?.Name}
+        </button>) : !book.ArchiveHistory?.length && <p>Hier kun je een zelfgekweekt stekje uit je opslag bewaren.</p>}
+        {!!book.ArchiveHistory?.length && <ul className="plantArchiveHistory">
+          {book.ArchiveHistory.map(record => {
+            const shared = record.Seat === 0;
+            const archive = shared ? climate?.SharedArchive : climate?.PersonalArchive;
+            return <li key={record.Seat + ":" + record.ArchivedAt}>
+              <p>{shared ? "Jullie plant" : "Mijn plant"} · {new Date(record.ArchivedAt).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam"})}</p>
+              {record.RestoredAt ?
+                <p>Hersteld op {new Date(record.RestoredAt).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam"})}</p> :
+                <><p>Tijdelijk in het archief</p>
+                  {!pending && archive?.Archived && <button className="option" onClick={() =>
+                    void tend("vitalityArchive", shared ? "shared" : "personal", archive.Revision+1, {Quantity:"restore"})}>
+                    Herstel deze plant
+                  </button>}
+                </>}
+            </li>;
+          })}
+        </ul>}
+      </details>
+      <div className="bookGrid">{book.Catalogue.map(item=>{
       const acquired = book.Plants.some(p=>p.Species===item.ID);
       const ready = book.Unlocked.includes(item.ID);
       return <button className={acquired||ready?"":"lockedPlant"} key={item.ID} onClick={()=>select(item.ID)}>
         <SpeciesArt name={item.ID} level={5}/><strong>{item.Name}</strong><small>{acquired?"In jullie boek":ready?"Beschikbaar":"Nog te ontdekken"}</small>
       </button>;
-    })}</div>}
-  </div>;
+    })}</div></>}
+  </div></Sheet>;
 }

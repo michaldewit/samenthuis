@@ -35,6 +35,8 @@ jobs:
         run: |
           python3 tests/dependencies.py
           web/node_modules/.bin/playwright test --config web/mobile/playwright.config.mjs --list
+      - name: Vitaliteit simuleren over 365 dagen
+        run: go test ./internal/home -run '^TestVitalityCalendarSimulation$'
       - name: Server testen
         run: |
           go vet ./...

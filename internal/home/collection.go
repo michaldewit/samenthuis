@@ -12,31 +12,26 @@ type Species struct {
 	ID, Name, Botanical, Rarity, Description, Hint, Fit string
 }
 
-var species = []Species{
-	{"pilea", "Pannenkoekplant", "Pilea peperomioides", "Gewoon", "Ronde bladeren aan lange stelen.", "Startplant voor de eerste bewoner.", "Pot · vensterbank"},
-	{"graslelie", "Graslelie", "Chlorophytum comosum", "Gewoon", "Frisse, gebogen bladeren met een lichte middenstreep.", "Rond 10 taken af.", "Pot of hanger · lichte plek"},
-	{"sansevieria", "Sansevieria", "Dracaena trifasciata", "Bijzonder", "Rechte, stevige bladeren met een gouden rand.", "Rond een afgesproken week samen af.", "Smalle pot · vloer of vensterbank"},
-	{"erwtenplant", "Erwtenplant", "Curio rowleyanus", "Bijzonder", "Hangende strengen met ronde blaadjes.", "Rond 10 volledige wasketens af.", "Hanger of hoge plank"},
-	{"calathea", "Calathea", "Goeppertia roseopicta", "Gewoon", "Ovale bladeren met fijne roze nerven.", "Startplant voor de tweede bewoner. Vijf maaltijdplannen openen een variant.", "Pot · indirect licht"},
-	{"monstera", "Monstera", "Monstera deliciosa", "Gewoon", "Brede groene bladeren met diepe insnijdingen.", "Jullie startplant. Een eigen stekje volgt bij de eerste volgroeide monstera.", "Pot · vensterbank of vloer"},
-	{"alocasia", "Alocasia", "Alocasia amazonica", "Zeldzaam", "Pijlvormige bladeren met lichte nerven.", "Voltooi 25 taken met gezamenlijke inspanning.", "Pot · indirect licht"},
-	{"orchidee", "Orchidee", "Phalaenopsis amabilis", "Zeldzaam", "Zachte bloemen boven brede bladeren.", "Rond vier gezamenlijke weken af. Die hoeven elkaar niet op te volgen.", "Pot · lichte plek"},
-	{"albo", "Monstera albo", "Monstera deliciosa ‘Albo Variegata’", "Uitzonderlijk", "De bladeren hebben per blad een andere crèmekleurige tekening.", "Draag in drie verschillende kalendermaanden bij.", "Pot · lichte plek"},
-	{"bonsai", "Bonsai", "Ficus microcarpa", "Uitzonderlijk", "Een brede kroon boven een gebogen stam.", "Vier het eerste jaar sinds jullie groeigeschiedenis begon.", "Lage schaal · lichte plek"},
-}
-
 type Specimen struct {
 	ID, Species, Name, Resident, Source string
 	Seat, Version                       int
 	Acquired                            int64
-	Displayed                           bool
+	Displayed, Stored, Archived         bool
 }
+type ArchiveRecord struct {
+	Seat       int
+	ArchivedAt int64
+	RestoredAt int64
+	Reason     string
+}
+
 type Book struct {
-	Catalogue    []Species
-	Plants       []Specimen
-	Unlocked     []string
-	Next         string
-	FreeCuttings []int
+	ArchiveHistory []ArchiveRecord
+	Catalogue      []Species
+	Plants         []Specimen
+	Unlocked       []string
+	Next           string
+	FreeCuttings   []int
 }
 
 func unlockPlants(tx *sql.Tx, now time.Time) (int64, error) {
@@ -56,6 +51,8 @@ func unlockPlants(tx *sql.Tx, now time.Time) (int64, error) {
   union all select 'alocasia',0,'25 gezamenlijke afvinkingen' where (select count(*) from (select source from growth_credit where seat>0 group by source having count(*)=2))>=25
   union all select 'orchidee',0,'vier weken' where (select count(*) from week_cutting)>=4
   union all select 'albo',0,'drie kalendermaanden' where (select count(distinct substr(local_day,1,7)) from growth_credit where seat>0)>=3
+  union all select 'varen',0,'drie volgroeide planten' where (select count(*) from cutting)>=3
+  union all select 'bergpalm',0,'acht volgroeide planten' where (select count(*) from cutting)>=8
   union all select 'bonsai',0,'eerste verjaardag' where ?
  ) select species,seat,?,source from due`, !now.Before(anniversary), now.UnixMilli())
 	if err != nil {
@@ -68,15 +65,18 @@ func unlockPlants(tx *sql.Tx, now time.Time) (int64, error) {
 
 func plantBook(d reader, seat int) (*Book, error) {
 	b := &Book{Catalogue: species, Plants: []Specimen{}, Unlocked: []string{}, FreeCuttings: []int{}}
+	if err := readArchiveHistory(d, seat, b); err != nil {
+		return nil, err
+	}
 	rows, err := d.Query(`select p.id,p.species,case when p.source='starter' then g.name else p.name end,
- coalesce(m.name,''),p.source,p.seat,case when p.source='starter' then g.version else p.version end,p.acquired,exists(select 1 from house_placement x where x.item=p.id and x.slot like 'raam-%')
+ coalesce(m.name,''),p.source,p.seat,case when p.source='starter' then g.version else p.version end,p.acquired,exists(select 1 from house_placement x where x.item=p.id and x.slot like 'raam-%'),not exists(select 1 from house_placement x where x.item=p.id),p.archived
  from specimen p join plant g using(seat) left join member m using(seat) order by p.acquired,p.id`)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var p Specimen
-		if err = rows.Scan(&p.ID, &p.Species, &p.Name, &p.Resident, &p.Source, &p.Seat, &p.Version, &p.Acquired, &p.Displayed); err != nil {
+		if err = rows.Scan(&p.ID, &p.Species, &p.Name, &p.Resident, &p.Source, &p.Seat, &p.Version, &p.Acquired, &p.Displayed, &p.Stored, &p.Archived); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -133,6 +133,18 @@ func collect(tx *sql.Tx, actor string, a Action, now int64) int {
 	var res sql.Result
 	var err error
 	switch a.Kind {
+	case "bookArchive":
+		res, err = tx.Exec(`update specimen set archived=?,version=version+1
+		  where id=? and seat=? and source<>'starter' and version=? and archived<>?
+		  and not exists(select 1 from house_placement where item=specimen.id)`,
+			a.Enabled, a.Target, seat, a.Version, a.Enabled)
+		if err == nil {
+			if n, _ := res.RowsAffected(); n == 1 {
+				if _, err = tx.Exec("update house_state set version=version+1"); err != nil {
+					return 503
+				}
+			}
+		}
 	case "bookName":
 		name := strings.TrimSpace(a.Title)
 		if utf8.RuneCountInString(name) > 32 {
@@ -165,4 +177,22 @@ func collect(tx *sql.Tx, actor string, a Action, now int64) int {
 		return 409
 	}
 	return 200
+}
+
+func readArchiveHistory(d reader, seat int, book *Book) error {
+	rows, err := d.Query(`select seat,archived_at,coalesce(restored_at,0),coalesce(restore_reason,'')
+	  from active_plant_archive where seat in (0,?) order by archived_at desc,id`, seat)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	book.ArchiveHistory = []ArchiveRecord{}
+	for rows.Next() {
+		var record ArchiveRecord
+		if err = rows.Scan(&record.Seat, &record.ArchivedAt, &record.RestoredAt, &record.Reason); err != nil {
+			return err
+		}
+		book.ArchiveHistory = append(book.ArchiveHistory, record)
+	}
+	return rows.Err()
 }

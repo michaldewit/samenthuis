@@ -31,6 +31,7 @@ type House struct {
 	Season, Undo                             string
 	Slots                                    []Slot
 	Objects                                  []HouseObject
+	Chapters                                 []Chapter
 }
 
 func season(t time.Time) string {
@@ -54,11 +55,15 @@ func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) 
 	if err != nil {
 		return nil, err
 	}
+	h.Chapters, err = worldProgress(d, h.Mature)
+	if err != nil {
+		return nil, err
+	}
 	anniversary := time.UnixMilli(since).In(zone).AddDate(1, 0, 0)
 	h.Anniversary = !now.Before(anniversary) && now.In(zone).Month() == anniversary.Month() && now.In(zone).Day() == anniversary.Day()
 	rows, err := d.Query(`select i.id,i.name,i.kind,i.model,i.seat,coalesce(p.slot,'')
  from (select s.id,case when s.source='starter' then g.name else s.name end as name,
- 'plant' as kind,s.species as model,s.seat from specimen s join plant g using(seat)
+ 'plant' as kind,s.species as model,s.seat from specimen s join plant g using(seat) where not s.archived
  union all select d.id,coalesce((select title from garden_project p where 'project-'||p.id=d.item),''),'decor',d.item,d.seat from decoration d) i left join house_placement p on p.item=i.id
  where i.kind='plant' or i.seat in (0,?) or p.slot is not null order by i.kind desc,i.id`, seat)
 	if err != nil {
@@ -69,6 +74,18 @@ func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) 
 		var o HouseObject
 		if err = rows.Scan(&o.ID, &o.Name, &o.Kind, &o.Model, &o.Seat, &o.Slot); err != nil {
 			return nil, err
+		}
+		if o.Name == "" {
+			if o.Kind == "plant" {
+				for _, plant := range species {
+					if plant.ID == o.Model {
+						o.Name = plant.Name
+						break
+					}
+				}
+			} else {
+				o.Name = decorNames[o.Model]
+			}
 		}
 		h.Objects = append(h.Objects, o)
 	}
@@ -116,7 +133,7 @@ func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
 	} else {
 		item = a.Target
 		var owner int
-		if tx.QueryRow("select seat from specimen where id=? union all select seat from decoration where id=?", item, item).Scan(&owner) != nil {
+		if tx.QueryRow("select seat from specimen where id=? and not archived union all select seat from decoration where id=?", item, item).Scan(&owner) != nil {
 			return 409
 		}
 		if owner != 0 && owner != seat {
@@ -124,8 +141,18 @@ func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
 		}
 		if a.Title != "opslag" {
 			pos := slices.IndexFunc(slots, func(s Slot) bool { return s.ID == a.Title })
-			if pos < 0 || slots[pos].Gate > mature {
-				return 409
+			if pos >= 0 {
+				if slots[pos].Gate > mature {
+					return 409
+				}
+			} else {
+				chapters, err := worldProgress(tx, mature)
+				if err != nil {
+					return 503
+				}
+				if _, allowed := chapterSlot(chapters, a.Title); !allowed {
+					return 409
+				}
 			}
 			destination = sql.NullString{String: a.Title, Valid: true}
 		}

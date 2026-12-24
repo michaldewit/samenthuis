@@ -93,6 +93,24 @@ func Open(path string) (*sql.DB, error) {
 				return nil, e
 			}
 		}
+		if v <= 10 {
+			if _, e = d.Exec(db.Vitality); e != nil {
+				d.Close()
+				return nil, e
+			}
+		}
+		if v <= 11 {
+			if _, e = d.Exec(db.DevicesAndArchive); e != nil {
+				d.Close()
+				return nil, e
+			}
+		}
+		if v <= 12 {
+			if _, e = d.Exec(db.ActiveArchive); e != nil {
+				d.Close()
+				return nil, e
+			}
+		}
 		e = Ready(d)
 		if e == nil {
 			var tx *sql.Tx
@@ -113,8 +131,14 @@ func Open(path string) (*sql.DB, error) {
 	return d, nil
 }
 func Ready(d *sql.DB) error {
+	if gardenContentError != nil {
+		return gardenContentError
+	}
+	if worldError != nil {
+		return worldError
+	}
 	var rev int
-	return d.QueryRow("select rev from home,pragma_user_version where user_version=10 and id=1").Scan(&rev)
+	return d.QueryRow("select rev from home,pragma_user_version where user_version=13 and id=1").Scan(&rev)
 }
 func Add(d *sql.DB, name, password string) error {
 	if len(password) < 14 || len(password) > 256 || strings.TrimSpace(name) == "" || len(name) > 48 {

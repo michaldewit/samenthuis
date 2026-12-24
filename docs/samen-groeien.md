@@ -62,3 +62,84 @@ Zie [gegevensmodel en herstel](samen-groeien-architectuur.md). Favorieten zijn p
 | 6 | [#20](https://github.com/michaldewit/samenthuis/pull/20) | [51348856328 eerste volledige reis](https://github.com/michaldewit/samenthuis/actions/runs/51348856328) |
 
 [Privéschermen en voor/na](https://github.com/michaldewit/samenthuis/tree/preview/groei/groei). De end-to-end proef gebruikt lokaal `CHROMIUM=/usr/bin/chromium bash tests/server.sh growth`. In beide mobiele CI-profielen controleert hij de echte app van offline tik tot jaaroverzicht. De OS-proeven meten afzonderlijk procesherstel. De laatste CI-run en iPhone-opnames staan in de eind-PR. Het controlepunt voor hervatting is de status van #17 en de laatste commit van #20, plus eventuele herstelmeldingen vóór review. Main blijft op 9e8b1f8.
+
+## Samen Groeien 2.0
+
+De oorspronkelijke zes fasen staan op main vanaf f15cce9. Gebruik de [2.0-specificatie](samen-groeien-2.0.md) voor het vervolg. PR 21 bevat de vitaliteits- en kattenregels, de vensterbank en de uitbreiding van het huis. De bestaande winkel gebruikt dezelfde zaden, transacties en eigendomsregels.
+
+Schema 11 voegt voorkeuren toe. Zonder voorkeur blijven conditie en kattencommentaren uit. Persoonlijke en gezamenlijke conditie zijn los instelbaar. De gezamenlijke plant krijgt pas een conditie als beide bewoners deelnemen, vanaf de laatste opt-in. Opt-out werkt meteen. Een nieuwe deelname begint bij 100 zonder oude beurten mee te tellen.
+
+Conditie is een projectie over bevestigde gegevens. Een toegewezen geplande beurt krijgt 36 uur respijt. De aftrek is maximaal 12 per Amsterdamse dag en herstel maximaal 22 per dag. Afwezigheid, overname, handmatig uitstel en losse extra beurten vallen buiten de beoordeling. Zonder nieuwe gemiste beurten ontstaat geen nieuwe aftrek. De projectie gebruikt het bevestigde voltooiingstijdstip. Latere synchronisatie en undo kunnen een eerder berekende toestand herstellen. Groei, stekjes, zaden en eigendom blijven vrij van deze projectie.
+
+Afsterven staat uit. De server kent de wachtrij van niet-verbonden en oudere clients onvoldoende. Een latere versie vereist een duurzaam toestelregister met een bevestigingsperiode waarin elk geregistreerd toestel zijn lege wachtrij en conflictvrije toestand bewijst. Voor de gedeelde plant zijn daarna twee expliciete toestemmingen nodig. Een kritieke plant heeft een afzonderlijk tijdstip voor een herstelvenster van ten minste 48 uur. Voor afsterven moet een expliciet getoonde waarschuwing ook aantoonbaar zijn. De visuele status Afgestorven is gereserveerd voor het herbarium.
+
+De kattenregels staan in data/kat.json. Aan elke situatie hangen prioriteit, vervaltijd, minimumperiode tussen tekstwissels en twee tonen. Refresh en herhaalberichten produceren binnen dezelfde periode dezelfde keuze. De kat krijgt geen saldo of eigen taken.
+
+### Vensterbank en kat · [concept-PR 21](https://github.com/michaldewit/samenthuis/pull/21)
+
+De scène opent via Vandaag → Onze vensterbank. Dezelfde straat staat achter witte kozijnen, gordijnen en een eiken vensterbank. De drie raamposities gebruiken de bestaande plaatsingen. In `web/botany.tsx` bepaalt de groeifase het aantal stelen. Conditie verandert buiging, bladstand, nerven en kleur. `web/windowArt.tsx` combineert de lichaamshouding, staart en gezichtsuitdrukking van de kat. De statische scène werkt ook bij verminderde beweging. De bundel groeide van 96,00 naar 98,29 kB gzip zonder extra afhankelijkheden.
+
+[Beeldproef en vergelijking met de eerdere versie](https://github.com/michaldewit/samenthuis/tree/3d3dbfa434844bc0d0c8998de232c9cc98a8961a/groei/2.0-raam). De startweergave gebruikt een nieuw proefhuishouden. De overige schermen gebruiken vaste snapshotgegevens om de zes conditietekeningen en zeven poses afzonderlijk te controleren. Afgestorven is uitsluitend een tekenproef.
+
+Na de webbuild draaien `bash tests/server.sh scene`, `bash tests/server.sh android` en `bash tests/server.sh growth` lokaal met Chromium. Gecontroleerd op 360, 400, 900 en 1280 px, inclusief aanraakdoelen, twee accounts, offline herstel en back-up. De scèneproef controleert SVG-verschillen en afmetingen. De beelden zijn handmatig beoordeeld. De seriële jaarproef draait sinds e741a8a als aparte verplichte CI-stap omdat SQLite onder de race-detector de tienminutengrens overschreed. De gelijktijdigheidstests blijven onder de race-detector.
+
+### Toestellen, hoofdstukken en herbarium
+
+Schema 12 registreert per browser en bewoner de laatst gemelde wachtrijtoestand achter dezelfde sessie- en CSRF-controles als mutaties. Oude revisies en epochs worden geweigerd. Herstel wisselt de epoch en verwijdert sessiekoppelingen. Een opgeslagen melding kan verouderd zijn zodra een tab afsluit of lokaal schrijft. Oudere clients en opgeschoonde browseropslag kunnen onbekende acties bevatten. Schema 13 gebruikt deze meldingen uitsluitend voor een herstelbaar plantarchief.
+
+Het handmatige herbarium bewaart en herstelt eigen, ongeplaatste stekjes uit opslag. Het verandert groei, potten, eigendom en verdiende soorten niet. De twee extra soorten zijn krulvaren en bergpalm. Seizoenscollecties keren jaarlijks terug. Voorwerpen behouden ook in een ander seizoen hun naam, afbeelding en plek.
+
+Soorten, winkelvoorraad en seizoenen staan in `data/planten-en-decor.json`. De versieerbare catalogus `data/wereld.json` bevat zeven hoofdstukken, nieuwe plaatsingsankers en poses. Bestaande kamerposities blijven apart bereikbaar vanuit dezelfde Huis-weergave. Levenslange drempels tellen een bevestigde beurt eenmaal, ook na undo en redo, naast eerder verdiende stekjes. De productiesimulatie over drie jaren van elk 365 dagen gaf de volgende eerste ontgrendeldagen.
+
+| Patroon | Bevestigd | Vensterbank | Plantenhoek | Woonkamer | Keuken | Balkon | Tuin | Daktuin |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Regelmatig | 834 | 1 | 7 | 20 | 40 | 79 | 136 | 324 |
+| Inhalen | 180 | 1 | 36 | 90 | 180 | 360 | | |
+| Afwezig | 0 | 1 | | | | | | |
+
+Het [CI-plan voor een wegwerp-VM](ci-op-proxmox.md) beschrijft Linux-verificatie met optionele eenmalige runnerregistratie. De samenvoegcontrole en iOS-job behouden de bestaande hosted routing.
+
+### Herstelbaar archief voor de actieve plant
+
+Beide archiefinstellingen staan standaard uit. Na de expliciete waarschuwing loopt per bewoner een herstelperiode van 48 echte uren. De server herberekent de conditie en controleert afwezigheid, voorkeuren, waarschuwing en revisie bij elke bevestiging. Voor een gedeelde plant bevestigen beide bewoners zelfstandig. De eerste bevestiging geldt vijf minuten op één revisie. Een nieuw besluit, een onbekende sessie, een gemelde wachtrij of conflict maakt de doorgang ongeldig.
+
+Alle geregistreerde browsers moeten een lege wachtrij op de huidige revisie en epoch hebben gemeld in de afgelopen 45 seconden. Iedere browser moet een geldige gekoppelde sessie hebben. Een ongekoppelde oude sessie blokkeert ook na uitloggen of terugzetten. Een browser die net wegvalt of schrijfacties buiten het bereik van de server kan bewaren, is daarmee technisch niet wereldwijd uit te sluiten. Daarom is de uitkomst uitsluitend een omkeerbare weergave en logboekregel. Groei, bezit, plaatsingen, stekjes en zaden krijgen geen aparte transactie. De bewoner kan kosteloos herstellen vanaf de vensterbank of het herbarium. Bij een bevestigde late taak of correctie kan de server herstel direct afleiden, inclusief verbeteringen die op de eerdere archiefdatum hadden gegolden.
+
+### Hervatting en samenvoegen
+
+Draai de verplichte PR-controles opnieuw zodra de GitHub-minuten terugkeren. Gebruik `gh run rerun RUN_ID` voor de laatste Pull request-run van PR 21 en controleer dat alle zeven jobs op dezelfde kandidaat groen staan. De lokale proef `bash tests/server.sh archive` oefent de instellingen, waarschuwing, archief en herstel door de interface. De Go-proeven oefenen twee toestemmingen, replay, stale revisies, afwezigheid, conflicten, oude sessies en late bevestiging. Chromium emuleert de mobiele weergave. Linux WebKit, Android Emulator en iOS Simulator vereisen aanvullend bewijs.
+
+Draai in de wegwerp-VM `bash tests/local-ci.sh "$(git rev-parse HEAD)"` voor een rapport per Linux-controle. De hosted samenvoegcontrole blijft vereist. Zie [de CI-instructies](ci-op-proxmox.md).
+
+### Bediening vanuit de kamer · d9e9fe6
+
+Visuele audit van 138 unieke PNG’s uit de vijf previewbranches. De oude vensterbank herhaalde de planten onder de illustratie. Het eerste hoofdstuk toonde een leeg meubel doordat het geen eigen plaatsingsvakken had. De winkel gebruikte hetzelfde kiemplantje voor verschillende potten. [Vergelijk de eerdere en nieuwe opnamen](https://github.com/michaldewit/samenthuis/tree/95d684bfc226bf968ed775b066a9bae543a981cd/groei/2.0-bediening).
+
+- Vandaag → Onze vensterbank. Kies de plant of het label. Eén paneel volgt de selectie en toont alleen toegestane acties. Een actieve plant buiten het raam blijft bereikbaar. Conditie en groeicyclus blijven afzonderlijke gegevens.
+- Ons huis gebruikt dezelfde drie raamposities. Kies een kamer of hoofdstuk, tik op een voorwerp of plus en controleer de bestemming. Een stekje en een groeiplant met dezelfde naam zijn herkenbaar in opslag. Plantenboek, herbarium, echte foto’s en de zaden in het tuincentrum blijven gescheiden.
+- Lokale productiebuild met TypeScript en Vite geslaagd. Met CHROMIUM=/usr/bin/chromium slaagden de zes varianten van tests/server.sh (android, growth, scene, archive, acceptance, browser), inclusief CLI-back-up en herstel. Pixel-profiel met twee sessies, drie unieke afrondingen, drie tijdposten en twee conflicten. Visuele proef op 360/400/900/1280 px, toetsenbord, verminderde beweging en zes conditielagen. Donkere accenten volgen de systeemvoorkeur, de bestaande app houdt een lichte basis.
+- Geen nieuwe afhankelijkheden, schema- of serverwijzigingen. Nog open voor deze kandidaat zijn de zeven hosted controles inclusief WebKit en de OS-emulators. Geen fysieke toestellen getest. Volg Hervatting en samenvoegen hierboven met de actuele PR-kop.
+
+### Kamers en winkel · a9f44d2 en 8518d60
+
+[Voor en na per hoofdstuk](https://github.com/michaldewit/samenthuis/tree/40d2cc5a29610c421a912633e11e3c417243be81/groei/2.0-kamers). De kamerillustraties delen raam, straat, meubels, planten en kat. De plaatsingspunten volgen de bestaande catalogus. Selecteer een plek in het beeld of met het toetsenbord. Eén paneel toont wie het voorwerp bezit en wat je kunt doen. Opslag, tuin, uiterlijk en beschikbaar herstel staan in een compacte rij. De winkel opent de prijs en het voorbeeld bij de gekozen rij. In het plantenboek brengt de pijl je van plantdetail naar het overzicht met herbarium en foto's.
+
+Na de webbouw draait `ST_GROWTH_IMAGES=/tmp/kamers bash tests/server.sh rooms` de Chromium-schermproef. Alleen in de browser staan alle hoofdstukken open. Zeven hoofdstukken plus slaap- en badkamer zijn gecontroleerd op 360, 400, 900 en 1280 px, inclusief Enter, minimaal 44 px, één detailpaneel en verminderde beweging. Donkere systeemvoorkeur op 400 px dimt de scène binnen de lichte basis.
+
+Lokaal geslaagd op a9f44d2 met Chromium en synthetische gegevens: rooms, growth, android (Pixel-profiel met twee sessies), scene, archive en acceptance, telkens met CLI-back-up en herstel. Ook TestHouseSwapUndoAndGate en TestWorldUnlockPlacementAndCorrection slaagden. Na de laatste CSS-correctie voor het starticoon op Vandaag zijn de TypeScript/Vite-bouw en scene inclusief afmetingscontrole opnieuw geslaagd. Geen server-, schema-, workflow- of afhankelijkheidswijzigingen. De zeven hosted controles op de uiteindelijke PR-kop staan nog open.
+
+### Eén plantenbak en herkenbare groeiplanten
+
+[Schermen op 360 en 400 px](https://github.com/michaldewit/samenthuis/tree/565512254bfc9a59d7d9173aad6b017f30d6859c/groei/2.0-plantenbak). Drie groeiplanten delen visueel één bak. Bij een vrije plek, decoratie of sierplant krijgt elk voorwerp weer zijn eigen plek. De afzonderlijke pot in het detail is een illustratie. Plaatsingen, stekjes en eigendom veranderen niet. Bij een wachtende actie blijft de laatst bevestigde conditie zichtbaar. De kamerproef verplaatst in de testweergave de persoonlijke plant naar het keukenraam en controleert groeifase, bladstand en status na selectie.
+
+### Druppels op de takenlijst
+
+Met Samen Groeien zichtbaar tonen Vandaag en Planning het maximum per beurt volgens dezelfde serverfunctie die de basisbeloning bepaalt. De server deelt de werkelijke druppels bij gezamenlijk werk en verlaagt ze bij extra herhalingen. Na bevestiging toont de app het eigen toegekende aantal met een snelkoppeling naar de plant. Zonlicht en bonusgroei voor het huishouden zijn afzonderlijk. Bij verborgen Samen Groeien staan minuten op de takenlijst. Bij tijdsfilter, taakdetails, administratie en Balans blijft tijd beschikbaar.
+
+[Mobiele screenshots op 360 en 400 px en na bevestiging](https://github.com/michaldewit/samenthuis/tree/7b62077de3f55cbd605ca11abca4e52c8d7bbad8/groei/2.0-druppels).
+
+Lokale controles op 2c7e793. De TypeScript/Vite-bouw, Go vet en race, jaarsimulatie, Chromium Pixel, groeireis, kamers, scène, archief, acceptatie, browserherstel, standalone en de gedeelde serverproef zijn uitgevoerd. De bestaande beveiligings- en releasecontroles, synthetische Proxmox- en updateproeven, handtekeningen, afhankelijkheden en Compose-back-up, herstel en rollback zijn geslaagd. Trivy vond geen hoge of kritieke bevindingen in de bron of het gebouwde lokale scratch-image. De officiële multistage-build kwam lokaal ruimte tekort. De containerproef gebruikte dezelfde gebouwde applicatie en UID in een compact scratch-image.
+
+Niet uitgevoerd zijn WebKit, Android KVM en iOS Simulator. De systemd-validator kon niet starten door rechten op de tijdelijke systeemmap. De officiële Renovate-validator kwam binnen de gekozen tijd niet door de installatie. De eigen gateproef voor security-only automerge slaagde voor alle 4096 uitkomsten. GitHub Actions kon door de facturatieblokkade niet starten. De volledige hosted controle blijft het vervolg zodra de minuten terugkeren.
+
+Bij de afronding van PR #21 slaagden ook de systemd-validatie in gebruikersmodus met een tijdelijke runtime-map en de officiële Renovate-validator 45.48.4 met `--no-global --strict`. De officiële containerbuild is wegens beschikbare schijfruimte niet opnieuw geprobeerd. Het eerder geteste lokale scratch-image en de Trivy-resultaten blijven het containerbewijs. De [hosted run op 22f6932](https://github.com/michaldewit/samenthuis/actions/runs/51495678665) kon door facturatie geen jobs starten. GitHub meldde geen verplichte checks. Michal heeft de normale PR-merge na lokale verificatie geautoriseerd.

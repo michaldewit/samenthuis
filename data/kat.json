@@ -1,0 +1,558 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "critical",
+      "pose": "dramatic",
+      "priority": 70,
+      "cooldownMinutes": 180,
+      "maxAgeMinutes": 0,
+      "lines": [
+        {
+          "id": "critical-01",
+          "tone": "droog",
+          "text": "Ik heb een leeg schoteltje klaarstaan, voor het geval de vensterbank besluit te gaan verhuizen."
+        },
+        {
+          "id": "critical-02",
+          "tone": "droog",
+          "text": "De plant speelt een sterfscène. Bij voorkeur met een gelukkig einde."
+        },
+        {
+          "id": "critical-03",
+          "tone": "droog",
+          "text": "Die plant heeft de dramatiek van een driedelige serie."
+        },
+        {
+          "id": "critical-04",
+          "tone": "droog",
+          "text": "Er hangt een wolkje toneel boven die pot."
+        },
+        {
+          "id": "critical-05",
+          "tone": "droog",
+          "text": "Dit blad hangt zo diep dat het bijna de kelder ontdekt."
+        },
+        {
+          "id": "critical-06",
+          "tone": "droog",
+          "text": "Ik zou nu vreselijk bezorgd kijken. Maar dit is mijn gewone gezicht."
+        },
+        {
+          "id": "critical-07",
+          "tone": "droog",
+          "text": "De vensterbank vraagt zachtjes om een tweede bedrijf."
+        },
+        {
+          "id": "critical-08",
+          "tone": "mild",
+          "text": "Er staat een klein groen drama op het programma."
+        },
+        {
+          "id": "critical-09",
+          "tone": "mild",
+          "text": "Deze scène verdient wat zacht licht en een rustige herstart."
+        },
+        {
+          "id": "critical-10",
+          "tone": "mild",
+          "text": "Er is nog tijd voor een andere afloop."
+        },
+        {
+          "id": "critical-11",
+          "tone": "mild",
+          "text": "De plant heeft mijn beste zucht geleend."
+        },
+        {
+          "id": "critical-12",
+          "tone": "mild",
+          "text": "De blaadjes vragen om een pauze voor de volgende scène."
+        },
+        {
+          "id": "critical-13",
+          "tone": "mild",
+          "text": "Zelfs de vensterbank heeft vandaag een dramatisch moment."
+        },
+        {
+          "id": "critical-14",
+          "tone": "mild",
+          "text": "Geen applaus nodig. Een nieuwe kans is genoeg."
+        }
+      ]
+    },
+    {
+      "id": "missed",
+      "pose": "judging",
+      "priority": 40,
+      "cooldownMinutes": 180,
+      "maxAgeMinutes": 0,
+      "lines": [
+        {
+          "id": "missed-01",
+          "tone": "droog",
+          "text": "Ik zie dat het takenlijstje onderdeel van het interieur is geworden."
+        },
+        {
+          "id": "missed-02",
+          "tone": "droog",
+          "text": "Die stofvlokken zijn niet allemaal van mij."
+        },
+        {
+          "id": "missed-03",
+          "tone": "droog",
+          "text": "De wasmand heeft inmiddels een eigen postcode aangevraagd."
+        },
+        {
+          "id": "missed-04",
+          "tone": "droog",
+          "text": "De tafel heeft een tentoonstelling geopend. Titel: Gevonden Kruimels."
+        },
+        {
+          "id": "missed-05",
+          "tone": "droog",
+          "text": "Er is een stapel die zichzelf inmiddels een meubel noemt."
+        },
+        {
+          "id": "missed-06",
+          "tone": "droog",
+          "text": "De vensterbank volgt de ontwikkelingen met opgetrokken wenkbrauwen."
+        },
+        {
+          "id": "missed-07",
+          "tone": "droog",
+          "text": "Ik observeer de achterstand vanaf een comfortabele afstand."
+        },
+        {
+          "id": "missed-08",
+          "tone": "mild",
+          "text": "De stapel en ik hebben afgesproken elkaar met rust te laten."
+        },
+        {
+          "id": "missed-09",
+          "tone": "mild",
+          "text": "Een open taak blijft verrassend goed liggen."
+        },
+        {
+          "id": "missed-10",
+          "tone": "mild",
+          "text": "De stilte rond die beurt is bijna architectonisch."
+        },
+        {
+          "id": "missed-11",
+          "tone": "mild",
+          "text": "Er staat nog wat werk op het lijstje. Ik hou de wacht bij het raam."
+        },
+        {
+          "id": "missed-12",
+          "tone": "mild",
+          "text": "Alles op zijn tijd. De stofvlokken nemen dat wel heel letterlijk."
+        },
+        {
+          "id": "missed-13",
+          "tone": "mild",
+          "text": "De takenlijst heeft een los eindje. Mijn staart trouwens ook."
+        },
+        {
+          "id": "missed-14",
+          "tone": "mild",
+          "text": "Het lijstje wacht rustig op een geschikt moment."
+        }
+      ]
+    },
+    {
+      "id": "drooping",
+      "pose": "disappointed",
+      "priority": 50,
+      "cooldownMinutes": 150,
+      "maxAgeMinutes": 0,
+      "lines": [
+        {
+          "id": "drooping-01",
+          "tone": "droog",
+          "text": "Sommige blaadjes kijken vandaag liever naar de vloer."
+        },
+        {
+          "id": "drooping-02",
+          "tone": "droog",
+          "text": "De vensterbank zakt een beetje in haar kussens."
+        },
+        {
+          "id": "drooping-03",
+          "tone": "droog",
+          "text": "De bladeren hebben de schouders laten zakken. Figuurlijk, hoop ik."
+        },
+        {
+          "id": "drooping-04",
+          "tone": "droog",
+          "text": "Ik heb de pot wat gezelschap gegeven."
+        },
+        {
+          "id": "drooping-05",
+          "tone": "droog",
+          "text": "Het groen houdt zich vandaag gedeisd."
+        },
+        {
+          "id": "drooping-06",
+          "tone": "droog",
+          "text": "Zelfs de zon vraagt zich af wat er aan de hand is."
+        },
+        {
+          "id": "drooping-07",
+          "tone": "droog",
+          "text": "Dat blad heeft duidelijk gekozen voor liggend vergaderen."
+        },
+        {
+          "id": "drooping-08",
+          "tone": "mild",
+          "text": "De plant oefent het elegante hangen."
+        },
+        {
+          "id": "drooping-09",
+          "tone": "mild",
+          "text": "Je kunt even niets zeggen en toch bij een plant zitten."
+        },
+        {
+          "id": "drooping-10",
+          "tone": "mild",
+          "text": "De bladeren hebben een zachtere dag."
+        },
+        {
+          "id": "drooping-11",
+          "tone": "mild",
+          "text": "Ik kies vandaag de stille kant van de vensterbank."
+        },
+        {
+          "id": "drooping-12",
+          "tone": "mild",
+          "text": "Het wordt hier vast weer wat groener."
+        },
+        {
+          "id": "drooping-13",
+          "tone": "mild",
+          "text": "Een hangend blaadje mag ook gewoon even hangen."
+        },
+        {
+          "id": "drooping-14",
+          "tone": "mild",
+          "text": "De plant doet vandaag aan rustige beweging. Heel rustig."
+        }
+      ]
+    },
+    {
+      "id": "together",
+      "pose": "impressed",
+      "priority": 60,
+      "cooldownMinutes": 90,
+      "maxAgeMinutes": 180,
+      "lines": [
+        {
+          "id": "together-01",
+          "tone": "droog",
+          "text": "Er is samengewerkt. Ik overweeg een knikje."
+        },
+        {
+          "id": "together-02",
+          "tone": "droog",
+          "text": "Twee bijdragen op één dag. Dat zie ik zelfs met één oog dicht."
+        },
+        {
+          "id": "together-03",
+          "tone": "droog",
+          "text": "Het huis klinkt alsof alles even op zijn plek valt."
+        },
+        {
+          "id": "together-04",
+          "tone": "droog",
+          "text": "De beurten liepen zo soepel dat ik bijna vergat te kijken."
+        },
+        {
+          "id": "together-05",
+          "tone": "droog",
+          "text": "Ik beoordeel dit als opmerkelijk goed teamwork."
+        },
+        {
+          "id": "together-06",
+          "tone": "droog",
+          "text": "De vloer had het gefluister al gehoord. Samen gelukt."
+        },
+        {
+          "id": "together-07",
+          "tone": "droog",
+          "text": "Dat liep fraai. Schrijf maar op dat ik dat gezegd heb."
+        },
+        {
+          "id": "together-08",
+          "tone": "mild",
+          "text": "Samen is zelfs de wasmand minder indrukwekkend."
+        },
+        {
+          "id": "together-09",
+          "tone": "mild",
+          "text": "Mijn inspectie was kort. Er viel weinig op aan te merken."
+        },
+        {
+          "id": "together-10",
+          "tone": "mild",
+          "text": "Ik zag twee bijdragen en verplaatste uit bewondering bijna een poot."
+        },
+        {
+          "id": "together-11",
+          "tone": "mild",
+          "text": "Hier past een tevreden staartbeweging bij."
+        },
+        {
+          "id": "together-12",
+          "tone": "mild",
+          "text": "De plant staat nét iets rechter na dat samenspel."
+        },
+        {
+          "id": "together-13",
+          "tone": "mild",
+          "text": "Dat was een goede gezamenlijke beurt."
+        },
+        {
+          "id": "together-14",
+          "tone": "mild",
+          "text": "Ik hou van huishoudelijk samenspel. Liefst op kijkafstand."
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "pose": "satisfied",
+      "priority": 35,
+      "cooldownMinutes": 60,
+      "maxAgeMinutes": 120,
+      "lines": [
+        {
+          "id": "done-01",
+          "tone": "droog",
+          "text": "Een afgeronde taak. De vensterbank spint bijna."
+        },
+        {
+          "id": "done-02",
+          "tone": "droog",
+          "text": "De afvink is officieel waargenomen."
+        },
+        {
+          "id": "done-03",
+          "tone": "droog",
+          "text": "Voilà. Een klein stukje huis is weer op orde."
+        },
+        {
+          "id": "done-04",
+          "tone": "droog",
+          "text": "Ik heb de afvink goedgekeurd. Mijn stempel is een poot."
+        },
+        {
+          "id": "done-05",
+          "tone": "droog",
+          "text": "Het lijstje is alweer een regel lichter."
+        },
+        {
+          "id": "done-06",
+          "tone": "droog",
+          "text": "Netjes. Zelfs de pootafdrukken lijken beter te passen."
+        },
+        {
+          "id": "done-07",
+          "tone": "droog",
+          "text": "Het huis heeft een klein voldaan geluid gemaakt."
+        },
+        {
+          "id": "done-08",
+          "tone": "mild",
+          "text": "Een afgewerkte beurt is mijn favoriete soort administratief papier."
+        },
+        {
+          "id": "done-09",
+          "tone": "mild",
+          "text": "Goed gezien. Dat was precies genoeg voor vandaag."
+        },
+        {
+          "id": "done-10",
+          "tone": "mild",
+          "text": "Ik blijf even liggen, puur om de rust te vieren."
+        },
+        {
+          "id": "done-11",
+          "tone": "mild",
+          "text": "De potten staan erbij alsof ze het ook zagen."
+        },
+        {
+          "id": "done-12",
+          "tone": "mild",
+          "text": "De kamer is een beetje lichter geworden."
+        },
+        {
+          "id": "done-13",
+          "tone": "mild",
+          "text": "Een mooi afgerond begin. Of einde. Ik knipper langzaam."
+        },
+        {
+          "id": "done-14",
+          "tone": "mild",
+          "text": "Daar kan ik rustig van verder dutten."
+        }
+      ]
+    },
+    {
+      "id": "cutting",
+      "pose": "curious",
+      "priority": 55,
+      "cooldownMinutes": 120,
+      "maxAgeMinutes": 360,
+      "lines": [
+        {
+          "id": "cutting-01",
+          "tone": "droog",
+          "text": "Ik inspecteer het stekje. Waar moet ik tekenen?"
+        },
+        {
+          "id": "cutting-02",
+          "tone": "droog",
+          "text": "Nieuw groen. Ik kom dichterbij. Uit louter beroepsinteresse."
+        },
+        {
+          "id": "cutting-03",
+          "tone": "droog",
+          "text": "Dat stekje is klein genoeg om goed in de gaten te houden."
+        },
+        {
+          "id": "cutting-04",
+          "tone": "droog",
+          "text": "De vensterbank heeft er iets bij om naar te kijken."
+        },
+        {
+          "id": "cutting-05",
+          "tone": "droog",
+          "text": "Een nieuw blaadje. Heeft iemand het al voorgesteld?"
+        },
+        {
+          "id": "cutting-06",
+          "tone": "droog",
+          "text": "Ik heb het glas bekeken. Het stekje krijgt een goede beoordeling."
+        },
+        {
+          "id": "cutting-07",
+          "tone": "droog",
+          "text": "Is dat een nieuw plantje of was ik even afgeleid?"
+        },
+        {
+          "id": "cutting-08",
+          "tone": "mild",
+          "text": "Er verschijnt groen op plaatsen waar net nog niets stond."
+        },
+        {
+          "id": "cutting-09",
+          "tone": "mild",
+          "text": "Mogelijk moet ik een extra inspectieronde inplannen."
+        },
+        {
+          "id": "cutting-10",
+          "tone": "mild",
+          "text": "De worteltjes doen alsof niemand kijkt. Ik kijk natuurlijk wel."
+        },
+        {
+          "id": "cutting-11",
+          "tone": "mild",
+          "text": "Een stekje is een prima reden om niet van het raam weg te gaan."
+        },
+        {
+          "id": "cutting-12",
+          "tone": "mild",
+          "text": "Er is weer wat nieuws op de vensterbank."
+        },
+        {
+          "id": "cutting-13",
+          "tone": "mild",
+          "text": "Het ziet er klein uit. Dat zegt niets over het karakter."
+        },
+        {
+          "id": "cutting-14",
+          "tone": "mild",
+          "text": "Ik zal helpen door nieuwsgierig in de buurt te zitten."
+        }
+      ]
+    },
+    {
+      "id": "quiet",
+      "pose": "sleeping",
+      "priority": 10,
+      "cooldownMinutes": 360,
+      "maxAgeMinutes": 0,
+      "lines": [
+        {
+          "id": "quiet-01",
+          "tone": "droog",
+          "text": "Ik bewaak de vensterbank met mijn ogen dicht."
+        },
+        {
+          "id": "quiet-02",
+          "tone": "droog",
+          "text": "Voorlopig alles rustig. Dat verdient een dutje."
+        },
+        {
+          "id": "quiet-03",
+          "tone": "droog",
+          "text": "Het huis mag vandaag gewoon een huis zijn."
+        },
+        {
+          "id": "quiet-04",
+          "tone": "droog",
+          "text": "Ik heb mijn rustige houding weer onder de knie."
+        },
+        {
+          "id": "quiet-05",
+          "tone": "droog",
+          "text": "Alles wat klaar is, mag even klaar blijven."
+        },
+        {
+          "id": "quiet-06",
+          "tone": "droog",
+          "text": "Er is geen haast aan het raam."
+        },
+        {
+          "id": "quiet-07",
+          "tone": "droog",
+          "text": "Het beste plekje is warm en zegt weinig."
+        },
+        {
+          "id": "quiet-08",
+          "tone": "mild",
+          "text": "Ik lig hier uitsluitend beroepsmatig."
+        },
+        {
+          "id": "quiet-09",
+          "tone": "mild",
+          "text": "Een stille vensterbank leek me een uitstekend plan."
+        },
+        {
+          "id": "quiet-10",
+          "tone": "mild",
+          "text": "Zelfs de planten mogen even niets hoeven."
+        },
+        {
+          "id": "quiet-11",
+          "tone": "mild",
+          "text": "Ik stel vast dat er ruimte is voor een dutje."
+        },
+        {
+          "id": "quiet-12",
+          "tone": "mild",
+          "text": "De zon heeft een plekje vrijgehouden."
+        },
+        {
+          "id": "quiet-13",
+          "tone": "mild",
+          "text": "Ik heb het raam niet verlaten. Voor de zekerheid."
+        },
+        {
+          "id": "quiet-14",
+          "tone": "mild",
+          "text": "Deze hoek is goedgekeurd voor rustig rondkijken."
+        }
+      ]
+    }
+  ]
+}

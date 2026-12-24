@@ -20,6 +20,15 @@ type Action struct {
 }
 
 func Apply(d *sql.DB, actor string, a Action) int {
+	return applyAt(d, actor, a, time.Now())
+}
+
+// applyAt is the same transactional path under a controlled test clock.
+func applyAt(d *sql.DB, actor string, a Action, clock time.Time) int {
+	return applySession(d, actor, a, clock, "")
+}
+
+func applySession(d *sql.DB, actor string, a Action, clock time.Time, session string) int {
 	if a.ID == "" || a.Target == "" {
 		return 400
 	}
@@ -48,8 +57,12 @@ func Apply(d *sql.DB, actor string, a Action) int {
 	if e != sql.ErrNoRows {
 		return 503
 	}
-	now := time.Now().UnixMilli()
-	code = change(tx, actor, a, now)
+	now := clock.UnixMilli()
+	if a.Kind == "vitalityArchive" {
+		code = archiveAction(tx, actor, a, clock, session)
+	} else {
+		code = change(tx, actor, a, now)
+	}
 	if code >= 500 {
 		return code
 	}
@@ -74,6 +87,9 @@ func Apply(d *sql.DB, actor string, a Action) int {
 		if _, e = tx.Exec("insert into activity select rev,?,?,?,?,'{}' from home", actor, a.Target, a.Kind, now); e != nil {
 			return 503
 		}
+		if err := reconcileArchives(tx, clock); err != nil {
+			return 503
+		}
 	}
 	if _, e = tx.Exec("insert into receipt select ?,?,?,json_object('ID',?,'Rev',rev),?,? from home", actor, a.ID, key, a.ID, code, now); e != nil {
 		return 503
@@ -85,6 +101,8 @@ func Apply(d *sql.DB, actor string, a Action) int {
 }
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	switch a.Kind {
+	case "growthPreference":
+		return changeGrowthPreference(tx, actor, a, now)
 	case "memoryStar":
 		return starMemory(tx, actor, a)
 	case "project":
@@ -96,7 +114,7 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 		return displayPlant(tx, actor, a, now)
 	case "rewardSave", "rewardState", "redeem", "redemption", "decor", "realPlant":
 		return shopAction(tx, actor, a, now)
-	case "bookName", "bookNext", "bookCutting":
+	case "bookName", "bookNext", "bookCutting", "bookArchive":
 		return collect(tx, actor, a, now)
 	case "flower", "weekPot":
 		return appreciate(tx, actor, a, now)

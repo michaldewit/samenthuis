@@ -79,6 +79,27 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(device.viewport.width);
+  const growthSettings = async (tab, name) => {
+    await tab.getByLabel("Beheer, " + name).tap();
+    await tab.getByText("Plantconditie en de kat", { exact: true }).tap();
+  };
+  const personal = page.getByRole("button", {name:"Conditie van mijn plant"});
+  const shared = (tab) => tab.getByRole("button", {name:"Ik wil conditie voor onze plant"});
+  await growthSettings(page, "Ada");
+  await expect(personal).toHaveAttribute("aria-pressed", "false");
+  await personal.tap();
+  await expect(personal).toHaveAttribute("aria-pressed", "true");
+  await shared(page).tap();
+  await expect(page.getByText(/zodra beide bewoners/)).toBeVisible();
+  await page.getByRole("button", {name:"Droog", exact:true}).tap();
+  await expect(page.getByRole("button", {name:"Droog", exact:true})).toHaveAttribute("aria-pressed","true");
+  await page.keyboard.press("Escape");
+  await growthSettings(bo, "Bo");
+  await shared(bo).tap();
+  await expect(shared(bo)).toHaveAttribute("aria-pressed","true");
+  await bo.keyboard.press("Escape");
+  await expect.poll(async()=> (await snapshot(page)).garden.Climate.Shared?.State).toBe("healthy");
+  await expect.poll(async()=> (await snapshot(bo)).garden.Climate.Cat).toBeNull();
   const first = "Vaatwasser uitruimen";
   await expect(card(bo, first)).toBeVisible();
   await bo.waitForFunction(() => window.events.length > 0);
@@ -88,6 +109,11 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   const before = await snapshot(page);
   await button.tap();
   await expect(card(page, first)).toHaveCount(0);
+  await expect(page.locator(".toast")).toContainText("+5 druppels voor je plant");
+  await expect(page.getByRole("button", {name:"Bekijk je plant"})).toBeVisible();
+  if (process.env.ST_GROWTH_IMAGES) {
+    await page.screenshot({path:process.env.ST_GROWTH_IMAGES + "/bevestigd.png", scale:"css"});
+  }
   await expect
     .poll(() => bo.evaluate(() => Math.max(...window.events)), {
       timeout: 5000,
@@ -96,12 +122,19 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await expect(card(bo, first)).toHaveCount(0);
   const entry = (tab) => tab.getByRole("button", { name: /^Onze vensterbank/ });
   await entry(bo).tap();
+  await bo.locator(".windowTarget").first().tap();
   await expect(bo.getByTestId("plant-growth-1")).toHaveText("5 van 100 druppels");
+  await bo.locator(".windowTarget").nth(1).tap();
   await expect(bo.getByLabel("Groei van Monstera")).toHaveAttribute("value", "0");
   await bo.keyboard.press("Escape");
   await expect(entry(bo)).toBeFocused();
   await entry(page).tap();
   await expect(page.getByTestId("plant-growth-1")).toContainText("5 van 100");
+  await expect(page.locator("[data-vitality=healthy]")).toBeVisible();
+  await page.locator(".windowTarget").nth(1).tap();
+  await expect(page.locator("[data-vitality=healthy]")).toBeVisible();
+  await page.locator(".windowTarget").first().tap();
+  await expect(page.locator("[data-cat-pose]")).toBeVisible();
   await page.getByText("Plant een naam geven").tap();
   await page.getByRole("textbox", { name: "Naam" }).fill("Kleine ronde blaadjes");
   await page.getByText("Naam bewaren").tap();
@@ -131,12 +164,14 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await page.keyboard.press("Escape");
   await entry(page).tap();
   await page.getByRole("button",{name:"Ons huis",exact:true}).tap();
+  await page.locator(".windowTarget").first().tap();
   const left = page.locator(".roomSlots section").filter({hasText:"Linker raam"});
   await left.getByRole("button",{name:"Verplaatsen",exact:true}).tap();
   await page.getByRole("button",{name:"Verplaats bevestigen"}).tap();
   await expect(left).toContainText("Vrije plek");
   await entry(bo).tap();
   await bo.getByRole("button",{name:"Ons huis",exact:true}).tap();
+  await bo.locator(".windowTarget").first().tap();
   await expect(bo.locator(".roomSlots section").filter({hasText:"Linker raam"})).toContainText("Vrije plek");
   await page.getByRole("button",{name:"Verplaatsing ongedaan maken"}).tap();
   await expect(left).toContainText("Kleine ronde blaadjes");

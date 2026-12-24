@@ -767,6 +767,55 @@
         "Version",
         "Enabled"
       ]
+    },
+    {
+      "properties": {
+        "Kind": {"const": "bookArchive"},
+        "Version": {"type": "integer", "minimum": 1},
+        "Enabled": {"type": "boolean"}
+      },
+      "required": ["Kind", "Version", "Enabled"]
+    },
+    {
+      "properties": {
+        "Kind": {"const": "vitalityArchive"},
+        "Target": {"enum": ["personal", "shared"]},
+        "Version": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "Quantity": {"enum": ["preference", "warning", "confirm", "restore"]},
+        "Enabled": {"type": "boolean"}
+      },
+      "required": ["Kind", "Version", "Quantity"]
+    },
+    {
+      "properties": {
+        "Kind": {
+          "const": "growthPreference"
+        },
+        "Target": {
+          "enum": [
+            "personal",
+            "shared",
+            "cat"
+          ]
+        },
+        "Version": {
+          "const": 1
+        },
+        "Enabled": {
+          "type": "boolean"
+        },
+        "Quantity": {
+          "enum": [
+            "uit",
+            "mild",
+            "droog"
+          ]
+        }
+      },
+      "required": [
+        "Kind",
+        "Version"
+      ]
     }
   ]
 }

@@ -18,5 +18,8 @@
 !web/*.ts
 !data/catalog.go
 !data/taken.nl.json
+!data/kat.json
+!data/wereld.json
+!data/planten-en-decor.json
 !api/*.go
 !api/action.schema.json
