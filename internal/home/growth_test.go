@@ -159,3 +159,42 @@ func TestGrowthUpgrade(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
+func TestDiscretionaryDailyAllowance(t *testing.T) {
+	h := household(t)
+	now := time.Now()
+	add := func(id string, extra bool) {
+		slot := "gepland-" + id
+		if extra {
+			slot = id
+		}
+		if _, err := h.d.Exec("insert into occurrence(id,schedule_id,original_day,slot,due_at,snapshot) values(?,'T01',?,?,?,json_object('minutes',5))", id, day(now), slot, now.UnixMilli()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read := func(id string, want int) {
+		t.Helper()
+		var got int
+		if err := h.d.QueryRow("select coalesce(sum(units),0) from growth_credit where source=? and seat>0", id).Scan(&got); err != nil || got != want {
+			t.Fatalf("%s = %d, want %d, error %v", id, got, want, err)
+		}
+	}
+	for i, want := range []int{5, 2, 2, 0, 0, 0, 0, 0} {
+		id := fmt.Sprintf("extra-%d", i)
+		add(id, true)
+		h.act(h.a, Action{Kind: "done", Target: id})
+		read(id, want)
+	}
+	h.act(h.a, Action{Kind: "undo", Target: "extra-0", Version: 2})
+	h.at(h.b, now.AddDate(0, 0, 1), Action{Kind: "done", Target: "extra-0", Version: 3}, 200)
+	read("extra-0", 5)
+	h.act(h.a, Action{Kind: "undo", Target: "extra-3", Version: 2})
+	h.at(h.b, now.AddDate(0, 0, 1), Action{Kind: "done", Target: "extra-3", Version: 3}, 200)
+	read("extra-3", 0)
+	add("extra-opnieuw", true)
+	h.act(h.b, Action{Kind: "done", Target: "extra-opnieuw"})
+	read("extra-opnieuw", 0)
+	add("gepland", false)
+	h.act(h.b, Action{Kind: "done", Target: "gepland"})
+	read("gepland", 5)
+}

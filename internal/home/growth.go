@@ -178,7 +178,7 @@ func reconcile(tx *sql.Tx, date string, now int64) error {
   from live l join effort e on e.completion_id=l.completion_id join member m on m.id=e.person
   where e.minutes>0 or (e.person=l.performer and not exists(select 1 from effort f where f.completion_id=l.completion_id and f.minutes>0))
  )
- select rule,occurrence_id,seat,local_day,amount/people + case when people=2 and serial%2=seat%2 then amount%2 else 0 end from split`, date)
+ select rule,occurrence_id,seat,local_day,amount/people + case when people=2 and serial%2=seat%2 then amount%2 else 0 end from split where amount>0`, date)
 	if err != nil {
 		return err
 	}
@@ -186,7 +186,7 @@ func reconcile(tx *sql.Tx, date string, now int64) error {
  select 1,?,0,?,max(?) from member m
  where not exists(select 1 from absence a where a.member_id=m.id and ? between a.from_day and a.through_day)
  having count(*)>0 and (select count(*) from member)=2 and
- count(*)=sum(exists(select 1 from growth_credit g where g.seat=m.seat and g.local_day=? and g.units>0))`, date, date, sunlight, date, date)
+ count(*)=sum(exists(select 1 from growth_credit g where g.seat=m.seat and g.local_day=?))`, date, date, sunlight, date, date)
 	if err != nil {
 		return err
 	}
