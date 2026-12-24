@@ -187,11 +187,13 @@ function App() {
   const [place, setPlace] = useState("");
   const [room, chooseRoom] = useState("Woonkamer");
   const [fromMiniature, setFromMiniature] = useState(false);
+  const [miniatureRoom,setMiniatureRoom]=useState("");
   const [fromRoom, setFromRoom] = useState(false);
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
     setFromRoom(false);
+    if(next==="miniature")setMiniatureRoom("");
     setSheet(next);
   };
   const arrange = (slot = "") => {
@@ -199,6 +201,7 @@ function App() {
     setPlace(slot);
     chooseRoom("Woonkamer");
     expandRoomTasks(false);
+    setMiniatureRoom("");
     open("house");
   };
   const openRoomTask = (id: string) => {
@@ -207,7 +210,10 @@ function App() {
   };
   const returnToRoom = () => {
     expandRoomTasks(true);
-    open("house");
+    if(miniatureRoom){
+      setFromRoom(false);
+      setSheet("miniature");
+    } else open("house");
   };
   const [selected, select] = useState("");
   const [owner, filter] = useState("");
@@ -506,22 +512,19 @@ function App() {
     Kind: string,
     Quantity?: string,
   ) {
-    const a = {
-      ID: crypto.randomUUID(),
-      Kind,
-      Target: t.id,
-      Version: t.version,
-      Epoch: state!.session.Epoch,
-      Quantity,
-      At: Date.now(),
-    };
+    return submitAction({
+      ID: crypto.randomUUID(), Kind, Target:t.id, Version:t.version,
+      Epoch:state!.session.Epoch, Quantity, At:Date.now(),
+    });
+  }
+  function submitAction(a:Action) {
     if (failed) {
       notify("Controleer eerst de niet opgeslagen actie.");
       return;
     }
     if (
       !remember(state!.session.Actor) ||
-      !["done", "buy", "add", "facade"].includes(Kind)
+      !["done", "buy", "add", "facade", "homeMove", "homeUndo"].includes(a.Kind)
     )
       return send("actions", a);
     const actor = state!.session.Actor,
@@ -599,7 +602,10 @@ function App() {
   const tend: Tend = async (Kind, Target, Version, fields) => {
     const session = state?.session;
     if (!session) return;
-    if (Kind === "facade") return act({id:Target,version:Version},Kind,fields.Quantity);
+    if (["facade","homeMove","homeUndo"].includes(Kind)) {
+      await submitAction({Kind,Target,Version,...fields,ID:crypto.randomUUID(),Epoch:session.Epoch,At:Date.now()});
+      return;
+    }
     if (Kind === "vitalityArchive" && fields.Quantity === "confirm") {
       try {
         if (!storage || saving || unsaved.current || !remember(session.Actor) ||
@@ -907,8 +913,8 @@ function App() {
             Niet opgeslagen ·{" "}
             {failed.action.Kind === "add"
               ? failed.action.Target
-              : state.tasks.find((t) => t.id === failed.action.Target)?.title ||
-                "aankoop"}
+              : failed.action.Kind.startsWith("home") ? "inrichting" :
+                state.tasks.find((t) => t.id === failed.action.Target)?.title || "aankoop"}
             <button onClick={() => void send("actions", failed.action)}>
               Online opnieuw proberen
             </button>
@@ -955,7 +961,9 @@ function App() {
                   .map((a) =>
                     a.Kind === "add"
                       ? a.Target + " " + (a.Quantity || "")
-                      : a.Kind === "buy"
+                      : a.Kind.startsWith("home")
+                        ? "Inrichting"
+                        : a.Kind === "buy"
                         ? "Aankoop " +
                           (state.items.find((i) => i.id === a.Target)?.label ||
                             "")
@@ -1185,9 +1193,12 @@ function App() {
                   book={state.garden.Book} seat={state.garden.Seat} tend={tend}
                   climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
             )}
-            {sheet === "miniature" && household && (
+            {sheet === "miniature" && household && state.garden && (
               <Sheet title="Ons huis" message={message} close={close}><Suspense fallback={<p role="status">Huis openen…</p>}>
-                <Miniature objects={household.Objects} waiting={blocked} openTask={(id,name)=>{chooseRoom(name);openRoomTask(id)}} tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}
+                <Miniature house={household} garden={state.garden} tend={tend} pending={queue.length>0 || !!saving || !!failed}
+                  initialRoom={miniatureRoom} edit={()=>{arrange();open("exterior")}}
+                  outside={state.garden.Outside?()=>open("outside"):undefined}
+                  waiting={blocked} openTask={(id,name)=>{setMiniatureRoom(name);openRoomTask(id)}} tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}
                   enter={value=>{arrange();chooseRoom(value);setFromMiniature(true)}}/>
               </Suspense></Sheet>
             )}

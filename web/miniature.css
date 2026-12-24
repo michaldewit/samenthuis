@@ -31,3 +31,21 @@
 .miniatureCanvas[data-paused=true]::before,.miniatureCanvas[data-paused=true]::after{animation-play-state:paused}
 .miniature {position:relative}
 .miniature .roomGlow{left:auto;right:12px;top:12px;z-index:3}
+.miniatureNav,.miniature .roomTools {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0}
+.miniatureNav button,.miniatureNav select,.miniature > select,.miniature .roomPanel button {min-height:44px}
+.miniatureNav button svg {width:17px;margin-right:4px;vertical-align:middle}
+.miniatureCanvas .roomMarker,.miniatureCanvas .placementMarker {
+  position:absolute;z-index:4;transform:translate(-50%,-50%);min-width:44px;min-height:44px;
+  border-radius:18px;background:#fffff4;color:#294862;box-shadow:0 2px 8px #42301648;
+}
+.miniatureCanvas .roomMarker {display:flex;align-items:center;gap:4px;padding:0 7px;font-size:.73rem}
+.roomRing {width:12px;height:12px;border-radius:50%;background:conic-gradient(#38856e var(--completed),#cae0d3 0);border:1px solid #80a595}
+.miniatureCanvas .placementMarker {border-radius:50%;font-size:1.15rem}
+.miniatureCanvas .placementMarker[aria-pressed=true] {background:#2563ed;color:white}
+.miniatureCanvas[data-moving=true] :is(.roomMarker,.placementMarker){visibility:hidden}
+.miniatureCanvas canvas:focus-visible,.miniatureCanvas button:focus-visible {outline:3px solid #1d4ed8;outline-offset:2px}
+.propFocus {
+  position:absolute;z-index:3;width:32px;height:23px;border:2px solid #fff8e1;border-radius:50%;
+  box-shadow:0 0 0 2px #226f73;transform:translate(-50%,-50%);pointer-events:none;
+}
+@media (min-width:600px) {.miniatureCanvas .placementMarker{margin-left:0!important}}

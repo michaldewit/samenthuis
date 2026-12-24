@@ -1,10 +1,10 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { facadePaint, interiors, interiorID } from "./facade";
+import { anchors, type itemDisplay } from "./miniatureLayout";
 import type { HouseObject } from "./house";
 
-export const rooms = ["Woonkamer","Keuken","Badkamer","Slaapkamer"];
-export const corners = [[-2.45,-2.05],[2.45,-2.05],[-2.45,2.05],[2.45,2.05]];
+
 const cream="#fff1ce", timber="#794932", gold="#ffb83d", clay="#cb593b";
 const leaves=["#386e48","#589a45","#94bd42","#c3d752"];
 const books=["#414e65","#b45436","#f2af4b","#478e83","#efe3bb"];
@@ -49,17 +49,20 @@ export function workshop() {
       parts.get(shape)!.push({matrix,color:new T.Color(color).multiplyScalar(.94+random()*.1)});
     };
     const box=pen("block"), ball=pen("ball"), soft=pen("soft"), disk=pen("disk"), pot=pen("pot");
-    function plant(x:number,y:number,z:number,size=1,model="pilea"){
+    function plant(x:number,y:number,z:number,size=1,model="pilea",level=5,condition="",container="clay"){
       const slim=model==="sansevieria", wide=model.startsWith("monstera");
-      pot(clay,x,y+.16*size,z,.4*size,.32*size,.4*size);
-      disk("#ec8952",x,y+.31*size,z,.44*size,.07*size,.44*size);
+      const blue=container==="zee";
+      pot(blue?"#457aa6":clay,x,y+.16*size,z,.4*size,.32*size,.4*size);
+      disk(blue?"#84b7ce":"#ec8952",x,y+.31*size,z,.44*size,.07*size,.44*size);
       disk(timber,x,y+.35*size,z,.36*size,.02*size,.36*size);
-      for(let i=0;i<9;i++){
-        const a=i*2.4, height=size*(.36+random()*.42);
+      for(let i=0;i<[0,2,3,5,7,9][level];i++){
+        const a=i*2.4, height=size*(.36+random()*.42)*(.42+.115*level);
         const radius=size*(slim?.07:.16);
         const green=model==="calathea" ? ["#35403f","#6d9367","#937481"] : leaves;
-        ball(green[i%green.length],x+radius*Math.sin(a),y+.34*size+height*.39,z+radius*Math.cos(a),
-          size*(wide?.38:slim?.09:.24),height*(slim?1.6:1),size*.105,slim?.18:.68,a);
+        const droop=["drooping","wilting","critical"].includes(condition);
+        const color=["wilting","critical"].includes(condition)?"#b69552":green[i%green.length];
+        ball(color,x+radius*Math.sin(a),y+.34*size+height*(droop?.22:.39),z+radius*Math.cos(a),
+          size*(wide?.38:slim?.09:.24),height*(slim?1.6:1),size*.105,droop?1.14:slim?.18:.68,a);
       }
     }
     return {parts,box,ball,soft,pot,disk,plant};
@@ -155,10 +158,29 @@ export function workshop() {
       plant(-.96,.1,2.32,1.25);plant(2.86,.1,1.85,1.6);
     });
   }
-  function room(index:number,value:string,objects:HouseObject[]) {
+  function room(index:number,value:string,objects:(HouseObject & ReturnType<typeof itemDisplay>)[]) {
     const p=interiors[interiorID(value)];
     const bath=index===2;
     const group=build(({box,soft,ball,disk,pot,plant})=>{
+      if(index>=4){
+        const garden=index===5;
+        box(timber,0,-.2,0,4.8,.42,4);
+        box(garden?"#88a95a":p.floor,0,.02,0,4.77,.09,3.97);
+        if(garden){
+          box("#845e45",-1.52,.13,-.74,1.23,.2,1.59);
+          for(let i=0;i<8;i++)ball("#94af51",-1.91+i*.1,.24,-1.2+random(),.26,.33,.29);
+          for(let i=0;i<5;i++)soft("#e1c18e",.11,.075,-1.6+i*.72,.83,.06,.56,0,i*.09);
+        }else{
+          for(const x of [-2.16,-1.45,-.74,.0,.74,1.45,2.16])box(p.wood,x,.48,-1.83,.12,.92,.12);
+          for(const y of [.36,.95])box(p.wood,0,y,-1.83,4.48,.1,.15);
+        }
+        box(p.wood,-.98,.52,-.82,1.31,.15,.58);
+        for(const x of [-1.54,-.43])box(timber,x,.28,-.82,.11,.52,.46);
+        disk(p.wood,.89,.59,-.79,1.18,.14,1.01);
+        disk(timber,.89,.31,-.79,.17,.57,.17);
+        plant(-1.97,.07,-1.43,1.0);
+        return;
+      }
       box(timber,0,-.2,0,4.8,.42,4);
       for(let i=0;i<14;i++)box(bath?"#acced0":p.floor,0,.015,-1.88+i*.288,4.79,.09,.281);
       box(bath?"#bcdee1":p.wall,0,1.36,-1.94,4.8,2.74,.18);
@@ -218,7 +240,7 @@ export function workshop() {
         disk(cream,-1.45,1.52,-1.12,.68,.07,.68);
         ball(timber,-1.45,1.6,-1.12,.19,.13,.17);
         box(p.wood,1.67,1.79,-1.58,1.23,.09,.57);
-        for(let j=0;j<3;j++){
+        for(let j=0;j<2;j++){
           disk(books[j+1],1.32+j*.34,2.05,-1.53,.25,.4,.25);
           disk(timber,1.32+j*.34,2.27,-1.53,.29,.06,.29);
         }
@@ -253,19 +275,38 @@ export function workshop() {
         disk(timber,1.49,1.3,-1.1,.08,.74,.08);
         pot("#ffe3a3",1.49,1.69,-1.1,.64,.48,.64,0,0,Math.PI);
       }
-      const anchors:Record<string,number[]>= [
-        {"raam-1":[-.52,1.2,-1.48],"raam-0":[0,1.2,-1.48],"raam-2":[.52,1.2,-1.48],plank:[1.96,2.27,-1.35],hanger:[-1.89,1.96,-1.4]},
-        {aanrecht:[1.49,1.11,-.86]}, {badrek:[-1.92,1.66,1.31]}, {nachtkast:[.87,.98,-.99]}
-      ][index] as Record<string,number[]>;
-      for(const item of objects){
-        const point=anchors[item.Slot];
-        if(!point)continue;
-        const [x,y,z]=point;
-        if(item.Kind==="plant")plant(x,y,z,.85,item.Model);
-        else pot(item.Model==="blue"?"#457aa6":clay,x,y+.16,z,.4,.32,.4);
-      }
     });
-    group.userData.room=rooms[index];
+    group.userData.room=index;
+    for(const item of objects){
+      const point=anchors[item.Slot];
+      if(!point) continue;
+      const prop=build(({plant,box,disk,pot,ball})=>{
+        if(item.Kind==="plant") plant(0,0,0,.88,item.Model,item.level,item.condition,item.pot);
+        else if(["blue","clay","hanger"].includes(item.Model)){
+          pot(item.Model==="blue"?"#457aa6":clay,0,.16,0,.42,.32,.42);
+          if(item.Model==="hanger") for(const x of [-.15,.15])box(timber,x,.47,0,.028,.42,.028,x);
+        } else if(item.Model==="chair" || item.Model==="shelf"){
+          box(timber,0,.19,0,.64,.09,.33);
+          for(const x of [-.24,.24])box(timber,x,.1,0,.06,.22,.3);
+          if(item.Model==="chair")box(timber,0,.38,-.14,.63,.37,.05);
+        } else if(item.Model==="can"){
+          disk("#45887e",0,.16,0,.35,.31,.35);
+          box("#45887e",.24,.22,0,.25,.072,.072,.34);
+          ball(cream,.37,.28,0,.09,.12,.09);
+        } else if(item.Model.includes("lantern") || item.Model.includes("light")){
+          box("#cc9e53",0,.21,0,.24,.39,.24);
+          box(gold,0,.44,0,.28,.07,.28);
+        } else {
+          // Small keepsake: distinct from a planted or empty pot.
+          box(timber,0,.045,0,.42,.09,.29);
+          for(let i=0;i<5;i++)ball(leaves[i%4],(i-2)*.08,.13+(i%2)*.10,0,.13,.17,.16);
+          ball(item.Model.startsWith("project-")?gold:clay,0,.30,0,.19,.17,.18);
+        }
+      });
+      prop.position.set(...point);
+      prop.userData.item=item.ID;
+      group.add(prop);
+    }
     return group;
   }
   return {outside,room,dispose(){
