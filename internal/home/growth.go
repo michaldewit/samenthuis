@@ -84,12 +84,52 @@ func grow(tx *sql.Tx, a Action, now int64) error {
 			// Preserve original eligibility and rule inputs. Historic chores have no source.
 			_, err = tx.Exec(`insert into growth_source(completion_id,local_day,rule,estimate,task,discretionary,base,boost,percent) select ?,g.local_day,g.rule,g.estimate,g.task,g.discretionary,g.base,g.boost,g.percent
    from completion c join growth_source g on g.completion_id=c.id where c.occurrence_id=? order by c.rowid desc limit 1`, id, a.Target)
+			if err == nil {
+				if e := tx.QueryRow("select local_day from growth_source where completion_id=?", id).Scan(&date); e != nil && e != sql.ErrNoRows {
+					return e
+				}
+			}
 		} else {
 			boost, e := occurrenceCloud(tx, a.Target, time.UnixMilli(at))
 			if e != nil {
 				return e
 			}
-			_, err = tx.Exec("insert into growth_source(completion_id,local_day,rule,estimate,task,discretionary,base,boost,percent) values(?,?,1,?,?,?,?,?,?)", id, date, estimate, task, extra, drops(estimate), boost.ID, max(100, boost.Percent))
+			base := drops(estimate)
+			if extra != 0 {
+				// Keep the old dynamically calculated rows (1) intact. New
+				// discretionary rows (2) store their permanent daily allowance.
+				var oldDay string
+				var oldBase int
+				e := tx.QueryRow(`select g.local_day,g.base from growth_source g join completion c on c.id=g.completion_id
+ where c.occurrence_id=? and g.discretionary=2 order by c.rowid limit 1`, a.Target).Scan(&oldDay, &oldBase)
+				switch e {
+				case nil:
+					date, base, extra = oldDay, oldBase, 2
+				case sql.ErrNoRows:
+					var legacy, used int
+					var category string
+					e = tx.QueryRow(`select category,
+ exists(select 1 from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id=? and g.discretionary=1),
+ (select count(distinct c.occurrence_id) from growth_source g join completion c on c.id=g.completion_id where g.task=? and g.local_day=? and g.discretionary>0)
+ from task where id=?`, a.Target, task, date, task).Scan(&category, &legacy, &used)
+					if e != nil {
+						return e
+					}
+					if category != "Katten" && legacy == 0 {
+						extra = 2
+						switch used {
+						case 0:
+						case 1, 2:
+							base = max(2, base/(used+1))
+						default:
+							base = 0
+						}
+					}
+				default:
+					return e
+				}
+			}
+			_, err = tx.Exec("insert into growth_source(completion_id,local_day,rule,estimate,task,discretionary,base,boost,percent) values(?,?,1,?,?,?,?,?,?)", id, date, estimate, task, extra, base, boost.ID, max(100, boost.Percent))
 		}
 		if err != nil {
 			return err
@@ -134,7 +174,7 @@ func reconcile(tx *sql.Tx, date string, now int64) error {
   where g.local_day=? and c.undone_at is null and g.rule=1
  ), split as (
   select l.*,m.seat,count(*) over(partition by l.completion_id) as people,
-  case when not discretionary or repeat=1 then base+min(base/4,(base*(percent-100)+50)/100) else max(2,base/repeat) end as amount
+  case when discretionary=2 then base when not discretionary or repeat=1 then base+min(base/4,(base*(percent-100)+50)/100) else max(2,base/repeat) end as amount
   from live l join effort e on e.completion_id=l.completion_id join member m on m.id=e.person
   where e.minutes>0 or (e.person=l.performer and not exists(select 1 from effort f where f.completion_id=l.completion_id and f.minutes>0))
  )
@@ -146,7 +186,7 @@ func reconcile(tx *sql.Tx, date string, now int64) error {
  select 1,?,0,?,max(?) from member m
  where not exists(select 1 from absence a where a.member_id=m.id and ? between a.from_day and a.through_day)
  having count(*)>0 and (select count(*) from member)=2 and
- count(*)=sum(exists(select 1 from growth_credit g where g.seat=m.seat and g.local_day=?))`, date, date, sunlight, date, date)
+ count(*)=sum(exists(select 1 from growth_credit g where g.seat=m.seat and g.local_day=? and g.units>0))`, date, date, sunlight, date, date)
 	if err != nil {
 		return err
 	}
