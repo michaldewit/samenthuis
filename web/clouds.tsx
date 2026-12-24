@@ -7,10 +7,14 @@ export type Cloud = {
 };
 
 export const cloudNames: Record<string,string> = {
-  stapel:"Stapelwolk", regen:"Regenwolk", storm:"Stormwolk", sluier:"Sluierwolk", inhaal:"Inhaalbonus"
+  zon:"Zonneschijn", stapel:"Stapelwolk", regen:"Regenwolk", storm:"Stormwolk", sluier:"Sluierwolk", inhaal:"Inhaalbonus"
 };
 
 export function CloudShape({type}:{type:string}) {
+  if(type==="zon") return <g transform="translate(34 24)">
+    <circle r="14" fill="#ffc342" stroke="#c77716" strokeWidth="2"/>
+    {Array.from({length:8},(_,i)=><path key={i} transform={`rotate(${45*i})`} d="M0 -19V-23" stroke="#c77716" strokeWidth="4" strokeLinecap="round"/>)}
+  </g>;
   return type==="sluier" ?
     <path d="M5 19q12-15 41-12L34 12q20-5 30 3-25 0-36 8H5Zm17 7q22-10 40-8-8 7-30 10Z" fill="#f8f2ff" stroke="#74629d" strokeWidth="2"/> :
     <>
@@ -24,22 +28,27 @@ export function CloudShape({type}:{type:string}) {
 export function CloudChip({event}:{event:Cloud}) {
   return <span className="cloudChip" title={event.Label} aria-label={event.Label+" · "+event.Percent+" procent"}>
     {event.ID!=="inhaal" && <svg viewBox="0 0 68 49" aria-hidden="true"><CloudShape type={event.ID}/></svg>}
-    ×{(event.Percent/100).toLocaleString("nl-NL")}
+    ×{(event.Percent/100).toLocaleString("nl-NL",{minimumFractionDigits:2})}
   </span>;
 }
-
-export const cloudFocus: Record<string,string> = {
-  stapel:"Kleine klusjes", regen:"Schoonmaak en was",
-  storm:"Grote klussen", sluier:"Organisatie"
-};
 
 // The sky fits the available air above the street, independent of the crop on the houses.
 export function StreetSky({type}:{type:string}) {
   const storm=type==="storm";
   const wet=storm || type==="regen";
-  return <svg className="streetSky" data-weather-cloud={type} aria-hidden="true"
+  return <>
+    {type==="zon" && <svg className="sunDisc" viewBox="106 8 178 178" aria-hidden="true">
+        <circle cx="195" cy="97" r="85" fill="#fff6bf" opacity=".24"/>
+        <circle cx="195" cy="97" r="64" fill="#fff4b3" opacity=".52"/>
+        <circle cx="195" cy="97" r="47" fill="#ffca49"/>
+        {Array.from({length:12},(_,i)=><path key={i} transform={`rotate(${30*i} 195 97)`}
+          d="M195 28V16" stroke="#fffcda" strokeWidth="6" strokeLinecap="round"/>)}
+      </svg>}
+    <svg className="streetSky" data-weather-cloud={type} aria-hidden="true"
       viewBox="0 0 400 310" preserveAspectRatio="none">
-    {wet ? <>
+    {type==="zon" ? <>
+      <path d="M266 78q10 0 16 8 5-11 17-12m-24 34q8 0 12 6 6-8 14-8" stroke="#5278a4" strokeWidth="3" fill="none" strokeLinecap="round"/>
+    </> : wet ? <>
       <path fill={storm?"#99a1c4":"#bdd6ed"}
         d="M0 92Q12 53 62 60C70 26 106 24 128 32Q163 -9 216 22Q255 -16 320 14L400 0V94Q365 118 320 102T233 104Q192 122 130 101T0 92"/>
       <path fill={storm?"#6d77a2":"#95b7d9"}
@@ -69,5 +78,5 @@ export function StreetSky({type}:{type:string}) {
       <path d="M64 65Q138 19 203 16M155 104Q247 52 314 40M285 154L399 120"
         fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round"/>
     </>}
-  </svg>;
+  </svg></>;
 }

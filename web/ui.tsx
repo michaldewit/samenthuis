@@ -1,4 +1,4 @@
-import { StreetSky, cloudFocus, type Cloud } from "./clouds";
+import { StreetSky, CloudShape, type Cloud } from "./clouds";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   ArrowLeft, CalendarDays,
@@ -221,14 +221,13 @@ export function Hero({
     <section className="hero" data-sky={cloud?.ID}>
       {cloud && <StreetSky type={cloud.ID}/> }
       <Street growing={growing} cloud={cloud?.ID} home={home} onHouse={onHouse}/>
+      {cloud && <button className="heroCloud" aria-haspopup="dialog" onClick={onCloud}
+        aria-label={`Spelweer · ${cloud.Label} · ${cloud.Effect} · uitleg`}>
+        <svg aria-hidden="true" viewBox="0 0 68 49"><CloudShape type={cloud.ID}/></svg>
+      </button>}
       <div className="intro">
         <h1 tabIndex={-1}>Vandaag</h1>
         <p>{date(today)}</p>
-        {cloud && <button className="heroCloud" aria-haspopup="dialog" onClick={onCloud}
-          aria-label={`Virtuele ${cloud.Label.toLowerCase()} · ${cloud.Effect} · uitleg`}>
-          <span><strong>{cloud.Label}</strong>{cloudFocus[cloud.ID]}</span>
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2"/></svg>
-        </button>}
         <div className="progress">
           <div>
             <strong>

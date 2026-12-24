@@ -222,20 +222,25 @@
   mask-image:linear-gradient(to right,transparent,#000 22%);
 }
 .hero[data-sky] .street {z-index:0}
-.hero[data-sky] .progress {margin-top:10px}
+.hero[data-sky="zon"] {background:linear-gradient(108deg,#eaf3ff 12%,#c6e8ff 55%,#93d2ff)}
 .heroCloud {
-  pointer-events:auto;justify-content:space-between;gap:5px;max-width:100%;margin-top:6px;
-  padding:4px 8px;border-radius:12px;background:#ffffffdf;color:#304d74;
-  text-align:left;font-size:.79rem;line-height:1.3;font-weight:530;
+  position:absolute;right:6px;top:4px;width:44px;height:44px;padding:0;border:0;
+  background:transparent;border-radius:50%;z-index:1;
 }
-.heroCloud strong {display:block;color:#183460;font-size:.86rem}
-.heroCloud:hover {background:white}
+.heroCloud svg {
+  width:34px;height:34px;box-sizing:border-box;padding:5px;border-radius:50%;
+  background:#fffffff2;box-shadow:0 2px 6px #26457724;
+}
+.heroCloud:hover svg {background:#fff;box-shadow:0 2px 8px #26457747}
+.hero[data-sky] .streetSky {height:83%}
+.sunDisc {position:absolute;top:5%;right:30%;height:39%;width:auto;transform:translateX(50%);pointer-events:none}
+.shortDrops {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 .dropQuote {display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
 .dropQuote .cloudChip {margin:0;font-size:.76rem}
 @media (min-width:641px) {
   .hero[data-sky] .street {height:auto;width:min(55%,520px)}
   .streetSky {height:94%;width:min(57%,530px)}
-  .streetSky circle {transform-box:fill-box;transform-origin:center;transform:scaleX(.56)}
-  .heroCloud span {display:flex;gap:7px;align-items:baseline}
+  .streetSky > circle {transform-box:fill-box;transform-origin:center;transform:scaleX(.56)}
+  .sunDisc {right:min(29%,270px);height:46%}
 }
 .forecast .dropQuote {display:flex;color:var(--muted);margin-top:3px}
