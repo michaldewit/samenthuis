@@ -77,7 +77,7 @@ func TestCaughtUpAfterAbsence(t *testing.T) {
 	}
 	late, err := occurrenceCloud(h.d, "inhalen", at)
 	if err != nil || late.ID != "inhaal" || boosted(10, late) != 12 {
-		t.Fatal(late, err)
+		t.Fatalf("id=%q percent=%d drops=%d err=%v", late.ID, late.Percent, boosted(10, late), err)
 	}
 	if _, err := h.d.Exec("insert into absence values('vakantie',?,?,?)", h.a, day(original), day(original.AddDate(0, 0, 1))); err != nil {
 		t.Fatal(err)
@@ -89,6 +89,17 @@ func TestCaughtUpAfterAbsence(t *testing.T) {
 	if cloudOn(original).ID != cloudOn(original.Add(4*time.Hour)).ID {
 		t.Fatal("Amsterdamse dag veranderde bij klokwissel")
 	}
+	if _, err = h.d.Exec("delete from absence where id='vakantie'"); err != nil {
+		t.Fatal(err)
+	}
+	a := Action{ID: token(), Epoch: h.epoch, Version: 1, Kind: "done", Target: "inhalen"}
+	if code := applyAt(h.d, h.a, a, at); code != 200 {
+		t.Fatal(code)
+	}
+	if got := h.garden(h.a).Plants[1].Total; got != 12 {
+		t.Fatalf("confirmed catch-up = %d", got)
+	}
+
 }
 
 func TestCloudCatalogueYear(t *testing.T) {
@@ -134,7 +145,7 @@ func TestCloudCatalogueYear(t *testing.T) {
 	if len(totals) != 5 {
 		t.Fatal(totals)
 	}
-	for i, p := range map[int]int{2: 0, 4: 10, 6: 15, 8: 20, 90: 20} {
+	for i, p := range map[int]int{2: 0, 4: 110, 6: 115, 8: 120, 90: 120} {
 		e := catchup(Rule{Kind: "daily"}, start, start, start.AddDate(0, 0, i), "")
 		if e.Percent != p {
 			t.Fatal(i, e)

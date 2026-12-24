@@ -75,7 +75,7 @@ func catchup(rule Rule, start, original, today time.Time, end string) cloudEvent
 		for i := range 3 {
 			if !today.Before(next.AddDate(0, 0, 7-i*2)) {
 				e := cloudCatalog["inhaal"]
-				e.Percent = 20 - i*5
+				e.Percent = 120 - i*5
 				return e
 			}
 		}
