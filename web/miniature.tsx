@@ -202,17 +202,31 @@ export default function Miniature({worldBack,title,tasks,today,enter,cloud,house
       ray.setFromCamera(pointer,camera);
       const id=current.current;
       const hit=ray.intersectObjects(id===-2?[house]:interiors.filter(r=>r.visible),true)[0];
-      if(!hit)return;
-      if(id===-2)show(-1);
-      else if(id===-1){
-        const room=hit.object.parent?.userData.room ?? hit.object.parent?.parent?.userData.room;
+      if(id===-2){
+        if(hit)show(-1);
+      } else if(id===-1){
+        const room=hit?.object.parent?.userData.room ?? hit?.object.parent?.parent?.userData.room;
         if(typeof room==="number")show(room);
       } else {
-        const prop=hit.object.parent?.userData.item;
-        if(typeof prop==="string"){
-          const item=props.find((object)=>object.ID===prop);
-          if(item)propClick.current(prop,item.Slot);
+        const prop=hit?.object.parent?.userData.item;
+        let picked=props.find(object=>object.ID===prop);
+        if(!picked){
+          // Small plants can be narrower than a fingertip. Use the nearest
+          // projected occupied anchor within the same 44 px touch area.
+          let nearest=22;
+          for(const object of props){
+            if(!slotsByRoom[id]?.includes(object.Slot))continue;
+            const point=new T.Vector3(...anchors[object.Slot]);
+            point.y+=.20;
+            interiors[id].localToWorld(point).project(camera);
+            const distance=Math.hypot((pointer.x-point.x)*rect.width/2,(pointer.y-point.y)*rect.height/2);
+            if(distance<nearest){
+              nearest=distance;
+              picked=object;
+            }
+          }
         }
+        if(picked)propClick.current(picked.ID,picked.Slot);
       }
     };
     const resize=new ResizeObserver(()=>{

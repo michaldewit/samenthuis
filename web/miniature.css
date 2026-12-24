@@ -97,7 +97,7 @@
 .miniatureCanvas:is([data-weather=regen],[data-weather=storm]) .meadow {filter:brightness(.83) saturate(.6)}
 .miniature .miniatureNav button.primary {background:#205ce0;color:white}
 .miniature .miniatureNav button[aria-label] {display:grid;place-items:center;border-radius:50%;background:#e6eee8;color:#25455f}
-.sheet:has(.miniature) .houseMove button.option {color:#2055aa;background:#f2f6fc}
+.sheet:has(.miniature) .houseMove button.option {color:#2055aa !important;background:#f2f6fc}
 .sheet:has(.miniature) .roomCompletion {margin:10px 14px;font-size:.9rem;gap:3px;color:#365b4e}
 .miniature .miniatureCanvas[data-view=inside] {
   background:radial-gradient(ellipse at 50% 50%,#ffeccc 10%,transparent 65%),
