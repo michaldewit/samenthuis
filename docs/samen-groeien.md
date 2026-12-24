@@ -171,3 +171,15 @@ Applicatiebron f10d071 en herstelproef 310a73b. Go-race en vet slaagden, inclusi
 De gehoste [PR-run](https://github.com/michaldewit/samenthuis/actions/runs/51522415656) startte geen jobs door facturatie. WebKit, Android KVM, iOS Simulator en de volledige gehoste gate blijven onbevestigd.
 
 Trivy vond geen hoge of kritieke bevindingen in de bron van 310a73b en in het Go-programma in een lokaal scratch-image. Het officiële multistage-image is niet gebouwd wegens beperkte schijfruimte.
+
+### Zon en compacte straat · PR #23
+
+Vanaf de Amsterdamse plandatum 24 december 2026 geeft positie 3 (vanaf nul) in de achtdaagse cyclus zon ×1,15. Dit geldt voor geplande taken die volgens hun rooster door beiden mogen worden opgepakt (`anyone`). Tijdelijk overnemen verandert de roosterkeuze niet. Positie 0 blijft rustig. Dierenzorg, losse taken en vervolgstappen blijven uitgezonderd. De sterkste bonus geldt met maximaal 25% extra. De proef over 365 dagen in 2027 gaf bij ritmes van één, twee en vier dagen respectievelijk 45.455 → 47.441, 22.795 → 24.201 en 11.910 → 12.769 druppels.
+
+Schema 15 verruimt de toegestane waarden van het bonusveld en kopieert alle geboekte waarden. De CLI kan ook losse kopieën van schema 13 en 14 migreren. Voor rollback horen het vorige programma en de back-up van vóór de upgrade bij elkaar.
+
+[Voor](https://github.com/michaldewit/samenthuis/tree/9bbf4be9aff1e1f0ef342dda721212c907fa6906/groei/2.0-luchten) · [Na](https://github.com/michaldewit/samenthuis/tree/91740cf152e121dd73125e2992c50cc8b2a570ab/groei/zon). In Chromium wordt de lucht per opname gekozen in de snapshot. De bedragen en bevestigingen komen uit de testserver. De rustige lucht laat dezelfde synthetische taken zien. De bonus van een taak hoort bij haar eigen plandatum.
+
+Op abb81cd en de gecorrigeerde testopstelling 1a9b6ad slaagden de bouw, de vijf weerbeelden op 360/400/900/1280, toetsenbord en verbergen, groeireis, offline acceptatie, oude boekingen bij herstel, verdeling na opnieuw afronden en manifestcontrole. Trivy vond geen hoge of kritieke bevindingen in bron en compact testimage van de applicatie. WebKit, Android KVM, iOS Simulator, de officiële multistage-build en de volledige gehoste controle blijven open.
+
+De volledige Go-racetest en vet slaagden, evenals de Pixel 7-browserproef met twee bewoners, drie unieke afrondingen, twee conflicten en één open product.
