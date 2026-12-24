@@ -131,3 +131,13 @@ Lokaal geslaagd op a9f44d2 met Chromium en synthetische gegevens: rooms, growth,
 ### Eén plantenbak en herkenbare groeiplanten
 
 [Schermen op 360 en 400 px](https://github.com/michaldewit/samenthuis/tree/565512254bfc9a59d7d9173aad6b017f30d6859c/groei/2.0-plantenbak). Drie groeiplanten delen visueel één bak. Bij een vrije plek, decoratie of sierplant krijgt elk voorwerp weer zijn eigen plek. De afzonderlijke pot in het detail is een illustratie. Plaatsingen, stekjes en eigendom veranderen niet. Bij een wachtende actie blijft de laatst bevestigde conditie zichtbaar. De kamerproef verplaatst in de testweergave de persoonlijke plant naar het keukenraam en controleert groeifase, bladstand en status na selectie.
+
+### Druppels op de takenlijst
+
+Met Samen Groeien zichtbaar tonen Vandaag en Planning het maximum per beurt volgens dezelfde serverfunctie die de basisbeloning bepaalt. De server deelt de werkelijke druppels bij gezamenlijk werk en verlaagt ze bij extra herhalingen. Na bevestiging toont de app het eigen toegekende aantal met een snelkoppeling naar de plant. Zonlicht en bonusgroei voor het huishouden zijn afzonderlijk. Bij verborgen Samen Groeien staan minuten op de takenlijst. Bij tijdsfilter, taakdetails, administratie en Balans blijft tijd beschikbaar.
+
+[Mobiele screenshots op 360 en 400 px en na bevestiging](https://github.com/michaldewit/samenthuis/tree/7b62077de3f55cbd605ca11abca4e52c8d7bbad8/groei/2.0-druppels).
+
+Lokale controles op 2c7e793. De TypeScript/Vite-bouw, Go vet en race, jaarsimulatie, Chromium Pixel, groeireis, kamers, scène, archief, acceptatie, browserherstel, standalone en de gedeelde serverproef zijn uitgevoerd. De bestaande beveiligings- en releasecontroles, synthetische Proxmox- en updateproeven, handtekeningen, afhankelijkheden en Compose-back-up, herstel en rollback zijn geslaagd. Trivy vond geen hoge of kritieke bevindingen in de bron of het gebouwde lokale scratch-image. De officiële multistage-build kwam lokaal ruimte tekort. De containerproef gebruikte dezelfde gebouwde applicatie en UID in een compact scratch-image.
+
+Niet uitgevoerd zijn WebKit, Android KVM en iOS Simulator. De systemd-validator kon niet starten door rechten op de tijdelijke systeemmap. De officiële Renovate-validator kwam binnen de gekozen tijd niet door de installatie. De eigen gateproef voor security-only automerge slaagde voor alle 4096 uitkomsten. GitHub Actions kon door de facturatieblokkade niet starten. De volledige hosted controle blijft het vervolg zodra de minuten terugkeren.
