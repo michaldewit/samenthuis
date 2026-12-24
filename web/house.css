@@ -35,3 +35,11 @@
 .scene-roof .roomWindow {inset:25% 0 23%}
 .scene-roof .roomWindow .street {opacity:.72}
 .scene-shelf .roomWindow {height:32%}
+
+.facadePreview {position:relative;isolation:isolate;overflow:hidden;aspect-ratio:350/225;max-width:389px;margin-inline:auto;border-radius:20px;background:#cfe7ff}
+.facadePreview .street {position:static;display:block;width:100%;height:100%;mask:none}
+.finishOptions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.finishOptions label {font-size:.83rem;color:#405b79;font-weight:600}
+.finishOptions label:first-child {grid-column:1/-1}
+.finishOptions select {margin-top:4px}
+.exterior .primary {width:100%}

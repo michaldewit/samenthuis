@@ -1,3 +1,4 @@
+import { Neighbourhood } from "./facade";
 import { CloudChip, cloudNames, type Cloud } from "./clouds";
 import { GardenShop, RealPlants } from "./shop";
 import { PlantBook } from "./collection";
@@ -495,7 +496,7 @@ function App() {
     }
     if (
       !remember(state!.session.Actor) ||
-      !["done", "buy", "add"].includes(Kind)
+      !["done", "buy", "add", "facade"].includes(Kind)
     )
       return send("actions", a);
     const actor = state!.session.Actor,
@@ -563,7 +564,7 @@ function App() {
   useEffect(() => {
     if (
       sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside", "weather"].includes(sheet) &&
+      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside", "weather", "exterior"].includes(sheet) &&
       !state?.tasks.some(
         (t) => t.id === sheet && ["open", "review"].includes(t.status),
       )
@@ -573,6 +574,7 @@ function App() {
   const tend: Tend = async (Kind, Target, Version, fields) => {
     const session = state?.session;
     if (!session) return;
+    if (Kind === "facade") return act({id:Target,version:Version},Kind,fields.Quantity);
     if (Kind === "vitalityArchive" && fields.Quantity === "confirm") {
       try {
         if (!storage || saving || unsaved.current || !remember(session.Actor) ||
@@ -647,6 +649,7 @@ function App() {
   };
   const household = state?.garden?.Visible ? state.garden.House : undefined;
   const streetHome = household && {
+    facade:household.Facade,season:household.Everyday ? "" : household.Season,
     windows:Object.fromEntries(household.Objects.filter(o=>o.Slot.startsWith("raam-")).map(o=>[[36,9,63][Number(o.Slot.slice(-1))],o.Model])),
     winter: !household.Everyday && household.Season==="winter",
     anniversary: !household.Everyday && household.Anniversary,
@@ -679,7 +682,7 @@ function App() {
                   (!light || t.load === "laag"))),
         ) ?? []);
   return (
-    <>
+    <Neighbourhood.Provider value={streetHome}>
       <header>
         <div className="wrap">
           <button className="brand" onClick={() => visit("Vandaag")}>
@@ -1004,8 +1007,11 @@ function App() {
                   book={state.garden.Book} seat={state.garden.Seat} tend={tend}
                   climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
             )}
-            {sheet === "house" && household && state.garden && (
-              <Sheet back={()=>open("sill")} title="Ons huis" close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel initial={place} garden={state.garden} pending={queue.length>0 || !!saving || !!failed || Boolean(message)} house={household} seat={state.garden.Seat} tend={tend} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense></Sheet>
+            {(sheet === "house" || sheet === "exterior") && household && state.garden && (
+              <Sheet back={()=>open(sheet==="exterior"?"house":"sill")} title={sheet==="exterior"?"Uiterlijk":"Ons huis"} close={close} message={message}><Suspense fallback={<p role="status">Huis openen…</p>}><HousePanel
+                exterior={sheet==="exterior"} edit={()=>open("exterior")}
+                initial={place} garden={state.garden}
+                pending={queue.length>0 || !!saving || !!failed || (sheet!=="exterior" && Boolean(message))} house={household} seat={state.garden.Seat} tend={tend} outside={state.garden.Outside ? ()=>open("outside") : undefined}/></Suspense></Sheet>
             )}
             {sheet === "outside" && household && state.garden?.Outside && (
               <Sheet title="Onze tuin" close={close} message={message}><Suspense fallback={<p role="status">Tuin openen…</p>}>
@@ -1806,7 +1812,7 @@ function App() {
         )}
       </main>
       {state && <Dock mobile view={view} choose={visit} />}
-    </>
+    </Neighbourhood.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

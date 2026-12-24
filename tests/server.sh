@@ -27,6 +27,8 @@ elif [[ ${1:-} == growth ]]; then
   node tests/growth-journey.mjs
 elif [[ ${1:-} == clouds ]]; then
   node tests/clouds.mjs
+elif [[ ${1:-} == facade ]]; then
+  node tests/facade.mjs
 elif [[ ${1:-} == rooms ]]; then
   node tests/rooms.mjs
 elif [[ ${1:-} == scene ]]; then
@@ -43,6 +45,15 @@ fi
 "$tmp/st" backup "$tmp/export.db"
 ST_DB="$tmp/restore.db" "$tmp/st" restore "$tmp/export.db"
 test -s "$tmp/restore.db"
+if [[ ${1:-} == facade ]]; then
+  python3 - "$tmp/restore.db" <<'PYTHON'
+import sqlite3
+import sys
+with sqlite3.connect(sys.argv[1]) as db:
+    assert db.execute("SELECT facade, facade_version FROM house_state").fetchone() == (
+        "land.zand.rood.linnen.bloei", 5)
+PYTHON
+fi
 if [[ ${1:-} == clouds ]]; then
   python3 - "$tmp/live.db" "$tmp/restore.db" <<'PYTHON'
 import sqlite3

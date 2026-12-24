@@ -1,5 +1,7 @@
+import { Neighbourhood, fields, presets, defaults } from "./facade";
+import { Street } from "./Street";
 import { Archive, Fence, Undo2, Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useContext } from "react";
 import { SpeciesArt } from "./collection";
 import { DecorIcon } from "./shop";
 import { PlantArt } from "./botany";
@@ -10,6 +12,7 @@ import "./house.css";
 type Slot = { ID:string; Room:string; Label:string; Gate:number };
 export type HouseObject = {ID:string;Name:string;Kind:string;Model:string;Slot:string;Seat:number};
 export type House = {
+  Facade:string; FacadeVersion:number;
   Version:number; Mature:number; Everyday:boolean; FirstContribution:boolean; Anniversary:boolean;
   Season:string; Undo:string; Slots:Slot[]; Objects:HouseObject[];
   Chapters?: Chapter[];
@@ -21,7 +24,7 @@ const plantNames: Record<string,string> = {
   clay:"Kleipot",blue:"Keramieken pot",hanger:"Hangpot",shelf:"Eiken plank",can:"Gieter",chair:"Tuinbankje",garland:"Raamslinger",lantern:"Seizoenslantaarn",variegated:"Bonte bladvariant",
 };
 const label = (o:HouseObject) => o.Name || plantNames[o.Model] || (o.Model.startsWith("project-") ? "Projectdecoratie" : o.Model);
-export default function HousePanel({ house, seat, tend, outside, garden, pending, initial }: {garden:Garden; pending:boolean; initial:string; house:House;seat:number;tend:Tend;outside?:()=>void}) {
+export default function HousePanel({ exterior, edit, house, seat, tend, outside, garden, pending, initial }: {exterior:boolean;edit:()=>void;garden:Garden; pending:boolean; initial:string; house:House;seat:number;tend:Tend;outside?:()=>void}) {
  const [chapterID, pickChapter] = useState("");
  const [room, choose] = useState("Woonkamer");
  const [focus, highlight] = useState(initial);
@@ -55,6 +58,7 @@ export default function HousePanel({ house, seat, tend, outside, garden, pending
    const {level,condition,summary}=plantSnapshot(garden,plant);
    return {name:description(o)+" · "+summary,art:<PlantArt seat={plant.Seat} level={level} state={condition?.State}/>};
  };
+ if(exterior) return <Exterior house={house} pending={pending} tend={tend}/>;
  return <div className="ourHouse">
   <label className="chapterPicker">Ruimte
     <select aria-label="Ruimte of Hoofdstuk" value={chapterID || room} onChange={event=>{
@@ -87,15 +91,14 @@ export default function HousePanel({ house, seat, tend, outside, garden, pending
     {outside&&<button aria-label="Onze tuin en herinneringen" onClick={outside}><Fence/>Tuin</button>}
     {house.Undo&&<button aria-label="Verplaatsing ongedaan maken" title="Verplaatsing ongedaan maken"
       onClick={()=>void tend("homeUndo",house.Undo,house.Version,{})}><Undo2/></button>}
-    <button aria-label="Uiterlijk" aria-expanded={extra==="look"} onClick={()=>{setMoving("");showExtra(extra==="look"?"":"look")}}><Settings2/></button>
+    <button aria-label="Uiterlijk" onClick={edit}><Settings2/></button>
   </div>
   {!item && (extra==="storage" ? <section className="roomPanel">
     <strong>Planten en decoratie in opslag</strong>
     {stored.length ? stored.map(o=><button className="option" key={o.ID} onClick={()=>{
       setMoving(o.ID);setSelected(selectedSlot && selectedSlot.Gate<=house.Mature?selectedSlot.ID:shows.find(s=>s.Gate<=house.Mature)?.ID??"opslag");
     }}>{description(o)} verplaatsen</button>):<p>Alles heeft al een plek.</p>}
-  </section> : extra==="look" ?
-    <button className="option" onClick={()=>void tend("homeLook","home",house.Version,{Enabled:!house.Everyday})}>{house.Everyday?"Seizoensuiterlijk tonen":"Dagelijks uiterlijk gebruiken"}</button> :
+  </section> :
     shows.length>0 && <div className="roomSlots">
       {shows.length===1 ? !selectedSlot && <button className="singleSpot" onClick={()=>pointTo(shows[0].ID)}>
         {shows[0].Label} · {shows[0].Gate>house.Mature?"nog gesloten":house.Objects.find(o=>o.Slot===shows[0].ID)?.Name || "Vrije plek"}
@@ -132,4 +135,40 @@ export default function HousePanel({ house, seat, tend, outside, garden, pending
    <button type="button" onClick={()=>setMoving("")}>Terug</button>
   </form>}</div>
  </div>;
+}
+
+function Exterior({house,pending,tend}:{house:House;pending:boolean;tend:Tend}) {
+  const home=useContext(Neighbourhood)!;
+  const [draft,setDraft]=useState({value:house.Facade ?? defaults,version:house.FacadeVersion});
+  const parts=draft.value.split(".");
+  const changed=draft.value!==house.Facade;
+  const stale=draft.version!==house.FacadeVersion && changed;
+  function update(index:number,value:string){
+    const next=[...parts];
+    next[index]=value;
+    if(index===0 && parts[1]===presets[parts[0]]) next[1]=presets[value];
+    setDraft({value:next.join("."),version:changed?draft.version:house.FacadeVersion});
+  }
+  return <div className="ourHouse exterior">
+
+    <div className="facadePreview" aria-label="Voorbeeld van de gevel" role="img">
+      <Street preview home={{...home,facade:draft.value}}/>
+    </div>
+    <div className="finishOptions">
+      {fields.map((field,i)=><label key={field.label}>{field.label}
+        <select autoFocus={i===0} aria-label={field.label} value={parts[i]} onChange={e=>update(i,e.target.value)}>
+          {Object.entries(field.choices).map(([key,name])=><option value={key} key={key}>{name}</option>)}
+        </select>
+      </label>)}
+    </div>
+    {stale ? <button className="option" onClick={()=>setDraft({value:house.Facade,version:house.FacadeVersion})}>
+      Gevel gewijzigd · nieuwste versie laden
+    </button> : <button className="primary" disabled={pending || !changed || !draft.version}
+      onClick={()=>void tend("facade","home",draft.version,{Quantity:draft.value})}>
+      {pending?"Wacht op synchronisatie":changed?"Gevel opslaan":"Huidige gevel"}
+    </button>}
+    <button className="option" disabled={pending} onClick={()=>void tend("homeLook","home",house.Version,{Enabled:!house.Everyday})}>
+      {house.Everyday?"Seizoensuiterlijk tonen":"Dagelijks uiterlijk gebruiken"}
+    </button>
+  </div>;
 }

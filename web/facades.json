@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "fields": [
+    {"label":"Huis","choices":{"gracht":"Grachtenpand","dertig":"Jaren 30","rij":"Modern rijtjeshuis","land":"Landelijk"}},
+    {"label":"Gevel","choices":{"blauw":"Delftsblauw","steen":"Baksteen","zand":"Zandsteen","salie":"Saliegroen"}},
+    {"label":"Voordeur","choices":{"inkt":"Nachtblauw","den":"Dennengroen","rood":"Ossenbloed","oker":"Okergeel"}},
+    {"label":"Gordijnen","choices":{"open":"Geen","linnen":"Linnen","perzik":"Perzik","zee":"Zeegroen"}},
+    {"label":"Bloembakken","choices":{"groen":"Groen","bloei":"In bloei","vrij":"Geen"}}
+  ],
+  "walls":{"blauw":["#5c8ef5","#3967d6"],"steen":["#cf735b","#a44f46"],"zand":["#f7d8aa","#daa471"],"salie":["#91c5ac","#568f84"]},
+  "doors":{"inkt":"#1d3965","den":"#17544b","rood":"#8e3843","oker":"#eba932"},
+  "fabric":{"linnen":"#ffeac4","perzik":"#ffa68e","zee":"#79c9bb"},
+  "presets":{"gracht":"blauw","dertig":"steen","rij":"salie","land":"zand"}
+}

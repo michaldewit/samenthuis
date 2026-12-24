@@ -38,6 +38,7 @@ export function StreetSky({type}:{type:string}) {
   const wet=storm || type==="regen";
   return <>
     {type==="zon" && <svg className="sunDisc" viewBox="106 8 178 178" aria-hidden="true">
+        <path className="moon" fill="#fff0bf" d="M211 44a55 55 0 1 0 36 73 49 49 0 0 1-36-73ZM238 44l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/>
         <circle cx="195" cy="97" r="85" fill="#fff6bf" opacity=".24"/>
         <circle cx="195" cy="97" r="64" fill="#fff4b3" opacity=".52"/>
         <circle cx="195" cy="97" r="47" fill="#ffca49"/>

@@ -41,3 +41,38 @@ func TestHouseSwapUndoAndGate(t *testing.T) {
 		t.Fatal("storage")
 	}
 }
+
+func TestFacadeRevision(t *testing.T) {
+	h := household(t)
+	read := func() *House {
+		v, err := readHouse(h.d, 1, h.a, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	first := read()
+	if first.Facade != "gracht.blauw.inkt.open.groen" {
+		t.Fatal(first.Facade)
+	}
+	a := Action{ID: token(), Epoch: h.epoch, Kind: "facade", Target: "home", Version: 1, Quantity: "dertig.steen.den.linnen.bloei"}
+	for range 2 {
+		if Apply(h.d, h.a, a) != 200 {
+			t.Fatal("replay")
+		}
+	}
+	a.ID = token()
+	if Apply(h.d, h.b, a) != 409 {
+		t.Fatal("stale")
+	}
+	a.ID = token()
+	a.Version = 2
+	a.Quantity = "rij.ongeldig.inkt.open.groen"
+	if Apply(h.d, h.a, a) != 400 {
+		t.Fatal("invalid")
+	}
+	got := read()
+	if got.Facade != "dertig.steen.den.linnen.bloei" || got.FacadeVersion != 2 || got.Version != first.Version || len(first.Objects) != len(got.Objects) {
+		t.Fatal(got)
+	}
+}
