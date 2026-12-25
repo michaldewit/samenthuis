@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Tend } from "./growth";
+import type { Tend } from "./features/growth";
 
 const flowers = {
   tulp: ["Tulp","#dd6170"],

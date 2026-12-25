@@ -39,6 +39,14 @@ De productiebuild en de Chromium-proeven voor kamers en vensterbank zijn lokaal 
 
 De schermcontrole van de virtuele wolken staat in [Samen Groeien](samen-groeien.md#vier-luchten-op-vandaag).
 
+## Lokale verbetering: eerste gebruik en groeilus
+
+De eerste browserinstelling maakt in één keer twee bewonersaccounts aan en is alleen beschikbaar voor een lege database wanneer `ST_SETUP=on` en de aanvraag van loopback komt. De lokale beheerder kan een wachtwoord opnieuw instellen via een verborgen terminalprompt; bestaande sessies van die bewoner worden ingetrokken. De CLI blijft beschikbaar voor bestaande en headless installaties. Accountschermen en de groeibediening staan onder `web/features`; zadenwinkel, plantenboek, bedankjes en weekoverzicht worden pas geladen wanneer ze nodig zijn. De startbundle ging lokaal van 109,85 naar 104,87 kB gzip; de 3D-scène blijft apart en wordt alleen bij openen geladen.
+
+De vensterbank toont nu voortgang naar het gedeelde daglicht: een bijdrage per bewoner geeft 20 zon. Er is geen reeks of inhaalwerk. De focus keert na sluiten van de vensterbank expliciet terug naar de opener, ook bij een aanraaktik in WebKit.
+
+Gecontroleerd met synthetische data: `go test ./...`, `go vet ./...`, `tests/controle.py`, `tests/dependencies.py`, `tests/server.sh setup`, `growth`, `acceptance`, `android` en `iphone`. `TestResetPasswordChangesCredentialAndRevokesSessions` controleert dat het oude wachtwoord niet meer werkt, sessies worden ingetrokken en het nieuwe wachtwoord wel werkt. De eerste accountinstelling slaagde ook onder iPhone-WebKit-emulatie. Dit is browseremulatie op Windows, geen test op echte telefoons; installatie, OS-meldingen, batterijbesparing, geforceerd stoppen en herstel op fysieke toestellen blijven handmatig open.
+
 Bij Samen Groeien controleert `bash tests/server.sh room-tasks` na de webbuild kamertaken, dezelfde taakafhandeling, offline wachten, SSE op het tweede scherm, één geboekte groeibron en ongedaan maken.
 
 Interieurcollecties · `tests/server.sh facade` controleert beide bewoners, offline opslaan, een verouderd ontwerp en herstel. `tests/server.sh growth` combineert een gekochte pot met Retro en controleert de plaatsing, inventaris en het terugdraaien.

@@ -1,7 +1,7 @@
 import { SeasonArt } from "./seasonArt";
 import { useState } from "react";
 import { CalendarDays, Flower2, Sprout } from "lucide-react";
-import type { Tend } from "./growth";
+import type { Tend } from "./features/growth";
 import "./outside.css";
 
 export type Outside = {

@@ -81,6 +81,7 @@
 .sillButtons {display:flex;flex-wrap:wrap;gap:4px}
 .sillButtons button,.sillAction {min-height:44px;color:#234c80;background:#e1eff9;padding:5px 10px;border-radius:10px}
 .sillPending {padding:8px 10px;background:#fff0d7;border-radius:10px}
+.sunProgress {padding:8px 10px;background:#eaf5eb;border-radius:10px;color:#31553a}
 .sillSetting p {font-size:.875rem;color:#405672;padding-inline:10px}
 .sheetBody .sillPlant p {margin:2px 0;font-size:.9rem}
 .sillPlant p > svg {display:inline-block;margin-right:3px}

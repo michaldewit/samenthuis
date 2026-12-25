@@ -3,12 +3,16 @@ package home
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"github.com/michaldewit/samenthuis/api"
+	"net"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/michaldewit/samenthuis/api"
 )
 
 type Session struct {
@@ -24,11 +28,63 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 	}
 	var mu sync.Mutex
 	var last time.Time
+	m.HandleFunc("GET /api/v1/setup", func(w http.ResponseWriter, r *http.Request) {
+		available := false
+		if os.Getenv("ST_SETUP") == "on" && loopbackRequest(r) {
+			var members int
+			if err := d.QueryRow("select count(*) from member").Scan(&members); err != nil {
+				http.Error(w, "setup status unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			available = members == 0
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(struct {
+			Available bool `json:"available"`
+		}{Available: available}); err != nil {
+			http.Error(w, "setup status unavailable", http.StatusInternalServerError)
+		}
+	})
+	m.HandleFunc("POST /api/v1/setup", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Origin") != origin {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		if os.Getenv("ST_SETUP") != "on" || !loopbackRequest(r) {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		var p struct {
+			Name            string
+			Password        string
+			PartnerName     string
+			PartnerPassword string
+		}
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&p); err != nil {
+			http.Error(w, "invalid setup request", http.StatusBadRequest)
+			return
+		}
+		if err := InitialSetup(d, p.Name, p.Password, p.PartnerName, p.PartnerPassword); err != nil {
+			switch {
+			case errors.Is(err, ErrInvalidAccount):
+				http.Error(w, err.Error(), http.StatusBadRequest)
+			case errors.Is(err, ErrSetupUnavailable):
+				http.Error(w, err.Error(), http.StatusConflict)
+			default:
+				http.Error(w, "account setup failed", http.StatusServiceUnavailable)
+			}
+			return
+		}
+		w.WriteHeader(http.StatusCreated)
+	})
 	m.HandleFunc("POST /api/v1/session", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Origin") != origin {
 			w.WriteHeader(403)
 			return
 		}
+
 		var p struct{ Name, Password string }
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048)).Decode(&p) != nil {
 			w.WriteHeader(400)
@@ -154,6 +210,16 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 	}))
 	m.HandleFunc("GET /api/v1/snapshot", auth(snapshot(d)))
 }
+
+func loopbackRequest(r *http.Request) bool {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
+}
+
 func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, string) {
 	return func(w http.ResponseWriter, r *http.Request, s Session, k string) {
 		tx, err := d.BeginTx(r.Context(), &sql.TxOptions{ReadOnly: true})

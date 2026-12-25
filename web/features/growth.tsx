@@ -1,19 +1,25 @@
-import { PlantArt, type Pot } from "./botany";
-import { WindowCat, WindowFrame } from "./windowArt";
-import { DecorIcon } from "./shop";
-import { stages as health, CatNotice, GrowthSettings, PlantCondition, type Climate } from "./vitality";
+import { PlantArt, type Pot } from "../botany";
+import { WindowCat, WindowFrame } from "../windowArt";
+import { stages as health, CatNotice, GrowthSettings, PlantCondition, type Climate } from "../vitality";
 import { ChevronRight, Droplet, Sprout, Sun } from "lucide-react";
-import { useState } from "react";
-import { Street } from "./Street";
+import { lazy, Suspense, useState } from "react";
+import { Street } from "../Street";
 import "./growth.css";
-import type { Outside } from "./outside";
-import type { House, HouseObject } from "./house";
-import type { Shop } from "./shop";
-import { SpeciesArt, type Book } from "./collection";
-import type { Together } from "./together";
+import type { Outside } from "../outside";
+import type { House, HouseObject } from "../house";
+import type { Shop } from "../shop";
+import type { Book } from "../collection";
+import type { Together } from "../together";
+
+const DecorIcon = lazy(() =>
+  import("../shop").then((module) => ({ default: module.DecorIcon })),
+);
+const SpeciesArt = lazy(() =>
+  import("../collection").then((module) => ({ default: module.SpeciesArt })),
+);
 
 type Plant = { Seat: number; Total: number; Version: number; Name: string; Resident: string; Pots: string[] | null };
-export type Garden = { Seat: number; Version: number; Visible: boolean; Plants: Plant[]; Stages: number[]; SunToday: boolean; Together?: Together; Book?: Book; Shop?: Shop; House?: House; Outside?: Outside; Climate?: Climate };
+export type Garden = { Seat: number; Version: number; Visible: boolean; Plants: Plant[]; Stages: number[]; SunToday: boolean; SunContributors?: number; Together?: Together; Book?: Book; Shop?: Shop; House?: House; Outside?: Outside; Climate?: Climate };
 export type Tend = (kind: string, target: string, version: number, fields: { Title?: string; Enabled?: boolean; Quantity?: string; Minutes?: number; From?: string; Targets?: string[] }) => Promise<void>;
 const species = ["Monstera", "Pannenkoekplant", "Calathea"];
 const stages = ["Zaadje", "Ontkiemd", "Jong plantje", "In de groei", "Volwassen", "Volgroeid"];
@@ -26,12 +32,22 @@ export function SillEntry({ garden, open, pending }: { garden: Garden; open: () 
     garden.Climate?.Shared?.State==="critical" ? shared : personal && personal.Total>shared.Total ? personal : shared;
   const cutting = [shared, personal].find(p=>p?.Pots?.includes("glas"));
   const critical = !pending && [garden.Climate?.Personal, garden.Climate?.Shared].some(p => p?.State === "critical");
+  const sunlight = garden.SunToday
+    ? "Vandaag groeide de gezamenlijke plant door jullie allebei"
+    : garden.SunContributors === undefined
+      ? "Daglichtstatus wordt bijgewerkt"
+      : garden.SunContributors > 0
+      ? "Nog 1 bijdrage voor 20 zon · geen reeks"
+      : "Samen 1 taak per bewoner geeft 20 zon · geen reeks";
   return (
-    <button className="sillEntry panel" onClick={open}>
+    <button className="sillEntry panel" onClick={event => {
+      event.currentTarget.focus({ preventScroll: true });
+      open();
+    }}>
       <span className="sillThumb">{featured.Total || featured.Pots?.length ?
         <PlantArt seat={featured.Seat} state={plantSnapshot(garden,featured).condition?.State} level={levelOf(featured,garden)}/> :
         <Sprout aria-hidden="true" className="sillStart"/>}</span>
-      <span><strong>Onze vensterbank</strong><small>{pending ? "Groei wacht op bevestiging" : critical ? "Een plant kan herstellen" : cutting ? (cutting.Seat ? "Je stekje kan in een pot" : "Jullie stekje kan in een pot") : garden.SunToday ? "Vandaag kreeg de monstera zon" : featured.Seat ? `Jouw plant · ${current(featured)}% tot het volgende stekje` : shared.Total ? `Samen · ${current(shared)}% tot het volgende stekje` : "Bekijk jullie drie planten"}</small></span>
+      <span><strong>Onze vensterbank</strong><small>{pending ? "Groei wacht op bevestiging" : critical ? "Een plant kan herstellen" : cutting ? (cutting.Seat ? "Je stekje kan in een pot" : "Jullie stekje kan in een pot") : garden.SunToday ? "Vandaag kreeg de monstera zon" : featured.Seat ? `Jouw plant · ${current(featured)}% tot het volgende stekje` : shared.Total ? `Samen · ${current(shared)}% tot het volgende stekje` : "Bekijk jullie drie planten"}</small><small>{!pending && sunlight}</small></span>
       <ChevronRight aria-hidden="true"/>
     </button>
   );
@@ -80,8 +96,8 @@ export function WindowScene({garden, pending, active, pick, arrange, selectedSlo
             {warning ? <em>{warning}</em> : plant && <small>{plant.Seat ? <Droplet/> : <Sun/>}{status}</small>}
           </span>
           {plant ? <PlantArt container={!together} seat={plant.Seat} state={condition?.State} level={snapshot!.level}/> :
-            object?.Kind==="plant" ? <SpeciesArt name={object.Model} level={5}/> :
-            object ? <span className="sillObject"><DecorIcon item={object.Model}/></span> : <span className="emptySill">+</span>}
+            object?.Kind==="plant" ? <Suspense fallback={<span className="sillObject"/>}><SpeciesArt name={object.Model} level={5}/></Suspense> :
+            object ? <span className="sillObject"><Suspense fallback={<span/>}><DecorIcon item={object.Model}/></Suspense></span> : <span className="emptySill">+</span>}
         </button>;
       })}
       <WindowCat pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>
@@ -103,6 +119,11 @@ export function Windowsill({ garden, pending, tend, children, arrange }: { child
         {elsewhere.map(p=><button key={p.Seat} aria-pressed={active===p.Seat} onClick={()=>pick(p.Seat)}>{ownerName(p,garden)} · {current(p)}%</button>)}
       </div>}
       {pending && <p className="sillPending" role="status">Wacht op synchronisatie · je ziet de laatst bevestigde groei en conditie.</p>}
+      {!pending && <p className="sunProgress" role="status">{garden.SunToday
+        ? "Daglicht verdiend · beide bewoners hebben bijgedragen. Morgen begint opnieuw."
+        : garden.SunContributors === undefined
+          ? "Daglichtstatus wordt bijgewerkt."
+          : `Samen daglicht verdienen · ${garden.SunContributors} van 2 bewoners hebben bijgedragen. Geen reeks of inhaalwerk.`}</p>}
       {!pending && garden.Climate?.Cat && <CatNotice cat={garden.Climate.Cat}/>}
       <div aria-live="polite" className="plantInspector">
       {garden.Plants.filter(p=>p.Seat===active).map(plant => {

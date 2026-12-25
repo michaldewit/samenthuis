@@ -1,7 +1,7 @@
 import { seasonalArt, SeasonArt } from "./seasonArt";
 import { useState } from "react";
 import { Armchair, Flower2, Lamp, PanelTop, ShowerHead, Sprout } from "lucide-react";
-import type { Tend } from "./growth";
+import type { Tend } from "./features/growth";
 
 type Reward = {ID:string; Scope:string; Name:string; State:string; Cost:number; Version:number};
 type Order = {ID:string; Label:string; State:string; Name:string; Cost:number; Wallet:number; Version:number; Mine:boolean};

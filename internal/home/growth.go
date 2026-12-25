@@ -168,17 +168,18 @@ type Plant struct {
 	Pots                 []string
 }
 type Garden struct {
-	Seat, Version int
-	Visible       bool
-	Plants        []Plant
-	Stages        []int
-	SunToday      bool
-	Together      *Together
-	Book          *Book
-	Shop          *Shop
-	House         *House
-	Outside       *Outside
-	Climate       *GrowthClimate
+	Seat, Version   int
+	Visible         bool
+	Plants          []Plant
+	Stages          []int
+	SunToday        bool
+	SunContributors int
+	Together        *Together
+	Book            *Book
+	Shop            *Shop
+	House           *House
+	Outside         *Outside
+	Climate         *GrowthClimate
 }
 
 func windowsill(d reader, actor string) (Garden, error) {
@@ -196,7 +197,11 @@ func windowsill(d reader, actor string) (Garden, error) {
 		return g, err
 	}
 	g.Stages = stages
-	err = d.QueryRow("select exists(select 1 from growth_credit where seat=0 and local_day=?)", day(time.Now())).Scan(&g.SunToday)
+	today := day(now)
+	err = d.QueryRow("select exists(select 1 from growth_credit where seat=0 and local_day=?)", today).Scan(&g.SunToday)
+	if err == nil {
+		err = d.QueryRow("select count(distinct seat) from growth_credit where seat>0 and local_day=?", today).Scan(&g.SunContributors)
+	}
 	if err != nil {
 		return g, err
 	}

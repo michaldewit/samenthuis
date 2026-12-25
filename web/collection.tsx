@@ -1,6 +1,6 @@
 import { Sheet } from "./ui";
 import { useState } from "react";
-import type { Tend } from "./growth";
+import type { Tend } from "./features/growth";
 import type { Climate } from "./vitality";
 import { PlantArt } from "./botany";
 

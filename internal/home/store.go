@@ -7,12 +7,19 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
-	"github.com/michaldewit/samenthuis/db"
-	_ "github.com/ncruces/go-sqlite3/driver"
-	"golang.org/x/crypto/argon2"
 	"strings"
 	"time"
 	_ "time/tzdata"
+
+	"github.com/michaldewit/samenthuis/db"
+	_ "github.com/ncruces/go-sqlite3/driver"
+	"golang.org/x/crypto/argon2"
+)
+
+var (
+	ErrSetupUnavailable = errors.New("account setup is already complete")
+	ErrInvalidAccount   = errors.New("account names must differ and passwords must be 14–256 bytes")
+	ErrAccountNotFound  = errors.New("account not found")
 )
 
 var zone, _ = time.LoadLocation("Europe/Amsterdam")
@@ -159,16 +166,15 @@ func Ready(d *sql.DB) error {
 	return d.QueryRow("select rev from home,pragma_user_version where user_version=16 and id=1").Scan(&rev)
 }
 func Add(d *sql.DB, name, password string) error {
-	if len(password) < 14 || len(password) > 256 || strings.TrimSpace(name) == "" || len(name) > 48 {
-		return errors.New("controleer naam en wachtwoord (14–256 bytes)")
+	if !validAccount(name, password) {
+		return ErrInvalidAccount
 	}
 	tx, e := d.Begin()
 	if e != nil {
 		return e
 	}
 	defer tx.Rollback()
-	_, e = tx.Exec("insert into member select ?,count(*)+1,?,?,?,0 from member", token(), name, name, hash(password, token()))
-	if e != nil {
+	if e = addMember(tx, name, password); e != nil {
 		return e
 	}
 	if e = catalog(tx); e != nil {
@@ -180,6 +186,82 @@ func Add(d *sql.DB, name, password string) error {
 	}
 	return tx.Commit()
 }
+
+func InitialSetup(d *sql.DB, firstName, firstPassword, secondName, secondPassword string) error {
+	firstName = strings.TrimSpace(firstName)
+	secondName = strings.TrimSpace(secondName)
+	if !validAccount(firstName, firstPassword) ||
+		!validAccount(secondName, secondPassword) ||
+		strings.EqualFold(firstName, secondName) ||
+		firstPassword == secondPassword {
+		return ErrInvalidAccount
+	}
+	tx, err := d.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var members int
+	if err = tx.QueryRow("select count(*) from member").Scan(&members); err != nil {
+		return err
+	}
+	if members != 0 {
+		return ErrSetupUnavailable
+	}
+	if err = addMember(tx, firstName, firstPassword); err != nil {
+		return err
+	}
+	if err = addMember(tx, secondName, secondPassword); err != nil {
+		return err
+	}
+	if err = catalog(tx); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(`insert or ignore into occurrence(id,schedule_id,original_day,slot,due_at,planned,assigned,snapshot)
+		select 'start','T01',?,'dag',?,id,id,'{"minutes":8}' from member where seat=1`,
+		day(time.Now()), time.Now().UnixMilli()); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func validAccount(name, password string) bool {
+	return strings.TrimSpace(name) != "" && len(name) <= 48 && len(password) >= 14 && len(password) <= 256
+}
+
+func addMember(tx *sql.Tx, name, password string) error {
+	_, err := tx.Exec("insert into member select ?,count(*)+1,?,?,?,0 from member", token(), name, name, hash(password, token()))
+	return err
+}
+
+func ResetPassword(d *sql.DB, name, password string) error {
+	name = strings.TrimSpace(name)
+	if !validAccount(name, password) {
+		return ErrInvalidAccount
+	}
+	tx, err := d.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var actor string
+	if err = tx.QueryRow("select id from member where login=? and disabled=0", name).Scan(&actor); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrAccountNotFound
+		}
+		return err
+	}
+	if _, err = tx.Exec("update member set password_hash=? where id=?", hash(password, token()), actor); err != nil {
+		return err
+	}
+	if _, err = tx.Exec("delete from session where actor=?", actor); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func login(d *sql.DB, name, password string) (string, error) {
 	var actor, stored string
 	e := d.QueryRow("select id,password_hash from member where login=? and disabled=0", name).Scan(&actor, &stored)
