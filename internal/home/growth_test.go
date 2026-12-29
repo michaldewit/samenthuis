@@ -185,6 +185,27 @@ func TestDiscretionaryDailyAllowance(t *testing.T) {
 		h.act(h.a, Action{Kind: "done", Target: id})
 		read(id, want)
 	}
+	shared := func(want int) {
+		t.Helper()
+		w, err := wallet(h.d, 0)
+		if err != nil || w.Earned != want {
+			t.Fatalf("shared seeds = %d, want %d, error %v", w.Earned, want, err)
+		}
+	}
+	add("extra-samen", true)
+	other := 10
+	h.act(h.a, Action{Kind: "done", Target: "extra-samen", Other: &other})
+	read("extra-samen", 0)
+	shared(0)
+	add("gepland-zonder-aandeel", false)
+	zero := 0
+	h.act(h.a, Action{Kind: "done", Target: "gepland-zonder-aandeel", Other: &zero})
+	read("gepland-zonder-aandeel", 5)
+	shared(0)
+	add("gepland-samen", false)
+	h.act(h.a, Action{Kind: "done", Target: "gepland-samen", Other: &other})
+	read("gepland-samen", 5)
+	shared(seedsPerSun)
 	h.act(h.a, Action{Kind: "undo", Target: "extra-0", Version: 2})
 	h.at(h.b, now.AddDate(0, 0, 1), Action{Kind: "done", Target: "extra-0", Version: 3}, 200)
 	read("extra-0", 5)
@@ -197,4 +218,25 @@ func TestDiscretionaryDailyAllowance(t *testing.T) {
 	add("gepland", false)
 	h.act(h.b, Action{Kind: "done", Target: "gepland"})
 	read("gepland", 5)
+}
+
+func TestDiscretionaryAllowancePreservesLegacyCredit(t *testing.T) {
+	h := household(t)
+	at := time.Now()
+	for i := 0; i < 5; i++ {
+		id := fmt.Sprintf("legacy-extra-%d", i)
+		if _, err := h.d.Exec("insert into occurrence(id,schedule_id,original_day,slot,due_at,snapshot) values(?,'T01',?,?,?,json_object('minutes',5))", id, day(at), id, at.UnixMilli()); err != nil {
+			t.Fatal(err)
+		}
+		h.at(h.a, at, Action{Kind: "done", Target: id, Version: 1}, 200)
+		if i < 4 {
+			if _, err := h.d.Exec("update growth_source set discretionary=1,base=5 where completion_id=(select id from completion where occurrence_id=?)", id); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	var total, extra int
+	if err := h.d.QueryRow("select sum(units),sum(case when source='legacy-extra-4' then units else 0 end) from growth_credit where seat=1").Scan(&total, &extra); err != nil || total != 11 || extra != 0 {
+		t.Fatalf("legacy and new credits = %d, %d, error %v", total, extra, err)
+	}
 }
