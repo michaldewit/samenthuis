@@ -164,6 +164,8 @@ const Appreciation = lazy(() =>
 const Recap = lazy(() =>
   import("./together").then((module) => ({ default: module.Recap })),
 );
+type TaskOrigin = { kind: "today" } | { kind: "house" | "miniature"; room: string };
+
 function App() {
   const [takeover, setTakeover] = useState<{id: string; version: number}>();
   const [thanks, setThanks] = useState("");
@@ -177,11 +179,11 @@ function App() {
   const [worldTitle,setWorldTitle]=useState("Ons huis");
   const worldBack=useRef<(()=>void)|undefined>(undefined);
   const [miniatureRoom,setMiniatureRoom]=useState("");
-  const [taskReturn, setTaskReturn] = useState<{kind:"house"} | {kind:"miniature"; room:string}>();
+  const [taskRoute, setTaskRoute] = useState<{ id: string; origin: TaskOrigin }>();
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
-    setTaskReturn(undefined);
+    setTaskRoute(undefined);
     if(next==="miniature"){setMiniatureRoom("");setWorldTitle("Ons huis");}
     setSheet(next);
   };
@@ -193,23 +195,29 @@ function App() {
     setMiniatureRoom("");
     open("house");
   };
-  const openRoomTask = (id:string, worldRoom?:string) => {
-    setTaskReturn(worldRoom ? {kind:"miniature",room:worldRoom} : {kind:"house"});
-    setSheet(id);
+  const openTask = (id: string, origin: TaskOrigin = { kind: "today" }) => {
+    setTaskRoute({ id, origin });
+    setSheet("task-detail");
   };
-  const returnToRoom = () => {
-    expandRoomTasks(true);
-    if(taskReturn?.kind==="miniature"){
-      setMiniatureRoom(taskReturn.room);
-      setTaskReturn(undefined);
+  const openRoomTask = (id: string, worldRoom?: string) => {
+    openTask(id, worldRoom ? { kind: "miniature", room: worldRoom } : { kind: "house", room });
+  };
+  const closeTask = () => {
+    const origin = taskRoute?.origin;
+    if (origin && origin.kind !== "today") expandRoomTasks(true);
+    if (origin?.kind === "miniature") {
+      setMiniatureRoom(origin.room);
+      setTaskRoute(undefined);
       setSheet("miniature");
-    } else open("house");
+    } else {
+      if (origin?.kind === "house") chooseRoom(origin.room);
+      open(origin?.kind === "house" ? "house" : "");
+    }
   };
   const [selected, select] = useState("");
   const [owner, filter] = useState("");
   const [recent, track] = useState<Task>();
   const close = () => open("");
-  const closeTask = () => taskReturn ? returnToRoom() : close();
 
   function visit(next: View) {
     close();
@@ -650,16 +658,6 @@ function App() {
       ...fields,
     });
   }
-  useEffect(() => {
-    if (
-      sheet &&
-      !["templates", "filter", "absence", "profile", "add", "sill", "flower", "recap", "book", "shop", "realPlants", "house", "outside", "weather", "exterior", "miniature"].includes(sheet) &&
-      !state?.tasks.some(
-        (t) => t.id === sheet && ["open", "review"].includes(t.status),
-      )
-    )
-      closeTask();
-  }, [state, sheet]);
   const tend: Tend = async (Kind, Target, Version, fields) => {
     const session = state?.session;
     if (!session) return;
@@ -706,7 +704,15 @@ function App() {
       await refresh();
     } catch {notify("Geen verbinding. De foto is niet bevestigd.");}
   }
-  const detailTask = state?.tasks.find(t => t.id === sheet && ["open", "review"].includes(t.status));
+  const detailTask = taskRoute && state?.tasks.find(t => t.id === taskRoute.id && ["open", "review"].includes(t.status));
+  useEffect(() => {
+    // A peer can complete an open task while its detail is on screen.
+    if (!state || !taskRoute || detailTask) return;
+    closeTask();
+    if (taskRoute.origin.kind === "today") {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true }));
+    }
+  }, [state, taskRoute, detailTask]);
   const day = selected || state?.today || "";
   const shopping = state?.items.filter((i) => i.state === "open") ?? [];
   const names = state?.balance.map((b) => b.name) ?? [];
@@ -788,7 +794,7 @@ function App() {
         ) ?? []);
   const taskDetails = (task:Task, current:State) => (
     <TaskDetail t={task} message={message} close={close} cancel={closeTask}
-      back={taskReturn ? returnToRoom : undefined}
+      back={taskRoute && taskRoute.origin.kind !== "today" ? closeTask : undefined}
       growthVisible={!!current.garden?.Visible}
       careStatus={careHint(current.templates.find(template=>template.id===task.template))}
       blocked={!!saving || !!failed || blocked.has(task.id)}
@@ -1582,7 +1588,7 @@ function App() {
                             <button
                               aria-haspopup="dialog"
                               className="taskmain"
-                              onClick={() => open(t.id)}
+                              onClick={() => openTask(t.id)}
                             >
                               <Tile title={t.title} care={t.care} />
                               <span className="copy">

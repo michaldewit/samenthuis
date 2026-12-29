@@ -336,7 +336,7 @@ export default function Miniature({completion,worldBack,title,tasks,today,enter,
           {own(item.Seat) && <button disabled={pending} className="option" onClick={()=>begin(item.ID)}>Verplaatsen</button>}
         </section>}
       </>}
-      {!moving && <RoomTasks room={selected.taskRoom} tasks={tasks} waiting={waiting} openTask={id=>openTask(id,selected.name)} expanded={false}/>}
+      {!moving && <RoomTasks room={selected.taskRoom} tasks={tasks} waiting={waiting} openTask={id=>openTask(id,selected.name)} expanded={selected.name===initialRoom}/>}
       {!moving && completion(selected.taskRoom)}
     </>}
     {carried && moving && !failed && view!==-2 && <form className="roomPanel houseMove" onSubmit={e=>{
