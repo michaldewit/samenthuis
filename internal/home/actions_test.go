@@ -123,13 +123,23 @@ from days`); err != nil {
 	}
 	req := httptest.NewRequest("GET", "/api/v1/snapshot", nil)
 	handler := snapshot(d)
-	b.ResetTimer()
-	for range b.N {
-		recorder := httptest.NewRecorder()
-		handler(recorder, req, Session{Actor: actor}, "")
-		if recorder.Code != 200 {
-			b.Fatalf("snapshot: %d", recorder.Code)
-		}
+	for _, mode := range []struct {
+		name    string
+		visible bool
+	}{{"enabled", true}, {"disabled", false}} {
+		b.Run(mode.name, func(b *testing.B) {
+			if _, err := d.Exec("update plant set visible=?", mode.visible); err != nil {
+				b.Fatal(err)
+			}
+			b.ResetTimer()
+			for range b.N {
+				recorder := httptest.NewRecorder()
+				handler(recorder, req, Session{Actor: actor}, "")
+				if recorder.Code != 200 {
+					b.Fatalf("snapshot: %d", recorder.Code)
+				}
+			}
+		})
 	}
 }
 
