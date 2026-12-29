@@ -1,8 +1,8 @@
-import { roomIDs } from "./roomCatalogue";
+import { roomIDs, rooms } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
-import { tasksInRoom } from "./roomTasks";
+import { RoomTasks, tasksInRoom } from "./roomTasks";
 import { Neighbourhood } from "./facade";
 import { CloudChip, cloudNames, type Cloud } from "./clouds";
 import type { Week as GrowthWeek } from "./together";
@@ -164,7 +164,7 @@ const Appreciation = lazy(() =>
 const Recap = lazy(() =>
   import("./together").then((module) => ({ default: module.Recap })),
 );
-type TaskOrigin = { kind: "today" } | { kind: "house" | "miniature"; room: string };
+type TaskOrigin = { kind: "today" } | { kind: "house" | "miniature" | "rooms"; room: string };
 
 function App() {
   const [takeover, setTakeover] = useState<{id: string; version: number}>();
@@ -181,6 +181,8 @@ function App() {
   const [miniatureRoom,setMiniatureRoom]=useState("");
   const [taskRoute, setTaskRoute] = useState<{ id: string; origin: TaskOrigin }>();
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
+  const [taskRoom, chooseTaskRoom] = useState(rooms[0]);
+  const roomEntry = useRef<HTMLButtonElement>(null);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
     setTaskRoute(undefined);
@@ -211,13 +213,18 @@ function App() {
       setSheet("miniature");
     } else {
       if (origin?.kind === "house") chooseRoom(origin.room);
-      open(origin?.kind === "house" ? "house" : "");
+      if (origin?.kind === "rooms") chooseTaskRoom(origin.room);
+      open(origin?.kind === "house" || origin?.kind === "rooms" ? origin.kind : "");
     }
   };
   const [selected, select] = useState("");
   const [owner, filter] = useState("");
   const [recent, track] = useState<Task>();
   const close = () => open("");
+  const closeRooms = () => {
+    close();
+    requestAnimationFrame(() => roomEntry.current?.focus({ preventScroll: true }));
+  };
 
   function visit(next: View) {
     close();
@@ -793,7 +800,7 @@ function App() {
                   (!light || t.load === "laag"))),
         ) ?? []);
   const taskDetails = (task:Task, current:State) => (
-    <TaskDetail t={task} message={message} close={close} cancel={closeTask}
+    <TaskDetail t={task} message={message} close={taskRoute?.origin.kind === "rooms" ? closeRooms : close} cancel={closeTask}
       back={taskRoute && taskRoute.origin.kind !== "today" ? closeTask : undefined}
       growthVisible={!!current.garden?.Visible}
       careStatus={careHint(current.templates.find(template=>template.id===task.template))}
@@ -1122,6 +1129,23 @@ function App() {
                     {household && <button onClick={()=>open("miniature")}>Bekijk het huis in 3D</button>}
                   </div>
                 </Windowsill>
+              </Sheet>
+            )}
+            {sheet === "rooms" && (
+              <Sheet title="Kamertaken" close={closeRooms} message={message}>
+                <label className="roomPicker">
+                  Ruimte
+                  <select aria-label="Ruimte" value={taskRoom} onChange={e => {
+                    chooseTaskRoom(e.target.value);
+                    expandRoomTasks(false);
+                  }}>
+                    {rooms.map(name => <option key={roomIDs[name]}>{name}</option>)}
+                  </select>
+                </label>
+                <RoomTasks room={taskRoom} tasks={state.tasks} waiting={blocked}
+                  openTask={id => openTask(id, { kind: "rooms", room: taskRoom })} plain
+                  expanded={roomTasksExpanded}/>
+                {completionNotice(true, taskRoom)}
               </Sheet>
             )}
             {detailTask && taskDetails(detailTask, state)}
@@ -1537,6 +1561,12 @@ function App() {
                     count={choices.length}
                   />
                 )}
+                {view === "Vandaag" && !history && (
+                  <button ref={roomEntry} className="option" aria-haspopup="dialog" onClick={() => {
+                    expandRoomTasks(false);
+                    open("rooms");
+                  }}><House aria-hidden="true"/>Kamertaken</button>
+                )}
                 {view === "Vandaag" && !history && state.garden?.Visible && (
                   <SillEntry garden={state.garden} pending={queue.length > 0 || Boolean(message)} open={() => open("sill")}/>
                 )}
@@ -1833,7 +1863,7 @@ function App() {
                   <button onClick={()=>setTakeover(undefined)}>Later</button>
                 </div>
             )}
-            {sheet !== "house" && sheet !== "miniature" && completionNotice(false)}
+            {sheet !== "house" && sheet !== "miniature" && sheet !== "rooms" && completionNotice(false)}
           </>
         )}
       </main>

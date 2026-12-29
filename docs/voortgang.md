@@ -111,3 +111,20 @@ Volgende stap: verifieer één verbeterde route voor taakdetails en expliciet te
 Vandaag, 2D en 3D openen dezelfde detailroute met een expliciete beurt-ID en herkomst. Terug, Escape en het afronden gebruiken die herkomst. Als de andere bewoner een geopende taak afvinkt, sluit de verouderde detailweergave automatisch en keert het scherm terug naar de oorspronkelijke lijst of kamer. In 3D blijft na terugkeer de kamertakenlijst open en krijgt de samenvatting focus. 'Sluiten' blijft het hele detailvenster sluiten.
 
 De Chromium-proeven doorlopen openen, afgerond door de andere bewoner, terugkeren naar dezelfde kamer, undo, offline afronden en bevestiging op twee schermen. De 3D-proef controleert expliciet de toetsenbordfocus na Terug. De volgende afzonderlijke stap is vastleggen van fysieke kamers bij huishoudinstelling zodat hun bereikbaarheid los van speeltegoed kan worden getest, gevolgd door de resterende auditpunten in de featurekaart.
+
+### Kamertaken vanaf Vandaag
+
+De browserproef op main miste een ingang naar kamertaken zodra Ada Samen Groeien verborg. **Vandaag → Kamertaken** is nu onderdeel van de gewone taakapp. Het blad toont dezelfde zes canonieke ruimtes en gebruikt dezelfde taaklijst, detailroute en wachtrij als 2D en 3D. Terug bewaart de ruimte; sluiten herstelt de focus op de ingang. De kamerkeuze bij een sjabloon blijft bepalend voor nieuwe beurten. Hoofdstukken en inrichting behouden hun eigen zichtbaarheid, mijlpalen en plaatsingsregels.
+
+De regressie gebruikt twee proefbewoners bij wie de spelzichtbaarheid verschilt. De gewone kamerroute toont dezelfde nieuw toegewezen taak, houdt offline afronding zichtbaar als wachtend, werkt op het tweede scherm bij via SSE en laat ongedaan maken. Geconfigureerde kamers of verdiepingen, nieuwe objectgroepen en beeldwerk vallen onder later werk.
+
+### Resterende auditpunten vóór beeldwerk
+
+| Onderdeel | Afgetoetst | Open |
+|---|---|---|
+| A01, A04–A06, A09 en A12 | Officiële Docker-build, gedeelde taakroute, kamers los van groei, versievaste ruil/undo, gepagineerde historie, p50/p95 en de featurekaart. | Hermeet bij aantoonbare groei van payload of wachttijd. Fysieke toestellen zijn apart. |
+| A02–A03 en A08 | Nieuwe foutproeven bevestigden herstel van credit/mijlpalen, behoud van de kernsnapshot, revisiegebonden toestemming en herstel na late synchronisatie. | Een defecte projecttoekenning of archiefreconciliatie kan nog een taaktransactie raken. Verifieer dit eerst met een foutinjectie. De stabiele groeibron blijft transactioneel vereist. |
+| A07 | De 365-dagenproeven, discretionaire cap en Amsterdamse offline daggrens slaagden opnieuw. Regulier gebruik bereikte de daktuin op dag 324, het inhaalritme het balkon op dag 360. Bij geregistreerde afwezigheid bleef vitaliteit 100. | De simulatie van kalenderbonussen is geen complete zaadportemonnee. Meet daarna werkelijke reserveringen, beloningskosten en pacing voor rustige en drukke huishoudens via de productieregels. |
+| A10–A11 | Huidig versie-/receipt-contract en de koude taakapp blijven leidend. | Begrens contractwijzigingen per domein. Test optionele assets apart vóór een rendereruitbreiding. |
+
+Volgende auditproef na de hosted controle: injecteer een fout in de optionele projecttoekenning bij taakafronding en controleer ontvangstbewijs, dubbele replay en herstel. Daarna volgt de economieproef. Pas na deze audit volgt de apart gevraagde uitbreiding van huis en beeld.
