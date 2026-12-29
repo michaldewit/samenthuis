@@ -10,7 +10,7 @@ permissions:
 jobs:
   device:
     runs-on: ${{ inputs.os == 'ios' && 'macos-15' || 'ubuntu-24.04' }}
-    timeout-minutes: ${{ inputs.os == 'ios' && 6 || 10 }}
+    timeout-minutes: 10
     env:
       TARGET_OS: ${{ inputs.os }}
     steps:

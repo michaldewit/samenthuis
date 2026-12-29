@@ -1,3 +1,4 @@
+import { signInFixture } from "./fixture-login.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
@@ -34,9 +35,7 @@ async function resident(name, width) {
   const page = await browser.newPage({ viewport: { width, height: 850 }, locale: "nl-NL", reducedMotion: "reduce" });
   page.setDefaultTimeout(12000);
   await page.goto(origin, { waitUntil: "networkidle" });
-  await page.getByLabel("Naam", { exact: true }).fill(name);
-  await page.getByLabel("Wachtwoord").fill("synthetisch-" + name + "!");
-  await button(page, "Aanmelden").click();
+  await signInFixture(page,name);
   await page.waitForFunction(() => !!localStorage.getItem("active"));
   await button(page, /^Onze vensterbank/).click();
   await button(page, "Ons huis").click();

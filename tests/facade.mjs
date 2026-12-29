@@ -1,3 +1,4 @@
+import { signInFixture } from "./fixture-login.mjs";
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "../web/node_modules/playwright/index.mjs";
@@ -14,9 +15,7 @@ async function resident(name){
   page.on("pageerror",e=>{throw e});
 
   await page.goto(url,{waitUntil:"networkidle"});
-  await page.getByLabel("Naam",{exact:true}).fill(name);
-  await page.getByLabel("Wachtwoord").fill("synthetisch-"+name+"!");
-  await button(page,"Aanmelden").click();
+  await signInFixture(page,name);
   await page.getByLabel("Beheer, "+name).waitFor();
   await page.waitForFunction(()=>!!localStorage.getItem("active"));
   await page.locator('.hero .street[data-facade="gracht"]').waitFor();
