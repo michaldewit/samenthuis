@@ -107,3 +107,27 @@ func TestCoreSnapshotSurvivesBrokenGrowthProjection(t *testing.T) {
 		t.Fatalf("core snapshot after optional failure: %d", w.Code)
 	}
 }
+
+func BenchmarkHouseholdSnapshot(b *testing.B) {
+	d := fixture(b)
+	var actor string
+	if err := d.QueryRow("select id from member where seat=1").Scan(&actor); err != nil {
+		b.Fatal(err)
+	}
+	if _, err := d.Exec(`with recursive days(n) as (select 1 union all select n+1 from days where n<600)
+insert into occurrence(id,schedule_id,original_day,slot,due_at,snapshot)
+select 'bench-'||n,'T01',date('now','-'||n||' days'),'12:00',unixepoch(date('now','-'||n||' days')||' 12:00')*1000,json_object('minutes',5)
+from days`); err != nil {
+		b.Fatal(err)
+	}
+	req := httptest.NewRequest("GET", "/api/v1/snapshot", nil)
+	handler := snapshot(d)
+	b.ResetTimer()
+	for range b.N {
+		recorder := httptest.NewRecorder()
+		handler(recorder, req, Session{Actor: actor}, "")
+		if recorder.Code != 200 {
+			b.Fatalf("snapshot: %d", recorder.Code)
+		}
+	}
+}

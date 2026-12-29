@@ -206,11 +206,11 @@ function App() {
   const [worldTitle,setWorldTitle]=useState("Ons huis");
   const worldBack=useRef<(()=>void)|undefined>(undefined);
   const [miniatureRoom,setMiniatureRoom]=useState("");
-  const [fromRoom, setFromRoom] = useState(false);
+  const [taskReturn, setTaskReturn] = useState<{kind:"house"} | {kind:"miniature"; room:string}>();
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
-    setFromRoom(false);
+    setTaskReturn(undefined);
     if(next==="miniature"){setMiniatureRoom("");setWorldTitle("Ons huis");}
     setSheet(next);
   };
@@ -222,14 +222,15 @@ function App() {
     setMiniatureRoom("");
     open("house");
   };
-  const openRoomTask = (id: string) => {
-    setFromRoom(true);
+  const openRoomTask = (id:string, worldRoom?:string) => {
+    setTaskReturn(worldRoom ? {kind:"miniature",room:worldRoom} : {kind:"house"});
     setSheet(id);
   };
   const returnToRoom = () => {
     expandRoomTasks(true);
-    if(miniatureRoom){
-      setFromRoom(false);
+    if(taskReturn?.kind==="miniature"){
+      setMiniatureRoom(taskReturn.room);
+      setTaskReturn(undefined);
       setSheet("miniature");
     } else open("house");
   };
@@ -237,7 +238,7 @@ function App() {
   const [owner, filter] = useState("");
   const [recent, track] = useState<Task>();
   const close = () => open("");
-  const closeTask = () => fromRoom ? returnToRoom() : close();
+  const closeTask = () => taskReturn ? returnToRoom() : close();
 
   function visit(next: View) {
     close();
@@ -796,7 +797,7 @@ function App() {
       message={message}
       close={close}
       cancel={closeTask}
-      back={fromRoom ? returnToRoom : undefined}
+      back={taskReturn ? returnToRoom : undefined}
       title={t.title}
     >
       <small>
@@ -1265,7 +1266,7 @@ function App() {
                 <Miniature completion={name=>completionNotice(true,name)} worldBack={worldBack} title={setWorldTitle} house={household} garden={state.garden} tend={tend} pending={queue.length>0 || !!saving || !!failed}
                   initialRoom={miniatureRoom} edit={()=>{arrange();open("exterior")}}
                   outside={state.garden.Outside?()=>open("outside"):undefined}
-                  waiting={blocked} openTask={(id,name)=>{setMiniatureRoom(name);openRoomTask(id)}} tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}
+                  waiting={blocked} openTask={openRoomTask} tasks={state.tasks} today={state.today} cloud={state.cloud?.ID}
                   enter={value=>{arrange();chooseRoom(value);setFromMiniature(true)}}/>
               </Suspense></SceneBoundary></Sheet>
             )}

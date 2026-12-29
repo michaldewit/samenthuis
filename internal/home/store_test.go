@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func fixture(t *testing.T) *sql.DB {
+func fixture(t testing.TB) *sql.DB {
 	t.Helper()
 	d, e := Open(t.TempDir() + "/test.db")
 	if e != nil {
