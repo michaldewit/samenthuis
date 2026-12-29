@@ -18,7 +18,15 @@ async function item(page, qty) {
     .tap();
   await page.getByLabel("Product", { exact: true }).fill("Proefmelk");
   await page.getByLabel("Hoeveelheid").fill(qty);
+  await page.locator("form.addProduct").evaluate(form=>{
+    window.shoppingSubmission = null;
+    form.addEventListener("submit",()=>{
+      const values=new FormData(form);
+      window.shoppingSubmission=[values.get("label"),values.get("qty")];
+    },{capture:true,once:true});
+  });
   await page.getByRole("button", { name: "Toevoegen", exact: true }).tap();
+  await expect.poll(()=>page.evaluate(()=>window.shoppingSubmission)).toEqual(["Proefmelk",qty]);
 }
 async function race(page, task) {
   return page.evaluate(async ({ id, version }) => {
@@ -232,7 +240,28 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await expect(page.getByTestId("plant-growth-1")).toContainText(water + " van 100");
   await page.keyboard.press("Escape");
   await item(page, "2");
-  await expect(page.getByText(/2 wachtend/)).toBeVisible();
+  try {
+    await expect(page.getByText(/2 wachtend/)).toBeVisible();
+  } catch (error) {
+    console.log("Offline boodschappen", await page.evaluate(async () => {
+      const open = indexedDB.open("keyval-store");
+      const db = await new Promise((resolve,reject)=>{
+        open.onsuccess=()=>resolve(open.result);
+        open.onerror=()=>reject(open.error);
+      });
+      try {
+        const active=localStorage.getItem("active");
+        const request=db.transaction("keyval").objectStore("keyval").get("queue:"+active);
+        const queued=await new Promise((resolve,reject)=>{
+          request.onsuccess=()=>resolve((request.result ?? []).map(action=>action.Kind));
+          request.onerror=()=>reject(request.error);
+        });
+        return {queued, online:navigator.onLine, visible:document.visibilityState,
+          notices:[...document.querySelectorAll("main > aside,main > .notice")].map(element=>element.textContent)};
+      } finally { db.close(); }
+    }));
+    throw error;
+  }
   await page.reload();
   await expect(page.getByText(/2 wachtend/)).toBeVisible();
   await expect(page.getByText(/Offline ·/)).toBeVisible();
