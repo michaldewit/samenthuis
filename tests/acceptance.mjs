@@ -450,6 +450,7 @@ try {
   console.log("OK storage refusal with explicit online retry");
   const history = p.getByRole("button", {name: /^Afgerond en overgeslagen/});
   await history.click();
+  await p.waitForFunction(() => document.activeElement?.matches("h1") && document.activeElement.textContent === "Historie");
   const archived = p.locator("article.past").filter({hasText:/Archiefproef /});
   assert.equal(await archived.count(), 0);
   const more = p.getByRole("button", {name: "Oudere taken laden", exact: true});
