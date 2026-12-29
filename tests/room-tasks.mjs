@@ -146,7 +146,7 @@ try {
   await list(a).click();
   await button(a,"Eigen badkamertaak").click();
   await button(a,"Terug").click();
-  assert.equal(await picker(a).inputValue(),"Badkamer");
+  assert.equal(await picker(a).inputValue(),"legacy-badkamer");
   await a.waitForFunction(()=>document.activeElement?.matches(".roomWork summary"));
   await button(a,"Eigen badkamertaak").click();
 
@@ -164,7 +164,7 @@ try {
   await a.context().setOffline(false);
   await physical(a).getByText("Eigen badkamertaak afgerond").waitFor();
   await button(b,"Eigen badkamertaak").waitFor({state:"detached"});
-  assert.equal(await picker(a).inputValue(),"Badkamer");
+  assert.equal(await picker(a).inputValue(),"legacy-badkamer");
   assert.equal(await physical(a).getByText(/voor je plant/).count(),0);
   await physical(a).getByRole("button",{name:"Ongedaan maken",exact:true}).click();
   await button(b,"Eigen badkamertaak").waitFor();
