@@ -13,6 +13,7 @@ import (
 type Slot struct {
 	ID, Room, Label string
 	Gate            int
+	Floor           bool
 }
 
 var slots = readRoomSlots()
@@ -42,6 +43,7 @@ func readRoomSlots() []Slot {
 type HouseObject struct {
 	ID, Name, Kind, Model, Slot string
 	Seat                        int
+	FloorFurniture              bool
 }
 type House struct {
 	Facade                                   string
@@ -107,6 +109,7 @@ func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) 
 				o.Name = decorNames[o.Model]
 			}
 		}
+		o.FloorFurniture = o.Kind == "decor" && slices.Contains(gardenCatalogue.FloorFurniture, o.Model)
 		h.Objects = append(h.Objects, o)
 	}
 	return h, rows.Err()
@@ -121,6 +124,37 @@ func displayPlant(tx *sql.Tx, actor string, a Action, now int64) int {
 	a.Version = version
 	a.Title = fmt.Sprintf("raam-%d", seat)
 	return changeHouse(tx, actor, a, now)
+}
+
+// Validate the destination of each moved object, including the other side of a swap.
+func furnitureFits(tx *sql.Tx, item string, destination sql.NullString) (bool, error) {
+	if !destination.Valid || item == "" {
+		return true, nil
+	}
+	var model string
+	err := tx.QueryRow("select item from decoration where id=?", item).Scan(&model)
+	if err == sql.ErrNoRows {
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if !slices.Contains(gardenCatalogue.FloorFurniture, model) {
+		return true, nil
+	}
+	for _, slot := range slots {
+		if slot.ID == destination.String {
+			return slot.Floor, nil
+		}
+	}
+	for _, chapter := range worldChapters {
+		for _, slot := range chapter.Slots {
+			if slot.ID == destination.String {
+				return slot.Floor, nil
+			}
+		}
+	}
+	return false, nil
 }
 
 func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
@@ -186,6 +220,20 @@ func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
 			if err := tx.QueryRow("select item from house_placement where slot=?", destination.String).Scan(&displaced); err != nil && err != sql.ErrNoRows {
 				return 503
 			}
+		}
+		fits, err := furnitureFits(tx, item, destination)
+		if err != nil {
+			return 503
+		}
+		if !fits {
+			return 409
+		}
+		fits, err = furnitureFits(tx, displaced, old)
+		if err != nil {
+			return 503
+		}
+		if !fits {
+			return 409
 		}
 		if _, err := tx.Exec("insert into house_move values(?,?,?,?,?,?,?,0)", a.ID, actor, version+1, item, old, destination, displaced); err != nil {
 			return 503

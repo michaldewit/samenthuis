@@ -9,10 +9,11 @@ import (
 )
 
 type gardenContent struct {
-	Version int
-	Plants  []Species
-	Items   []Item
-	Seasons map[string][]Item
+	FloorFurniture []string
+	Version        int
+	Plants         []Species
+	Items          []Item
+	Seasons        map[string][]Item
 }
 
 func parseGardenContent(raw string) (gardenContent, error) {
@@ -50,6 +51,11 @@ func parseGardenContent(raw string) (gardenContent, error) {
 			return content, fmt.Errorf("winkelcatalogus: ongeldig voorwerp %q", item.ID)
 		}
 		itemIDs[item.ID] = true
+	}
+	for _, id := range content.FloorFurniture {
+		if !itemIDs[id] {
+			return content, fmt.Errorf("onbekend vloermeubel %q", id)
+		}
 	}
 	return content, nil
 }

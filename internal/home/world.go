@@ -12,6 +12,7 @@ import (
 type ChapterSlot struct {
 	ID, Label string
 	X, Y      int
+	Floor     bool
 }
 
 type Chapter struct {
