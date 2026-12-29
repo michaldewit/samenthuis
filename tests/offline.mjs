@@ -26,8 +26,46 @@ try {
     .click();
   await p.getByLabel("Product", { exact: true }).fill("Proefmelk");
   await p.getByLabel("Hoeveelheid").fill("2");
+  // Hold an older readonly result while the real second write commits.
+  await p.evaluate(() => {
+    const get = IDBObjectStore.prototype.get;
+    const success = Object.getOwnPropertyDescriptor(IDBRequest.prototype,"onsuccess");
+    IDBObjectStore.prototype.get = function(key) {
+      const request=get.call(this,key);
+      if(this.transaction.mode==="readonly" && String(key).startsWith("queue:")) {
+        IDBObjectStore.prototype.get=get;
+        Object.defineProperty(request,"onsuccess",{
+          set(listener) {
+            success.set.call(request,event=>{
+              window.releaseOldQueue=()=>listener.call(request,event);
+            });
+          },
+        });
+      }
+      return request;
+    };
+    window.dispatchEvent(new Event("focus"));
+  });
+  await p.waitForFunction(()=>!!window.releaseOldQueue);
   await p.getByRole("button", { name: "Toevoegen", exact: true }).click();
   await p.getByText(/2 wachtend/).waitFor();
+  await p.evaluate(()=>{
+    // Pause the next refresh so it cannot mask publication of the stale read.
+    const fetch=window.fetch;
+    window.fetch=(...args)=>{
+      if(String(args[0]).endsWith("/api/v1/snapshot")){
+        window.fetch=fetch;
+        return new Promise((resolve,reject)=>{
+          window.releaseRefresh=()=>fetch(...args).then(resolve,reject);
+        });
+      }
+      return fetch(...args);
+    };
+    window.releaseOldQueue();
+  });
+  await p.waitForFunction(()=>!!window.releaseRefresh);
+  assert.equal(await p.getByText(/2 wachtend/).count(),1);
+  await p.evaluate(()=>window.releaseRefresh());
   await p.close();
   p = await ctx.newPage();
   await p.goto(url);
