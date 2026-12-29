@@ -50,3 +50,14 @@ Gecontroleerd met synthetische data: `go test ./...`, `go vet ./...`, `tests/con
 Bij Samen Groeien controleert `bash tests/server.sh room-tasks` na de webbuild kamertaken, dezelfde taakafhandeling, offline wachten, SSE op het tweede scherm, één geboekte groeibron en ongedaan maken.
 
 Interieurcollecties · `tests/server.sh facade` controleert beide bewoners, offline opslaan, een verouderd ontwerp en herstel. `tests/server.sh growth` combineert een gekochte pot met Retro en controleert de plaatsing, inventaris en het terugdraaien.
+
+## Featurekaart en architectuurcontrole
+
+De [featurekaart](feature-map.md) verbindt de taakroute, groei en inrichting. De [skillselectie](skill-selectie.md) is verwerkt in zes korte lokale werkwijzen. De voortgang volgt §9 van de kaart.
+
+| Werk | Bewijs en volgende stap |
+|---|---|
+| Docker (PR 28) | Op `7ee0f82` bevat de geëxporteerde Docker-context alle drie featurebestanden. Vite bouwde uit die context. GitHub-job [162129468085](https://github.com/michaldewit/samenthuis/actions/runs/52413004251/job/162129468085) slaagde voor de officiële build, readiness en Compose-herstel. De aparte security-build kreeg Docker Hub HTTP 502. Chromium miste de tweede login. `80cb50c` volgt de bestaande loginlimiet in de test en toont de HTTP-status bij een fout. Verifieer de nieuwe run vóór samenvoeging. De lokale multistage-build liep vast op schijfruimte en daarna op de proxycertificaatketen voor npm. |
+| Daglimiet (PR 27) | `9d6fd8c` trekt main `e2b8e2d` bij. De gerichte Go-proef behandelt de Amsterdamse daggrens bij offline replay, bestaande credits, zaden, herhaalde zorg en opnieuw afronden. De eerdere kandidaat slaagde voor race/vet, de jaarsimulatie en Chromium offline/acceptatie/groei. Controleer de uiteindelijke kandidaat na de Docker-fix. |
+| A02/A03, A05/A06 en A04 (PR 30) | Boodschappen blijven werken bij een kapotte weekbeloning. Vandaag krijgt bij een mislukte groeiprojectie een kernsnapshot via dezelfde sessie, revisie en readtransactie. De nieuwe kamercatalogus bevat de bestaande taakgroepen en plaatsen. De bestaande toegang en toestemming voor verschuiving bij ruil blijven gelden. De terugkeer vanuit taakdetails heeft een expliciete herkomst, en de woning op Vandaag heeft directe toetsenbordbediening. |
+| A09 en vervolg | Meetproef met 600 openstaande beurten en Samen Groeien aan: circa 102 ms, 5,74 MB allocaties per snapshot in acht lokale Go-iteraties. Dit is een eerste meting op één machine. Meet daarnaast met groei uit en bij gelijktijdige bewoners. Resterend zijn uitvalherstel van laattijdige beloningsprojecties bij taakafronding, een persistente kamerkeuze voor eigen sjablonen, een expliciete beslissing over nieuwe item/plek-compatibiliteit en verbreding van de pure taakdetailroute. Daarna economie, toegankelijkheid en de complete nieuwe CI-bewijslast. De 2.5D-fase blijft gepauzeerd. |
