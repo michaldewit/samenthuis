@@ -97,3 +97,11 @@ De webapp vraagt bij synchronisatie een compacte projectie. Alle open en te beoo
 De gecontroleerde fixture met 730 synthetische beurten gaf 358.819 naar 91.887 onbewerkte JSON-bytes (74% minder), en gemiddeld 45,0 naar 29,0 ms serverwerk in twaalf lokale iteraties per stand. Dit is servertijd zonder netwerk. De regressies controleren behoud van de balans en open zorg, doorlopen alle pagina's, testen dezelfde dag op beide kanten van een paginagrens, gelijktijdig afvinken en een verouderde cursor, correcties, toetsenbordfocus, offline herladen en accountwisseling. Voor de precieze CI-uitkomst zie de PR.
 
 Volgende stap: meet gameprojecties afzonderlijk op hetzelfde huishouden en bepaal of een lichtere Vandaag-projectie nog aantoonbare winst levert. Bewaar dezelfde offline- en revisieafspraken voordat de beeldfase hervat.
+
+### Herhaalmeting en kamers voor nieuwe taakbeurten
+
+Op main `acc78b4f` is de 730-beurtenfixture zonder tegelijk draaiende tests opnieuw gemeten. Per stand zijn dertig rondes gemeten na twee opwarmrondes. Volledig en compact waren respectievelijk 358.819 en 91.887 onbewerkte JSON-bytes. Met één lezer was volledig p50/p95 45,8/83,8 ms en compact 25,0/31,1 ms. Met twee gelijktijdige lezers was dit 57,7/101,1 ms en 40,8/67,7 ms. De losse groeiprojectie was 11.611 bytes en p50/p95 6,0/8,1 ms bij één lezer en 15,3/19,8 ms bij twee. Balans en rooster bleven bij één lezer rond één milliseconde p95. Er is op basis hiervan geen extra serverprojectie opgesplitst.
+
+Schema 18 voegt een optionele kamerkeuze aan het bestaande sjabloon toe. Standaard gebruikt de vaste catalogus, Algemeen toont de beurt via de gewone takenlijst en een kamerkeuze gebruikt een stabiel ruimte-ID. Zowel de planner als Extra beurt bewaart de keuze bij het aanmaken. Een wijziging herschrijft geen bestaande beurt, eigenaar, inspanning of beloning. Kamerkeuzes staan los van decoratieve mijlpalen. De migratie en back-upvalidatie accepteren schema 17. De reactieweergave van taken gebruikt dezelfde room-ID-projectie voor Vandaag, Historie, 2D en 3D.
+
+Volgende stap: verifieer één verbeterde route voor taakdetails en expliciet terugkeren naar Vandaag, 2D of 3D, inclusief uitgestelde voltooiing en het terugzetten van de focus. De toekomstige fysieke kamerkeuze tijdens huishoudinstelling blijft een afzonderlijke stap.

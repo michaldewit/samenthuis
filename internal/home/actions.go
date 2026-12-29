@@ -3,12 +3,14 @@ package home
 import (
 	"database/sql"
 	"encoding/json"
+	"github.com/michaldewit/samenthuis/data"
 	"strings"
 	"time"
 )
 
 type Action struct {
 	Targets                           []string `json:",omitempty"`
+	Room                              *string  `json:",omitempty"`
 	Physical                          string   `json:",omitempty"`
 	Rule                              *Rule    `json:",omitempty"`
 	At                                int64
@@ -180,7 +182,16 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 		if a.Minutes == nil || *a.Minutes < 0 || *a.Minutes > 1440 || strings.TrimSpace(a.Title) == "" || len(a.Title) > 160 || (a.Load != "laag" && a.Load != "gemiddeld" && a.Load != "hoog") {
 			return 400
 		}
-		res, e := tx.Exec("update task set title=?,minutes=?,load=?,physical=coalesce(nullif(?,''),physical),enabled=?,version=version+1 where id=? and version=?", a.Title, *a.Minutes, a.Load, a.Physical, a.Enabled, a.Target, a.Version)
+		if a.Room != nil && *a.Room != "" && *a.Room != "standaard" {
+			var known bool
+			if err := tx.QueryRow("select exists(select 1 from json_each(?,'$.rooms') where value->>'id'=?)", data.Rooms, *a.Room).Scan(&known); err != nil {
+				return 503
+			}
+			if !known {
+				return 400
+			}
+		}
+		res, e := tx.Exec("update task set title=?,minutes=?,load=?,physical=coalesce(nullif(?,''),physical),enabled=?,room=case when ? is null then room else nullif(?,'standaard') end,version=version+1 where id=? and version=?", a.Title, *a.Minutes, a.Load, a.Physical, a.Enabled, a.Room, a.Room, a.Target, a.Version)
 		if e != nil {
 			return 503
 		}

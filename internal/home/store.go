@@ -142,6 +142,12 @@ func Open(path string) (*sql.DB, error) {
 				return nil, e
 			}
 		}
+		if v <= 17 {
+			if _, e = d.Exec(db.TaskRoom); e != nil {
+				d.Close()
+				return nil, e
+			}
+		}
 		e = Ready(d)
 		if e == nil {
 			var tx *sql.Tx
@@ -169,7 +175,7 @@ func Ready(d *sql.DB) error {
 		return worldError
 	}
 	var rev int
-	return d.QueryRow("select rev from home,pragma_user_version where user_version=17 and id=1").Scan(&rev)
+	return d.QueryRow("select rev from home,pragma_user_version where user_version=18 and id=1").Scan(&rev)
 }
 func Add(d *sql.DB, name, password string) error {
 	if !validAccount(name, password) {
