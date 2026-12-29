@@ -205,6 +205,12 @@ try {
       }
     } else {
       assert.equal(await page.getByLabel("Ruimte of Hoofdstuk").inputValue(), "Keuken");
+      await button("Planten en decoratie in opslag").click();
+      await button("Tuinbankje verplaatsen").click();
+      const destination = page.getByRole("combobox", { name: /Verplaats Tuinbankje/ });
+      assert.equal(await destination.locator('option[value="aanrecht"]').count(),0);
+      assert.equal(await destination.locator('option[value="terras"]').count(),1);
+      await page.locator(".houseMove").getByRole("button",{name:"Terug",exact:true}).click();
       await button("Terug").click();
       await button("Bekijk de kamers").waitFor();
     }

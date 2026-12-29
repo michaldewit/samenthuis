@@ -1109,7 +1109,7 @@ function App() {
             {sheet === "book" && state.garden?.Visible && state.garden.Book && (
               <Suspense fallback={<p role="status">Plantenboek openen…</p>}><PlantBook back={()=>open("sill")} close={close} message={message}
                   photos={state.garden.Shop ? ()=>visitGarden("realPlants") : undefined}
-                  book={state.garden.Book} seat={state.garden.Seat} tend={tend}
+                  book={state.garden.Book} house={state.garden.House} seat={state.garden.Seat} tend={tend}
                   climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/></Suspense>
             )}
             {sheet === "miniature" && household && state.garden && (
