@@ -11,3 +11,9 @@ Volg bij schermwijzigingen docs/ontwerp.md en de vaardigheid mobiel.
 Volg voor VM, releases en lokale promotie docs/uitrol.md en de vaardigheid vrijgave.
 
 Zie docs/samen-groeien.md voor het fasecheckpoint en de oorspronkelijke specificatie.
+
+Gebruik [de featurekaart](docs/feature-map.md) voor contracten en werkvolgorde.
+Kies alleen de toepasselijke lokale vaardigheid: feature-architectuur voor
+featuregrenzen, domeinmodel voor gegevens en overgangen, diagnose-regressie
+voor fouten en metingen, spelbalans voor groei en beloningen, coherent-ui
+naast mobiel voor interacties, review-en-leren vóór samenvoegen.

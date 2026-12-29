@@ -1,3 +1,4 @@
+import { signInFixture } from "./fixture-login.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "../web/node_modules/playwright/index.mjs";
 
@@ -33,9 +34,7 @@ try {
     });
     const button = (name) => page.getByRole("button", {name, exact: typeof name === "string"});
     await page.goto(process.env.ST_ORIGIN);
-    await page.getByLabel("Naam", {exact:true}).fill("Ada");
-    await page.getByLabel("Wachtwoord").fill("synthetisch-Ada!");
-    await button("Aanmelden").click();
+    await signInFixture(page,"Ada");
     await button(/^Onze vensterbank/).waitFor();
     if(mode==="still"){
       assert.equal(await page.evaluate(()=>window.draws),0);
@@ -155,9 +154,7 @@ try {
 
       const peer=await browser.newPage();
       await peer.goto(process.env.ST_ORIGIN);
-      await peer.getByLabel("Naam",{exact:true}).fill("Bo");
-      await peer.getByLabel("Wachtwoord").fill("synthetisch-Bo!");
-      await peer.getByRole("button",{name:"Aanmelden"}).click();
+      await signInFixture(peer,"Bo");
       await peer.getByRole("button",{name:/^Onze vensterbank/}).click();
       await peer.getByRole("button",{name:"Bekijk het huis in 3D"}).click();
       await peer.getByRole("button",{name:"Bekijk de kamers"}).click();
@@ -208,9 +205,7 @@ try {
       await route.fulfill({response,json});
     });
     await page.goto(process.env.ST_ORIGIN);
-    await page.getByLabel("Naam",{exact:true}).fill("Ada");
-    await page.getByLabel("Wachtwoord").fill("synthetisch-Ada!");
-    await page.getByRole("button",{name:"Aanmelden"}).click();
+    await signInFixture(page,"Ada");
     await page.getByRole("button",{name:/^Onze vensterbank/}).waitFor();
     for(const [width,shape,style] of [[360,"gracht.blauw","nord"],[400,"dertig.steen","flora"],[900,"rij.salie","retro"],[1280,"land.zand","hoeve"]]){
       facade=shape+".den.linnen.bloei."+style;

@@ -600,3 +600,27 @@ De projectlinks in hoofdstuk 2 wijzen naar de geraadpleegde versies van de bronc
 - [CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 - [Wachtwoordopslag](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 - [Playwright-browsers](https://playwright.dev/docs/browsers)
+
+## Kern, afgeleide voortgang en kamers
+
+- De planning en bevestigde taakuitvoering zijn huishoudgegevens. Een taakactie,
+  ontvangstbewijs en directe groeibron houden dezelfde transactiesleutel en
+  revisie. Afgeleide week- en collectiebeloningen zijn opnieuw berekenbaar.
+  Als hun projectie tijdelijk faalt, probeert de planner die op een volgende
+  doorgang opnieuw. Boodschappen veranderen geen groeibronnen.
+- Een kernsnapshot blijft bruikbaar wanneer optionele groeigegevens ontbreken.
+  Groei verbergen is een bewonerskeuze. Die keuze verandert huishoudelijke
+  feiten, de bijdrage aan de gezamenlijke plant en toekenningen van de andere
+  bewoner niet. Een fout in de directe groei vereist nog een herstelbaar
+  transactiemodel voordat deze koppeling kan worden losgemaakt.
+- Een kamer groepeert taken via stabiele sjabloonsleutels. Een plek is een
+  afzonderlijke sleutel voor inrichting. De plek gebruikt eigen toegang en
+  ontgrendeling. Taken blijven via hun huishoudelijke route vindbaar,
+  onafhankelijk van decoratieve hoofdstukken.
+- Bij plaatsing controleren we de bron op bezit en de bestemming op toegang.
+  De bezette bestemming mag bij een gewone ruil worden verschoven naar de
+  vorige plek of opslag, met behoud van eigendom. Onbevoegd rechtstreeks
+  verplaatsen blijft geweigerd. De versie en het ontvangstbewijs beschermen
+  de gedeelde wijziging. Bestaande plekken kennen geen aanvullende
+  compatibiliteitsbeperking per voorwerptype. De geometrische ankers staan
+  bij de renderer en bepalen geen rechten.

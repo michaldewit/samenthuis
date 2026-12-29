@@ -159,3 +159,123 @@ func TestGrowthUpgrade(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
+func TestDiscretionaryDailyAllowance(t *testing.T) {
+	h := household(t)
+	now := time.Now()
+	add := func(id string, extra bool) {
+		slot := "gepland-" + id
+		if extra {
+			slot = id
+		}
+		if _, err := h.d.Exec("insert into occurrence(id,schedule_id,original_day,slot,due_at,snapshot) values(?,'T01',?,?,?,json_object('minutes',5))", id, day(now), slot, now.UnixMilli()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read := func(id string, want int) {
+		t.Helper()
+		var got int
+		if err := h.d.QueryRow("select coalesce(sum(units),0) from growth_credit where source=? and seat>0", id).Scan(&got); err != nil || got != want {
+			t.Fatalf("%s = %d, want %d, error %v", id, got, want, err)
+		}
+	}
+	for i, want := range []int{5, 2, 2, 0, 0, 0, 0, 0} {
+		id := fmt.Sprintf("extra-%d", i)
+		add(id, true)
+		h.act(h.a, Action{Kind: "done", Target: id})
+		read(id, want)
+	}
+	shared := func(want int) {
+		t.Helper()
+		w, err := wallet(h.d, 0)
+		if err != nil || w.Earned != want {
+			t.Fatalf("shared seeds = %d, want %d, error %v", w.Earned, want, err)
+		}
+	}
+	add("extra-samen", true)
+	other := 10
+	h.act(h.a, Action{Kind: "done", Target: "extra-samen", Other: &other})
+	read("extra-samen", 0)
+	shared(0)
+	add("gepland-zonder-aandeel", false)
+	zero := 0
+	h.act(h.a, Action{Kind: "done", Target: "gepland-zonder-aandeel", Other: &zero})
+	read("gepland-zonder-aandeel", 5)
+	shared(0)
+	add("gepland-samen", false)
+	h.act(h.a, Action{Kind: "done", Target: "gepland-samen", Other: &other})
+	read("gepland-samen", 5)
+	shared(seedsPerSun)
+	h.act(h.a, Action{Kind: "undo", Target: "extra-0", Version: 2})
+	h.at(h.b, now.AddDate(0, 0, 1), Action{Kind: "done", Target: "extra-0", Version: 3}, 200)
+	read("extra-0", 5)
+	h.act(h.a, Action{Kind: "undo", Target: "extra-3", Version: 2})
+	h.at(h.b, now.AddDate(0, 0, 1), Action{Kind: "done", Target: "extra-3", Version: 3}, 200)
+	read("extra-3", 0)
+	add("extra-opnieuw", true)
+	h.act(h.b, Action{Kind: "done", Target: "extra-opnieuw"})
+	read("extra-opnieuw", 0)
+	add("gepland", false)
+	h.act(h.b, Action{Kind: "done", Target: "gepland"})
+	read("gepland", 5)
+}
+
+func TestDiscretionaryAllowancePreservesLegacyCredit(t *testing.T) {
+	h := household(t)
+	at := time.Now()
+	for i := 0; i < 5; i++ {
+		id := fmt.Sprintf("legacy-extra-%d", i)
+		if _, err := h.d.Exec("insert into occurrence(id,schedule_id,original_day,slot,due_at,snapshot) values(?,'T01',?,?,?,json_object('minutes',5))", id, day(at), id, at.UnixMilli()); err != nil {
+			t.Fatal(err)
+		}
+		h.at(h.a, at, Action{Kind: "done", Target: id, Version: 1}, 200)
+		if i < 4 {
+			if _, err := h.d.Exec("update growth_source set discretionary=1,base=5 where completion_id=(select id from completion where occurrence_id=?)", id); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	var total, extra int
+	if err := h.d.QueryRow("select sum(units),sum(case when source='legacy-extra-4' then units else 0 end) from growth_credit where seat=1").Scan(&total, &extra); err != nil || total != 11 || extra != 0 {
+		t.Fatalf("legacy and new credits = %d, %d, error %v", total, extra, err)
+	}
+}
+
+func TestDiscretionaryAllowanceUsesOfflineAmsterdamDay(t *testing.T) {
+	h := household(t)
+	midnight := time.Date(2027, 3, 29, 0, 0, 0, 0, zone)
+	received := midnight.Add(time.Hour)
+	for i, item := range []struct {
+		schedule string
+		extra    bool
+		at       time.Time
+		want     int
+	}{
+		{"T01", true, midnight.Add(-time.Minute), 5},
+		{"T01", true, midnight.Add(-time.Minute), 2},
+		{"T01", true, midnight.Add(-time.Minute), 2},
+		{"T01", true, midnight.Add(-time.Minute), 0},
+		{"T01", true, midnight.Add(time.Minute), 5},
+		{"T39", false, midnight.Add(time.Minute), 5},
+		{"T39", false, midnight.Add(time.Minute), 5},
+	} {
+		id := fmt.Sprintf("offline-%d", i)
+		slot := id
+		if !item.extra {
+			slot = fmt.Sprintf("zorg-%d", i)
+		}
+		if _, err := h.d.Exec("insert into occurrence(id,schedule_id,original_day,slot,due_at,snapshot) values(?,?,?,?,?,json_object('minutes',5))", id, item.schedule, day(item.at), slot, item.at.UnixMilli()); err != nil {
+			t.Fatal(err)
+		}
+		action := Action{ID: token(), Epoch: h.epoch, Kind: "done", Target: id, Version: 1, At: item.at.UnixMilli()}
+		for range 2 {
+			if got := applyAt(h.d, h.a, action, received); got != 200 {
+				t.Fatalf("%s: %d", id, got)
+			}
+		}
+		var units int
+		if err := h.d.QueryRow("select coalesce(sum(units),0) from growth_credit where source=? and seat>0", id).Scan(&units); err != nil || units != item.want {
+			t.Fatalf("%s: %d druppels, verwacht %d, fout %v", id, units, item.want, err)
+		}
+	}
+}

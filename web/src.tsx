@@ -229,6 +229,7 @@ function App() {
   const [setupState, setSetupState] = useState<
     "checking" | "available" | "unavailable" | "error"
   >("checking");
+  const queueWrites = useRef(0);
   const [queue, show] = useState<Action[]>([]),
     [conflict, check] = useState(false);
   useEffect(() => {
@@ -296,9 +297,10 @@ function App() {
           if (start !== generation || localStorage.getItem("active") !== actor) return;
           if (saved?.session.Actor === actor) {
             set(saved);
+            const observed = queueWrites.current;
             const queued = await pending(actor);
             if (start !== generation || localStorage.getItem("active") !== actor) return;
-            show(queued);
+            if (observed === queueWrites.current) show(queued);
           }
         }
         notify("Offline · laatste bevestigde stand");
@@ -331,8 +333,10 @@ function App() {
         return;
       }
       try {
+        const observed = queueWrites.current;
         const q = await pending(actor);
-        show(q);
+        if (start !== generation) return;
+        if (observed === queueWrites.current) show(q);
         let confirmed = data.session;
         const observe = async (State: string) => {
           try {
@@ -406,7 +410,10 @@ function App() {
           set(latest);
           await cache(latest);
           await remove(actor, a.ID);
-          show(await pending(actor));
+          const observed = queueWrites.current;
+          const remaining = await pending(actor);
+          if (start !== generation) return;
+          if (observed === queueWrites.current) show(remaining);
           channel?.postMessage(actor);
         }
         const queueState = !storageVerified || unsaved.current?.actor === actor ? "unknown" :
@@ -518,6 +525,7 @@ function App() {
       if (path === "session" || ("ID" in body && body.ID === unsaved.current?.action.ID)) retry(undefined);
       notify("");
       await refresh();
+      return true;
     } catch {
       notify("Geen verbinding");
     }
@@ -562,7 +570,7 @@ function App() {
       ...(typeof payload==="string" ? {Quantity:payload} : payload),
     });
   }
-  function submitAction(a:Action) {
+  async function submitAction(a:Action) {
     if (failed) {
       notify("Controleer eerst de niet opgeslagen actie.");
       return;
@@ -586,9 +594,11 @@ function App() {
       .then(
         (list) => {
           if (stamp !== generation) return;
+          queueWrites.current++;
           show(list);
           channel?.postMessage(actor);
           void refresh();
+          return true;
         },
         () => {
           if (stamp !== generation) return;
@@ -853,7 +863,7 @@ function App() {
           <AccountAccess
             setupAvailable={setupState === "available"}
             setupError={setupState === "error"}
-            onLogin={(credentials) => send("session", credentials)}
+            onLogin={async (credentials) => { await send("session", credentials); }}
             onSetup={createAccounts}
           />
         ) : (
@@ -933,13 +943,15 @@ function App() {
                 className="addProduct"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const f = new FormData(e.currentTarget);
-                  void act(
-                    { id: String(f.get("label")), version: 0 },
-                    "add",
-                    String(f.get("qty")),
-                  );
-                  e.currentTarget.reset();
+                  const form = e.currentTarget;
+                  const values = new FormData(form);
+                  const label = String(values.get("label"));
+                  const quantity = String(values.get("qty"));
+                  void act({id:label,version:0},"add",quantity).then(stored=>{
+                    if(!stored || !form.isConnected)return;
+                    const current=new FormData(form);
+                    if(current.get("label")===label && current.get("qty")===quantity)form.reset();
+                  });
                 }}
               >
                 <input
