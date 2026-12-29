@@ -228,6 +228,7 @@ export function Hero({
     <section className="hero" data-sky={cloud?.ID}>
       {cloud && <StreetSky type={cloud.ID}/> }
       <Street growing={growing} cloud={cloud?.ID} home={home} onHouse={onHouse}/>
+      {onHouse && <button type="button" className="heroHouseKey" aria-haspopup="dialog" onClick={onHouse}>Open ons huis</button>}
       {cloud && <button className="heroCloud" aria-haspopup="dialog" onClick={onCloud}
         aria-label={`Spelweer · ${cloud.Label} · ${cloud.Effect} · uitleg`}>
         <svg aria-hidden="true" viewBox="0 0 68 49"><CloudShape type={cloud.ID}/></svg>

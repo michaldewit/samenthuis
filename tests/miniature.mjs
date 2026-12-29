@@ -40,7 +40,9 @@ try {
     if(mode==="still"){
       assert.equal(await page.evaluate(()=>window.draws),0);
       if(process.env.ST_GROWTH_IMAGES)await page.screenshot({path:process.env.ST_GROWTH_IMAGES+"/Vandaag.png"});
-      await page.locator(".streetHouseTap").click();
+      const shortcut=button("Open ons huis");
+      await shortcut.focus();
+      await shortcut.press("Enter");
     }else{
       await button(/^Onze vensterbank/).click();
       await button("Bekijk het huis in 3D").click();
