@@ -1,3 +1,5 @@
+import { canPlace } from "./placement";
+import type { House } from "./house";
 import { Sheet } from "./ui";
 import { useState } from "react";
 import type { Tend } from "./features/growth";
@@ -43,8 +45,8 @@ export function SpeciesArt({name,level}:{name:string;level:number}) {
     })}
   </svg>;
 }
-export function PlantBook({ back, close, message, photos, book, seat, tend, climate, pending }: {
-  back:()=>void; close:()=>void; message:string; photos?:()=>void; book:Book; seat:number; tend:Tend; climate?:Climate; pending:boolean;
+export function PlantBook({ back, close, message, photos, book, house, seat, tend, climate, pending }: {
+  back:()=>void; close:()=>void; message:string; photos?:()=>void; book:Book; house?:House; seat:number; tend:Tend; climate?:Climate; pending:boolean;
 }) {
   const [selected,select] = useState("");
   const species=book.Catalogue.find(x=>x.ID===selected);
@@ -52,6 +54,10 @@ export function PlantBook({ back, close, message, photos, book, seat, tend, clim
   const unlocked=book.Unlocked.includes(selected)||owned.some(p=>p.Seat===seat);
   const cycle=book.FreeCuttings[0];
   const archived=book.Plants.filter(p=>p.Archived);
+  const canDisplay = (id: string) => {
+    const object = house?.Objects.find(item => item.ID === id);
+    return !house || !object || canPlace(house, object, "raam-" + seat);
+  };
   return <Sheet key={selected} back={species?()=>select(""):back} close={close} title="Plantenboek" message={message}>
     <div className="plantBook">
     {species ? <>
@@ -75,7 +81,7 @@ export function PlantBook({ back, close, message, photos, book, seat, tend, clim
           {p.Archived?"Terug naar opslag":"Bewaar in het herbarium"}
         </button>}
         {p.Seat===seat && !p.Archived && <><form key={p.Version} onSubmit={e=>{e.preventDefault();void tend("bookName",p.ID,p.Version,{Title:String(new FormData(e.currentTarget).get("name"))});}}><label>Naam<input name="name" maxLength={32} defaultValue={p.Name}/></label><button>Naam bewaren</button></form>
-          <button className="option" disabled={p.Displayed} onClick={()=>void tend("bookDisplay",p.ID,p.Version,{Title:"vensterbank"})}>{p.Displayed?"Staat op de vensterbank":"Zet op de vensterbank"}</button></>}
+          <button className="option" disabled={p.Displayed || !canDisplay(p.ID)} onClick={()=>void tend("bookDisplay",p.ID,p.Version,{Title:"vensterbank"})}>{p.Displayed?"Staat op de vensterbank":canDisplay(p.ID)?"Zet op de vensterbank":"Maak eerst de vensterbank vrij"}</button></>}
       </section>)}
     </> : <>
       {photos&&<button className="option" onClick={photos}>Echte planten en foto’s</button>}

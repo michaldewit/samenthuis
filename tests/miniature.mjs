@@ -1,8 +1,14 @@
+import { execFileSync } from "node:child_process";
 import { signInFixture } from "./fixture-login.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "../web/node_modules/playwright/index.mjs";
 
 assert.equal(process.env.ST_ORIGIN, "http://127.0.0.1:18080");
+execFileSync("python3", ["-c", `
+import os, sqlite3
+with sqlite3.connect(os.environ["ST_DB"]) as db:
+    db.execute("insert into decoration values('test-chair','chair',1,0)")
+`]);
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
@@ -179,6 +185,17 @@ try {
       await button("Verplaatsing ongedaan maken").waitFor({state:"hidden"});
       assert.equal((await snapshot()).Objects.find(o=>o.ID===own.ID).Slot,own.Slot);
       await peer.close();
+      await button("Opslag").click();
+      await button("Tuinbankje verplaatsen").click();
+      const destination = page.getByLabel("Bestemming");
+      assert.equal(await destination.locator('option[value="raam-1"]').count(),0);
+      assert.equal(await destination.locator('option[value="terras"]').count(),1);
+      assert.equal(await button("Kies plek in 3D · Linker raam").count(),0);
+      await destination.selectOption("terras");
+      await button("Verplaats bevestigen").click();
+      await button("Verplaatsing ongedaan maken").click();
+      await button("Verplaatsing ongedaan maken").waitFor({state:"hidden"});
+      assert.equal((await snapshot()).Objects.find(o=>o.ID==="test-chair").Slot,"");
       await button("Alle kamers").click();
       for(const [index,name] of [[4,"Balkon"],[5,"Tuin"]]){
         await page.getByLabel("Ruimte kiezen").selectOption(String(index));
@@ -188,6 +205,12 @@ try {
       }
     } else {
       assert.equal(await page.getByLabel("Ruimte of Hoofdstuk").inputValue(), "Keuken");
+      await button("Planten en decoratie in opslag").click();
+      await button("Tuinbankje verplaatsen").click();
+      const destination = page.getByRole("combobox", { name: /Verplaats Tuinbankje/ });
+      assert.equal(await destination.locator('option[value="aanrecht"]').count(),0);
+      assert.equal(await destination.locator('option[value="terras"]').count(),1);
+      await page.locator(".houseMove").getByRole("button",{name:"Terug",exact:true}).click();
       await button("Terug").click();
       await button("Bekijk de kamers").waitFor();
     }

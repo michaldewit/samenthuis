@@ -1,3 +1,4 @@
+import { canPlace } from "./placement";
 import { useContext, useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { Neighbourhood, useLight } from "./facade";
@@ -52,7 +53,7 @@ export default function Miniature({completion,worldBack,title,tasks,today,enter,
   const propClick=useRef<(id:string,slot:string)=>void>(()=>{});
   propClick.current=(id,slot)=>{
     if(!moving)selectItem(id);
-    else if(moving.id!==id && !stale)choose(slot);
+    else if(carried && !stale && canPlace(house,carried,slot))choose(slot);
   };
   const [failed,fail]=useState(false);
   const light=useLight();
@@ -292,7 +293,7 @@ export default function Miniature({completion,worldBack,title,tasks,today,enter,
         })}
         {item && !moving && selected?.slots.some(slot=>slot.ID===item.Slot) &&
           <span aria-hidden="true" className="propFocus" style={position(item.Slot)}/>}
-        {carried && !stale && selected?.slots.filter(slot=>slot.ID!==carried.Slot).map(slot=>
+        {carried && !stale && selected?.slots.filter(slot=>canPlace(house,carried,slot.ID)).map(slot=>
           <button key={slot.ID} className="placementMarker" style={{...position(slot.ID),marginLeft:`var(--shift-${slot.ID},0px)`}} aria-pressed={destination===slot.ID}
             title={slot.Label} aria-label={"Kies plek in 3D · "+slot.Label} onClick={()=>choose(slot.ID)}>
             {objects.some(object=>object.Slot===slot.ID)?"⇄":"+"}
@@ -340,7 +341,7 @@ export default function Miniature({completion,worldBack,title,tasks,today,enter,
     </>}
     {carried && moving && !failed && view!==-2 && <form className="roomPanel houseMove" onSubmit={e=>{
       e.preventDefault();
-      if(!destination||stale||pending||destination===carried.Slot)return;
+      if(!destination||stale||pending||!canPlace(house,carried,destination))return;
       void tend("homeMove",carried.ID,moving.version,{Title:destination});
       start(undefined);
       choose("");
@@ -351,13 +352,13 @@ export default function Miniature({completion,worldBack,title,tasks,today,enter,
           <option value="">Kies een plek</option>
           {carried.Slot && <option value="opslag">Opslag</option>}
           {views.map(room=><optgroup label={room.name} key={room.name}>
-            {room.slots.filter(slot=>slot.ID!==carried.Slot).map(slot=><option key={slot.ID} value={slot.ID}>{slot.Label}</option>)}
+            {room.slots.filter(slot=>canPlace(house,carried,slot.ID)).map(slot=><option key={slot.ID} value={slot.ID}>{slot.Label}</option>)}
           </optgroup>)}
         </select>
       </label>
       {stale && <p role="status">De inrichting is gewijzigd. Kies het voorwerp opnieuw.</p>}
       {occupied && <p>{occupied.Name} gaat naar {carried.Slot?"de oude plek":"opslag"}.</p>}
-      <button disabled={stale || pending || !destination}>Verplaats bevestigen</button>
+      <button disabled={stale || pending || !destination || !canPlace(house,carried,destination)}>Verplaats bevestigen</button>
       <button type="button" className="option" onClick={()=>{start(undefined);choose("")}}>Annuleren</button>
     </form>}
   </div>;

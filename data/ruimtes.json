@@ -116,6 +116,7 @@
     },
     {
       "ID": "balkon",
+      "Floor": true,
       "Room": "Balkon",
       "Label": "Balkonbank",
       "Gate": 5
@@ -140,6 +141,7 @@
     },
     {
       "ID": "dak",
+      "Floor": true,
       "Room": "Balkon",
       "Label": "Daktuin",
       "Gate": 10
@@ -152,6 +154,7 @@
     },
     {
       "ID": "terras",
+      "Floor": true,
       "Room": "Tuin",
       "Label": "Terras",
       "Gate": 0

@@ -1,3 +1,4 @@
+import { canPlace } from "./placement";
 import { rooms } from "./roomCatalogue";
 import { Neighbourhood, fields, presets, defaults, interiors, interiorID } from "./facade";
 import { Street } from "./Street";
@@ -12,8 +13,8 @@ import { RoomTasks } from "./roomTasks";
 import type { ComponentProps } from "react";
 import "./house.css";
 
-type Slot = { ID:string; Room:string; Label:string; Gate:number };
-export type HouseObject = {ID:string;Name:string;Kind:string;Model:string;Slot:string;Seat:number};
+type Slot = { ID:string; Room:string; Label:string; Gate:number; Floor?:boolean };
+export type HouseObject = {ID:string;Name:string;Kind:string;Model:string;Slot:string;Seat:number;FloorFurniture?:boolean};
 export type House = {
   Facade:string; FacadeVersion:number;
   Version:number; Mature:number; Everyday:boolean; FirstContribution:boolean; Anniversary:boolean;
@@ -110,7 +111,7 @@ export default function HousePanel({ exterior, edit, house, seat, tend, outside,
   {!item && (extra==="storage" ? <section className="roomPanel">
     <strong>Planten en decoratie in opslag</strong>
     {stored.length ? stored.map(o=><button className="option" key={o.ID} onClick={()=>{
-      setMoving(o.ID);setSelected(selectedSlot && selectedSlot.Gate<=house.Mature?selectedSlot.ID:shows.find(s=>s.Gate<=house.Mature)?.ID??"opslag");
+      setMoving(o.ID);setSelected(shows.find(s=>s.Gate<=house.Mature && canPlace(house,o,s.ID))?.ID??"");
     }}>{description(o)} verplaatsen</button>):<p>Alles heeft al een plek.</p>}
   </section> :
     shows.length>0 && <div className="roomSlots">
@@ -131,21 +132,22 @@ export default function HousePanel({ exterior, edit, house, seat, tend, outside,
             <p>Vrije plek</p>
             <select aria-label="Plant of decoratie kiezen" value="" onChange={e=>{setMoving(e.target.value);setSelected(selectedSlot.ID)}}>
               <option value="">Kies een plant of decoratie</option>
-              {own.map(y=><option key={y.ID} value={y.ID}>{description(y)} · {allSlots.find(s=>s.ID===y.Slot)?.Label||"Opslag"}</option>)}
+              {own.filter(y=>canPlace(house,y,selectedSlot.ID)).map(y=><option key={y.ID} value={y.ID}>{description(y)} · {allSlots.find(s=>s.ID===y.Slot)?.Label||"Opslag"}</option>)}
             </select>
           </div>}
       </section>}
 
     </div>)}
-  <div aria-live="polite">{item&&<form key={item.ID} className="houseMove" onSubmit={e=>{e.preventDefault();void tend("homeMove",item.ID,house.Version,{Title:selected}).then(()=>pointTo(shows.some(s=>s.ID===selected)?selected:item.Slot));}}>
+  <div aria-live="polite">{item&&<form key={item.ID} className="houseMove" onSubmit={e=>{e.preventDefault();if(!selected || !canPlace(house,item,selected))return;void tend("homeMove",item.ID,house.Version,{Title:selected}).then(()=>pointTo(shows.some(s=>s.ID===selected)?selected:item.Slot));}}>
    <label>Verplaats {label(item)} naar
     <select autoFocus value={selected} onChange={e=>setSelected(e.target.value)}>
-      <option value="opslag">Opslag</option>
-      {allSlots.filter(s=>s.Gate<=house.Mature).map(s=><option key={s.ID} value={s.ID}>{s.Room} · {s.Label}</option>)}
+      <option value="" disabled>Kies een passende plek</option>
+      {item.Slot && <option value="opslag">Opslag</option>}
+      {allSlots.filter(s=>s.Gate<=house.Mature && canPlace(house,item,s.ID)).map(s=><option key={s.ID} value={s.ID}>{s.Room} · {s.Label}</option>)}
     </select>
    </label>
    {occupied && occupied.ID!==item.ID && <p>{label(occupied)} gaat naar {item.Slot?"de oude plek":"opslag"}.</p>}
-   <button disabled={selected===(item.Slot||"opslag")}>Verplaats bevestigen</button>
+   <button disabled={!selected || !canPlace(house,item,selected)}>Verplaats bevestigen</button>
    <button type="button" onClick={()=>setMoving("")}>Terug</button>
   </form>}</div>
  </div>;

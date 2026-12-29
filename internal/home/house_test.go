@@ -121,3 +121,45 @@ func TestHouseCompetingMovesAndOwnership(t *testing.T) {
 		t.Fatalf("house moves: %d, %v", changes, err)
 	}
 }
+
+func TestHouseFurnitureRequiresFloorOnBothSidesOfSwap(t *testing.T) {
+	h := household(t)
+	if _, err := h.d.Exec(`insert into decoration values('chair-fixture','chair',2,0);
+ insert into house_placement values('chair-fixture','terras')`); err != nil {
+		t.Fatal(err)
+	}
+	move := Action{Kind: "homeMove", Target: "starter-1", Title: "terras", Version: 1, ID: token(), Epoch: h.epoch}
+	for range 2 {
+		if got := Apply(h.d, h.a, move); got != 409 {
+			t.Fatalf("swap would move partner's chair to the windowsill: %d", got)
+		}
+	}
+	var version int
+	var plant, chair string
+	if err := h.d.QueryRow(`select version,
+ (select slot from house_placement where item='starter-1'),
+ (select slot from house_placement where item='chair-fixture') from house_state`).Scan(&version, &plant, &chair); err != nil || version != 1 || plant != "raam-1" || chair != "terras" {
+		t.Fatalf("positions: %d %s %s %v", version, plant, chair, err)
+	}
+	// An older household may already have put furniture on a shelf.
+	if _, err := h.d.Exec("update house_placement set slot='slaap-venster' where item='chair-fixture'"); err != nil {
+		t.Fatal(err)
+	}
+	move = Action{Kind: "homeMove", Target: "chair-fixture", Title: "raam-1", Version: 1, ID: token(), Epoch: h.epoch}
+	if got := Apply(h.d, h.b, move); got != 409 {
+		t.Fatalf("direct move to windowsill: %d", got)
+	}
+	move.Title, move.ID = "terras", token()
+	if got := Apply(h.d, h.b, move); got != 200 {
+		t.Fatalf("move onto floor: %d", got)
+	}
+	h.act(h.b, Action{Kind: "homeUndo", Target: move.ID, Version: 2})
+	if err := h.d.QueryRow("select slot from house_placement where item='chair-fixture'").Scan(&chair); err != nil || chair != "slaap-venster" {
+		t.Fatalf("undo must restore legacy position: %s %v", chair, err)
+	}
+	move.Version, move.ID = 3, token()
+	if got := Apply(h.d, h.b, move); got != 200 {
+		t.Fatalf("redo onto floor: %d", got)
+	}
+
+}

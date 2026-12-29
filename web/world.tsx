@@ -13,7 +13,7 @@ export type Chapter = {
   Completed: number;
   Mature: number;
   Unlocked: boolean;
-  Slots: { ID: string; Label: string; X: number; Y: number }[];
+  Slots: { ID: string; Label: string; X: number; Y: number; Floor?: boolean }[];
 };
 
 type Scene = "window"|"shelf"|"sofa"|"counter"|"balcony"|"garden"|"roof"|"bath"|"bed";
