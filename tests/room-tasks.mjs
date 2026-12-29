@@ -130,7 +130,47 @@ try {
   await a.keyboard.press("Escape");
   assert.equal(await button(a, /^Onze vensterbank/).count(), 0);
   await button(a, /^Keuken eigen taak/).waitFor();
-  console.log("OK zes kamers, gewone taakdetails, offline, SSE, één groeibron en ongedaan maken");
+  const today = page => page.getByRole("navigation",{name:"Hoofdnavigatie"}).getByRole("button",{name:"Vandaag",exact:true});
+  await today(a).click();
+  await a.waitForFunction(() => document.activeElement?.matches("h1") && document.activeElement.textContent === "Vandaag");
+  const entry = button(a,"Kamertaken");
+  await entry.focus();
+  await entry.press("Enter");
+  const physical = page => page.getByRole("dialog",{name:"Kamertaken",exact:true});
+  const picker = page => physical(page).getByLabel("Ruimte", {exact:true});
+  await physical(a).waitFor();
+  await picker(a).waitFor();
+  assert.ok(await entry.evaluate(el => el.getBoundingClientRect().height >= 44));
+  assert.deepEqual(await picker(a).locator("option").allTextContents(),["Woonkamer","Keuken","Badkamer","Slaapkamer","Balkon","Tuin"]);
+  await picker(a).selectOption("Badkamer");
+  await list(a).click();
+  await button(a,"Eigen badkamertaak").click();
+  await button(a,"Terug").click();
+  assert.equal(await picker(a).inputValue(),"Badkamer");
+  await a.waitForFunction(()=>document.activeElement?.matches(".roomWork summary"));
+  await button(a,"Eigen badkamertaak").click();
+
+  await button(b,"Sluiten").click();
+  await today(b).click();
+  await button(b,"Kamertaken").click();
+  await picker(b).selectOption("Badkamer");
+  await list(b).click();
+  await button(b,"Eigen badkamertaak").waitFor();
+
+  await a.context().setOffline(true);
+  await button(a,"Afronden").click();
+  await physical(a).getByText("Wacht op synchronisatie").waitFor();
+  await button(b,"Eigen badkamertaak").waitFor();
+  await a.context().setOffline(false);
+  await physical(a).getByText("Eigen badkamertaak afgerond").waitFor();
+  await button(b,"Eigen badkamertaak").waitFor({state:"detached"});
+  assert.equal(await picker(a).inputValue(),"Badkamer");
+  assert.equal(await physical(a).getByText(/voor je plant/).count(),0);
+  await physical(a).getByRole("button",{name:"Ongedaan maken",exact:true}).click();
+  await button(b,"Eigen badkamertaak").waitFor();
+  await physical(a).getByRole("button",{name:"Sluiten",exact:true}).click();
+  await a.waitForFunction(()=>document.activeElement?.textContent.trim()==="Kamertaken");
+  console.log("OK echte kamers zonder spel, kamerkeuze, toetsenbordfocus, twee bewoners, offline, SSE en undo");
 } finally {
   await browser.close();
 }

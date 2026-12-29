@@ -235,6 +235,8 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   H["Vandaag • Planning • Boodschappen • Balans"]
+  H --> K["Kamertaken zonder spel"]
+  K --> TD
   H --> TD["Taakdetail / checklist / overnemen / uitstellen / undo"]
   H --> PR["Profiel / beheer"]
   H -->|"compacte optionele kaart"| E["Buitenhuis / weer / groei"]

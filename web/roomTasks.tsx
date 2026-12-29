@@ -1,3 +1,4 @@
+import "./roomTasks.css";
 import { roomIDs, roomTemplates } from "./roomCatalogue";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, ListChecks, Sparkles } from "lucide-react";
@@ -23,12 +24,13 @@ export function tasksInRoom<Task extends RoomTask>(tasks: readonly Task[], room:
 
 const glowDuration = 90_000;
 
-export function RoomTasks({ tasks, room, waiting, openTask, expanded }: {
+export function RoomTasks({ tasks, room, waiting, openTask, expanded, plain = false }: {
   tasks: readonly RoomTask[];
   room: string;
   waiting: ReadonlySet<string>;
   openTask: (id: string) => void;
   expanded: boolean;
+  plain?: boolean;
 }) {
   const relevant = tasksInRoom(tasks, room);
   const summary = useRef<HTMLElement>(null);
@@ -50,11 +52,12 @@ export function RoomTasks({ tasks, room, waiting, openTask, expanded }: {
 
   return <div className="roomWork">
     <div role="status" className="roomWorkStatus">
-      {confirmed > 0 && remaining > 0 && <span className="roomGlow">
-        <Sparkles aria-hidden="true" />
-        <span className="roomStatusText">Taak afgerond in deze ruimte</span>
+      {confirmed > 0 && remaining > 0 && <span className={plain ? undefined : "roomGlow"}>
+        {!plain && <Sparkles aria-hidden="true" />}
+        <span className={plain ? undefined : "roomStatusText"}>Taak afgerond in deze ruimte</span>
       </span>}
     </div>
+    {plain && !open.length && !expanded && <p>Geen open taken in deze ruimte.</p>}
     {(open.length > 0 || expanded) && <details key={room} open={expanded || undefined}>
       <summary ref={summary}><ListChecks aria-hidden="true" /> Taken ({open.length})</summary>
       {open.length ? <ul>{open.map(task => <li key={task.id}>
