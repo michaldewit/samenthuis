@@ -240,3 +240,42 @@ func TestDiscretionaryAllowancePreservesLegacyCredit(t *testing.T) {
 		t.Fatalf("legacy and new credits = %d, %d, error %v", total, extra, err)
 	}
 }
+
+func TestDiscretionaryAllowanceUsesOfflineAmsterdamDay(t *testing.T) {
+	h := household(t)
+	midnight := time.Date(2027, 3, 29, 0, 0, 0, 0, zone)
+	received := midnight.Add(time.Hour)
+	for i, item := range []struct {
+		schedule string
+		extra    bool
+		at       time.Time
+		want     int
+	}{
+		{"T01", true, midnight.Add(-time.Minute), 5},
+		{"T01", true, midnight.Add(-time.Minute), 2},
+		{"T01", true, midnight.Add(-time.Minute), 2},
+		{"T01", true, midnight.Add(-time.Minute), 0},
+		{"T01", true, midnight.Add(time.Minute), 5},
+		{"T39", false, midnight.Add(time.Minute), 5},
+		{"T39", false, midnight.Add(time.Minute), 5},
+	} {
+		id := fmt.Sprintf("offline-%d", i)
+		slot := id
+		if !item.extra {
+			slot = fmt.Sprintf("zorg-%d", i)
+		}
+		if _, err := h.d.Exec("insert into occurrence(id,schedule_id,original_day,slot,due_at,snapshot) values(?,?,?,?,?,json_object('minutes',5))", id, item.schedule, day(item.at), slot, item.at.UnixMilli()); err != nil {
+			t.Fatal(err)
+		}
+		action := Action{ID: token(), Epoch: h.epoch, Kind: "done", Target: id, Version: 1, At: item.at.UnixMilli()}
+		for range 2 {
+			if got := applyAt(h.d, h.a, action, received); got != 200 {
+				t.Fatalf("%s: %d", id, got)
+			}
+		}
+		var units int
+		if err := h.d.QueryRow("select coalesce(sum(units),0) from growth_credit where source=? and seat>0", id).Scan(&units); err != nil || units != item.want {
+			t.Fatalf("%s: %d druppels, verwacht %d, fout %v", id, units, item.want, err)
+		}
+	}
+}
