@@ -1,6 +1,8 @@
 package home
 
 import (
+	"encoding/json"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -86,4 +88,22 @@ func TestShoppingSurvivesBrokenGrowthProjection(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.act(h.b, Action{Kind: "buy", Target: id, Version: version})
+}
+
+func TestCoreSnapshotSurvivesBrokenGrowthProjection(t *testing.T) {
+	h := household(t)
+	if _, err := h.d.Exec("drop table week_cutting; drop table growth_credit"); err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	snapshot(h.d)(w, httptest.NewRequest("GET", "/api/v1/snapshot", nil), Session{Actor: h.a}, "")
+	var result struct {
+		Garden  *Garden
+		Tasks   []struct{ ID string }
+		Session Session
+	}
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil ||
+		result.Garden != nil || len(result.Tasks) == 0 || result.Session.Epoch != h.epoch {
+		t.Fatalf("core snapshot after optional failure: %d", w.Code)
+	}
 }
