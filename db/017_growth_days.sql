@@ -1,0 +1,6 @@
+BEGIN IMMEDIATE;
+CREATE TABLE IF NOT EXISTS growth_pending_day (
+  local_day TEXT PRIMARY KEY
+) STRICT;
+PRAGMA user_version=17;
+COMMIT;

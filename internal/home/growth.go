@@ -158,7 +158,7 @@ func grow(tx *sql.Tx, a Action, now int64) error {
 			return err
 		}
 	case "undo":
-		err := tx.QueryRow("select local_day from growth_credit where source=? and seat>0 limit 1", a.Target).Scan(&date)
+		err := tx.QueryRow("select g.local_day from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id=? order by c.rowid desc limit 1", a.Target).Scan(&date)
 		if err == sql.ErrNoRows {
 			return nil
 		}
@@ -171,7 +171,7 @@ func grow(tx *sql.Tx, a Action, now int64) error {
 			if d == date {
 				continue
 			}
-			if err := reconcile(tx, d, now); err != nil {
+			if err := markGrowthDay(tx, d); err != nil {
 				return err
 			}
 			date = d
@@ -180,12 +180,12 @@ func grow(tx *sql.Tx, a Action, now int64) error {
 	default:
 		return nil
 	}
-	return reconcile(tx, date, now)
+	return markGrowthDay(tx, date)
 }
 
 // Rebuild only the affected Amsterdam day, in stable occurrence order. Joint
 // work shares one pool. The spare drop alternates by immutable occurrence rowid.
-func reconcile(tx *sql.Tx, date string, now int64) error {
+func rebuildGrowthDay(tx *sql.Tx, date string) error {
 	if _, err := tx.Exec("delete from growth_credit where local_day=?", date); err != nil {
 		return err
 	}
@@ -213,11 +213,15 @@ func reconcile(tx *sql.Tx, date string, now int64) error {
 	if err != nil {
 		return err
 	}
+	return nil
+}
+
+func finishGrowth(tx *sql.Tx, now int64) error {
 	if err := reconcileLaundry(tx); err != nil {
 		return err
 	}
 	// A correction never deletes a cutting. The next unearned threshold stays fixed.
-	_, err = tx.Exec(`insert or ignore into cutting
+	_, err := tx.Exec(`insert or ignore into cutting
  with recursive earned(seat,n,last) as (
  select seat,1,sum(units)/? from growth_credit group by seat
  union all select seat,n+1,last from earned where n<last
@@ -249,6 +253,9 @@ func windowsill(d reader, actor string) (Garden, error) {
 	var g Garden
 	err := d.QueryRow("select seat,visible,version from plant join member using(seat) where member.id=?", actor).Scan(&g.Seat, &g.Visible, &g.Version)
 	if err != nil {
+		return g, err
+	}
+	if err = checkGrowthCurrent(d); err != nil {
 		return g, err
 	}
 	now := time.Now()

@@ -72,3 +72,9 @@ PR 28, 29, 27 en 30 zijn in die volgorde samengevoegd, telkens na alle zeven con
 ### Effecten per actie
 
 De server kiest per actietype welke afgeleide gegevens veranderen. Werk aan de kamer, boodschappen of een plantnaam loopt buiten de berekening van weekmijlpalen en archiefconditie. Een echte taakafronding bewaart de groeibron en het ontvangstbewijs nog in dezelfde transactie. Taakcorrecties, afwezigheid, overname, uitstel en archiefinstellingen behouden hun bestaande reconciliatie. Tijdgebonden mijlpalen worden ook door de planner gecontroleerd. De foutproef reproduceert een 503 bij het hernoemen van een plant wanneer de waarschuwingstabel ontbreekt en verifieert daarna de nieuwe naam, versie en veilige replay.
+
+### Herstel van directe groeiboeking
+
+Een fouttrigger op `growth_credit` liet de normale afvinkactie met HTTP 503 terugrollen. Schema 17 bewaart voortaan de te herberekenen Amsterdamse dagen samen met afronding, inzet, vaste beloningsbron en ontvangstbewijs. De herberekening gebruikt een savepoint en kent pas stekjes toe nadat alle betreffende dagen consistent zijn. De planner probeert opnieuw en publiceert na herstel een nieuwe revisie. Tijdens herstel blijft de kernsnapshot bruikbaar en wacht besteden van zaden op een actuele balans.
+
+De foutproef controleert replay, ongedaan maken, opnieuw afronden, een reservekopie met wachtende dagen en tweemaal herstel na terugzetten. Een fout bij het vastleggen van de **bron** blijft de hele transactie terugrollen. Die bron bepaalt de vaste daglimiet, bonus en attributie; die waarden mogen achteraf niet worden geschat. Volgende stap na review is slotcompatibiliteit met behoud van bestaande plaatsingen.
