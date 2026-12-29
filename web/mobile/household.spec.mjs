@@ -25,7 +25,11 @@ async function item(page, qty) {
       window.shoppingSubmission=[values.get("label"),values.get("qty")];
     },{capture:true,once:true});
   });
-  await page.getByRole("button", { name: "Toevoegen", exact: true }).tap();
+  const add = page.getByRole("button", { name: "Toevoegen", exact: true });
+  // Finish the text field interaction before exercising the actual touch submit.
+  await add.focus();
+  await expect(add).toBeFocused();
+  await add.tap();
   await expect.poll(()=>page.evaluate(()=>window.shoppingSubmission)).toEqual(["Proefmelk",qty]);
 }
 async function race(page, task) {

@@ -400,7 +400,10 @@ try {
   await dock.getByRole("button", {name:"Boodschappen"}).click();
   await p.getByLabel("Product",{exact:true}).fill("Bewaar dit concept");
   await p.getByLabel("Hoeveelheid").fill("3");
-  await p.getByRole("button",{name:"Toevoegen",exact:true}).click();
+  const addDraft = p.getByRole("button", { name: "Toevoegen", exact: true });
+  await p.bringToFront();
+  await addDraft.focus();
+  await addDraft.press("Enter");
   await text("Online opnieuw proberen").waitFor();
   assert.equal(await p.getByLabel("Product",{exact:true}).inputValue(),"Bewaar dit concept");
   assert.equal(await p.getByLabel("Hoeveelheid").inputValue(),"3");
