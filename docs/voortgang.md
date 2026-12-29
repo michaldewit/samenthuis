@@ -134,3 +134,19 @@ Volgende auditproef na de hosted controle: injecteer een fout in de optionele pr
 Twee foutproeven gaven HTTP 503 bij gewone taakafronding: een geweigerde decoratie-insert en een geweigerde archiefreconciliatie. Schema 19 bewaart alleen mislukte optionele toekenningen buiten een savepoint. De bevestiging, inspanning, vaste groeibron en hetzelfde ontvangstbewijs worden samen vastgelegd. De planner probeert de afgeleide toekenning opnieuw vanuit bevestigde gegevens. Een projectdecoratie wordt één keer toegekend als de bevestigde voorwaarden nog gelden. Eerder toegekend bezit blijft behouden. Bij een wachtende archiefreconciliatie zijn waarschuwing en toestemming geblokkeerd tot herstel. De bestaande toestemming en veiligheidschecks blijven gelden.
 
 De regressie houdt de fout actief bij afronden en opnieuw aanbieden van hetzelfde verzoek. Daarna wordt een back-up teruggezet met de wachtende toekenning. Twee plannerbeurten herstellen exact één decoratie of één archiefstatus. Go, vet en de schema-/uitrolsimulatie zijn lokaal geslaagd. De volgende auditstap is een volledige productieregelproef voor de zaadportemonnee met verschillende huishoudritmes door het jaar.
+
+### Zaadeconomie over een jaar
+
+De proef zet de 52 bestaande sjablonen aan en gebruikt de planner, echte acties, de bonusbeslissing, de portemonnee en de inschrijvingsledger. Handmatige sjablonen worden niet kunstmatig dagelijks aangemaakt. Ada is veertien dagen afwezig en beide bewoners nemen zeven dagen gezamenlijk vrij. De simulatie meet vóór de afsluitende inwisseling en wascorrectie.
+
+| Ritme | Beurten | Dagen met daglicht | Weekstekjes | Zaden Ada / Bo / samen |
+|---|---:|---:|---:|---:|
+| Rustig, twee dagen per week | 204 | 73 | 1 | 53 / 50 / 151 |
+| Gewoon, maximaal twee per dag | 716 | 251 | 4 | 168 / 156 / 522 |
+| Druk, maximaal vier per dag | 1.432 | 333 | 10 | 330 / 298 / 716 |
+
+De eerste wekelijkse meetdag waarop **beide** bewoners Film kiezen konden betalen was respectievelijk dag 97, 27 en 13. Samen uit eten kostte 50 en was haalbaar vanaf meetdag 125, 41 en 27. Weekendje weg kostte 500 en was in het rustige jaar buiten bereik, gewoon op meetdag 356 en druk op meetdag 265. De rustige proef laat zien dat gewone bevestigingen en daglicht erkenning blijven geven met één weekstekje. De proef controleert reservering en akkoord door de ander, replay, undo/redo en een gewone wascorrectie die alleen de minuten aanpast.
+
+Een gecontroleerde vergelijking van 63 dagen gaf voor de dagelijkse T01 op tijd 63 beurten en 16 zaden, tegenover 4 en 1 bij wachten. Voor wekelijkse T18 was dit 9 en 4 tegenover 4 en 2. De vertraagde beurten kregen soms de inhaalbonus, maar wachttijd leverde minder op. Dit bewijs geldt voor de geteste catalogusritmes en de bestaande begrensde herhaalregel. Het voorspelt geen echt huishouden. Er is geen aanleiding gevonden om prijzen of eigendom nu te wijzigen.
+
+Volgende auditcheck: bevestig de samengestelde poort op dezelfde kandidaat. De open productpunten zijn toetsing met een echt huishouden en nieuwe optionele assets vooraf afzonderlijk testen. Verruim het actiecontract alleen bij een concreet probleem. Nieuwe beeld- en woningconfiguratie valt buiten deze wijziging.
