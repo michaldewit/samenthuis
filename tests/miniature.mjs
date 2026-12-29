@@ -103,7 +103,8 @@ try {
           await page.locator(".roomWork li button").first().click();
           await button("Terug").click();
           await page.locator('[data-view="Keuken"]').waitFor();
-          await page.locator(".roomWork summary").click();
+          await page.waitForFunction(()=>document.activeElement?.matches(".roomWork summary"));
+          assert.ok(await page.locator(".roomWork summary").evaluate(el=>el.parentElement.open));
           await page.locator(".roomWork li button").first().click();
           await button("Afronden").click();
           await page.locator(".roomGlow").waitFor();

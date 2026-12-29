@@ -105,3 +105,9 @@ Op main `acc78b4f` is de 730-beurtenfixture zonder tegelijk draaiende tests opni
 Schema 18 voegt een optionele kamerkeuze aan het bestaande sjabloon toe. Standaard gebruikt de vaste catalogus, Algemeen toont de beurt via de gewone takenlijst en een kamerkeuze gebruikt een stabiel ruimte-ID. Zowel de planner als Extra beurt bewaart de keuze bij het aanmaken. Een wijziging herschrijft geen bestaande beurt, eigenaar, inspanning of beloning. Kamerkeuzes staan los van decoratieve mijlpalen. De migratie en back-upvalidatie accepteren schema 17. De reactieweergave van taken gebruikt dezelfde room-ID-projectie voor Vandaag, Historie, 2D en 3D.
 
 Volgende stap: verifieer één verbeterde route voor taakdetails en expliciet terugkeren naar Vandaag, 2D of 3D, inclusief uitgestelde voltooiing en het terugzetten van de focus. De toekomstige fysieke kamerkeuze tijdens huishoudinstelling blijft een afzonderlijke stap.
+
+### Gedeelde route voor taakdetails
+
+Vandaag, 2D en 3D openen dezelfde detailroute met een expliciete beurt-ID en herkomst. Terug, Escape en het afronden gebruiken die herkomst. Als de andere bewoner een geopende taak afvinkt, sluit de verouderde detailweergave automatisch en keert het scherm terug naar de oorspronkelijke lijst of kamer. In 3D blijft na terugkeer de kamertakenlijst open en krijgt de samenvatting focus. 'Sluiten' blijft het hele detailvenster sluiten.
+
+De Chromium-proeven doorlopen openen, afgerond door de andere bewoner, terugkeren naar dezelfde kamer, undo, offline afronden en bevestiging op twee schermen. De 3D-proef controleert expliciet de toetsenbordfocus na Terug. De volgende afzonderlijke stap is vastleggen van fysieke kamers bij huishoudinstelling zodat hun bereikbaarheid los van speeltegoed kan worden getest, gevolgd door de resterende auditpunten in de featurekaart.

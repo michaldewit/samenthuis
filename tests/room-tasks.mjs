@@ -73,6 +73,17 @@ try {
   await a.keyboard.press("Escape");
   assert.equal(await room(a).inputValue(), "Keuken");
   await button(a, kitchen).click();
+  await a.getByRole("dialog",{name:kitchen,exact:true}).waitFor();
+  await list(b).click();
+  await button(b, kitchen).click();
+  await button(b,"Afronden").click();
+  await room(a).waitFor();
+  assert.equal(await room(a).inputValue(),"Keuken");
+  assert.ok(await list(a).evaluate(el=>el.parentElement.open));
+  await button(b,"Ongedaan maken").click();
+  await glow(a).waitFor({ state: "detached" });
+  await glow(b).waitFor({ state: "detached" });
+  await button(a, kitchen).click();
   await a.context().setOffline(true);
   await button(a, "Afronden").click();
   await a.locator(".roomWork small").getByText("Wacht op synchronisatie").waitFor();
@@ -88,7 +99,7 @@ try {
   await shot(a, "bevestigd");
   const state = await b.request.get(origin + "/api/v1/snapshot").then(response => response.json());
   assert.equal(state.tasks.find(task => task.id === "proef-T01").status, "done");
-  assert.equal(execFileSync("python3", ["-c", "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute(\"select count(*) from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id='proef-T01'\").fetchone()[0])", process.env.ST_DB], { encoding: "utf8" }).trim(), "1");
+  assert.equal(execFileSync("python3", ["-c", "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute(\"select count(*) from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id='proef-T01'\").fetchone()[0])", process.env.ST_DB], { encoding: "utf8" }).trim(), "2");
   await button(a, "Ongedaan maken").click();
   await glow(a).waitFor({ state: "detached" });
   await glow(b).waitFor({ state: "detached" });
