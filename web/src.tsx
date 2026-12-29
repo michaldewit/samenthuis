@@ -138,6 +138,7 @@ type State = {
     CSRF: string;
   };
   tasks: Task[];
+  physicalRooms?: { id: string; name: string; legacyId?: string }[] | null;
 };
 const groups: [string, RegExp][] = [
   ["Groente en fruit", /appel|banaan|tomaat|wortel|sla|peer|komkommer|fruit/i],
@@ -181,7 +182,7 @@ function App() {
   const [miniatureRoom,setMiniatureRoom]=useState("");
   const [taskRoute, setTaskRoute] = useState<{ id: string; origin: TaskOrigin }>();
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
-  const [taskRoom, chooseTaskRoom] = useState(rooms[0]);
+  const [taskRoom, chooseTaskRoom] = useState("");
   const roomEntry = useRef<HTMLButtonElement>(null);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
@@ -812,6 +813,9 @@ function App() {
         void act(task,kind);
       }}/>
   );
+  const taskRooms = state?.physicalRooms ?? rooms.map(name => ({ id: name, name, legacyId: roomIDs[name] }));
+  const activeTaskRoom = taskRooms.find(item => item.id === taskRoom) ?? taskRooms[0];
+  const legacyTaskRoom = rooms.find(name => roomIDs[name] === activeTaskRoom?.legacyId) ?? "";
   const completionNotice = (inRoom: boolean, visibleRoom?:string) => (
     last && (!inRoom || (visibleRoom && tasksInRoom([last],visibleRoom).length>0)) && (!last.child || !!earned) && !history && (
       <div role="status" className={inRoom ? "roomCompletion" : "toast"}>
@@ -1135,17 +1139,17 @@ function App() {
               <Sheet title="Kamertaken" close={closeRooms} message={message}>
                 <label className="roomPicker">
                   Ruimte
-                  <select aria-label="Ruimte" value={taskRoom} onChange={e => {
+                  <select aria-label="Ruimte" value={activeTaskRoom?.id ?? ""} onChange={e => {
                     chooseTaskRoom(e.target.value);
                     expandRoomTasks(false);
                   }}>
-                    {rooms.map(name => <option key={roomIDs[name]}>{name}</option>)}
+                    {taskRooms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </label>
-                <RoomTasks room={taskRoom} tasks={state.tasks} waiting={blocked}
-                  openTask={id => openTask(id, { kind: "rooms", room: taskRoom })} plain
+                <RoomTasks key={activeTaskRoom?.id} room={legacyTaskRoom} tasks={state.tasks} waiting={blocked}
+                  openTask={id => openTask(id, { kind: "rooms", room: activeTaskRoom?.id ?? "" })} plain
                   expanded={roomTasksExpanded}/>
-                {completionNotice(true, taskRoom)}
+                {completionNotice(true, legacyTaskRoom)}
               </Sheet>
             )}
             {detailTask && taskDetails(detailTask, state)}

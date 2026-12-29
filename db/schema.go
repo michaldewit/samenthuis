@@ -58,3 +58,6 @@ var TaskRoom string
 
 //go:embed 019_optional_effects.sql
 var OptionalEffects string
+
+//go:embed 020_layout.sql
+var Layout string

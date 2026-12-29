@@ -40,7 +40,7 @@ func Copy(source, target string, restore bool) error {
 	if e = src.QueryRow("pragma user_version").Scan(&version); e != nil {
 		return e
 	}
-	if version < 3 || version > 18 {
+	if version < 3 || version > 19 {
 		if e = Ready(src); e != nil {
 			return e
 		}
@@ -139,6 +139,11 @@ func Copy(source, target string, restore bool) error {
 	}
 	if version <= 18 {
 		if _, e = check.Exec(db.OptionalEffects); e != nil {
+			return e
+		}
+	}
+	if version <= 19 {
+		if e = migrateLayout(check); e != nil {
 			return e
 		}
 	}

@@ -301,6 +301,7 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 				gardenVisible = false
 			}
 		}
+		rooms, _ := activePhysicalRooms(tx) // The legacy picker remains usable if this projection fails.
 		var gardenView *Garden
 		if gardenErr == nil {
 			gardenView = &garden
@@ -308,6 +309,6 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 		w.Header().Set("Cache-Control", "private, no-store")
 		w.Header().Add("Vary", "X-SamenThuis-Snapshot")
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"historyBefore": historyBefore, "olderHistory": olderHistory, "garden": gardenView, "growthUnavailable": gardenErr != nil, "cloud": visibleCloud(now, gardenVisible), "absences": json.RawMessage(absences), "today": day(now), "plans": plans, "push": publicKey(), "templates": templateRows, "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": taskRows})
+		json.NewEncoder(w).Encode(map[string]any{"historyBefore": historyBefore, "olderHistory": olderHistory, "physicalRooms": rooms, "garden": gardenView, "growthUnavailable": gardenErr != nil, "cloud": visibleCloud(now, gardenVisible), "absences": json.RawMessage(absences), "today": day(now), "plans": plans, "push": publicKey(), "templates": templateRows, "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": taskRows})
 	}
 }

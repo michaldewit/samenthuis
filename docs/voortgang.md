@@ -160,3 +160,9 @@ Baseline `242391f7e296288cbb9cebc73fad287ad981cc2c`. #39 en #40 zijn samengevoeg
 - **Fysieke proefweek.** Bewijs buiten CI blijft nodig voor gebruik door twee bewoners, plaatselijke wifi/HTTPS, installeren en heropenen via het beginscherm, feitelijke Web Push-rechten en -levering, processluiting en batterijbesparing, opslagverlies en of de taakverdeling in de praktijk werkt. De fysieke proef toetst de pilot voor gebruik.
 
 [Woningontwerp](huis-2-5d.md), [bouw- en kunstmatrix](huis-scènes.md) en [objectcatalogus](huis-objectcatalogus.md) zijn de ontwerpcheckpoint. Eerstvolgende implementatie is een afzonderlijke keuken-/woonkamerpilot met twee echte kamerinstanties en één taak→druppels→groei→plaatsing-reis, corrupt-asset-terugval en de migratieregressie voor twee slaapkamers. Productie van de bredere kunstmatrix volgt pas na bruikbare pilot.
+
+### Pilotcheckpoint — eigen identiteit voor kamers
+
+Schema 20 is de eerste pilotstap. Het bewaart woonlagen en kamerinstanties, inclusief een aparte alias voor bestaande kamertaken. Kamertaken is nog steeds dezelfde ingang en gebruikt de actieve instantie-ID voor selectie en terugkeer. De oorspronkelijke semantische koppeling blijft bij de oude instantie volgens de alias. Een tweede kamer met hetzelfde type erft die taken niet. Het terugzetten van schema 19 legt de layout additief aan naast bestaande geschiedenis, opdrachten, planten en bezit.
+
+Volgende stap in deze pilot is een bevestigde objectkoppeling en één eerste keuken-/woonkamerrenderer langs dezelfde taakdetails. De configurator, plaatsingsaliassen voor nieuwe fysieke slots, online bewerken/archiveren via de app, volledige offline archiveringsproef en de complete taak→druppels→groei→plaatsing-reis zijn nog open. De huidige wereld en de #38-taakroute blijven beschikbaar.
