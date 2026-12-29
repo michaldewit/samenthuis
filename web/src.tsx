@@ -1,3 +1,4 @@
+import { roomIDs } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
@@ -92,6 +93,7 @@ type Template = {
   minutes: number;
   load: string;
   physical?: string;
+  room?: string | null;
   enabled: number;
   care: number;
   last: number | null;
@@ -1339,6 +1341,7 @@ function App() {
                           Enabled: f.has("enabled"),
                           Load: f.get("load"),
                           Physical: f.get("physical"),
+                          Room: f.get("room"),
                         });
                       }}
                     >
@@ -1373,6 +1376,16 @@ function App() {
                         >
                           {levels.map((v) => (
                             <option key={v}>{v}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Ruimte voor volgende beurten
+                        <select name="room" defaultValue={t.room ?? "standaard"}>
+                          <option value="standaard">Standaardruimte</option>
+                          <option value="">Algemeen</option>
+                          {Object.entries(roomIDs).map(([label, id]) => (
+                            <option key={id} value={id}>{label}</option>
                           ))}
                         </select>
                       </label>

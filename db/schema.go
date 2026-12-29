@@ -52,3 +52,6 @@ var Facade string
 
 //go:embed 017_growth_days.sql
 var GrowthDays string
+
+//go:embed 018_task_room.sql
+var TaskRoom string

@@ -238,6 +238,10 @@
           "maxLength": 160,
           "pattern": "\\S"
         },
+        "Room": {
+          "type": "string",
+          "maxLength": 24
+        },
         "Physical": {
           "enum": [
             "onbekend",
