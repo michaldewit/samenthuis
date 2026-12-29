@@ -66,27 +66,30 @@ func applySession(d *sql.DB, actor string, a Action, clock time.Time, session st
 	if code >= 500 {
 		return code
 	}
-	if code == 200 && affectsGrowth(a.Kind) {
-		if err := grow(tx, a, now); err != nil {
-			return 503
+	effects := growthEffects(a.Kind)
+	if code == 200 {
+		if effects&growthCredits != 0 {
+			if err := grow(tx, a, now); err != nil {
+				return 503
+			}
 		}
-		if a.Kind == "done" || a.Kind == "correct" || a.Kind == "project" {
+		if effects&growthProjects != 0 {
 			if err := awardProjects(tx, now); err != nil {
 				return 503
 			}
 		}
-		if _, err := refreshMilestones(tx, clock); err != nil {
-			return 503
+		if effects&growthMilestones != 0 {
+			if _, err := refreshMilestones(tx, clock); err != nil {
+				return 503
+			}
 		}
-	}
-	if code == 200 {
 		if _, e = tx.Exec("update home set rev=rev+1"); e != nil {
 			return 503
 		}
 		if _, e = tx.Exec("insert into activity select rev,?,?,?,?,'{}' from home", actor, a.Target, a.Kind, now); e != nil {
 			return 503
 		}
-		if affectsGrowth(a.Kind) {
+		if effects&growthArchives != 0 {
 			if err := reconcileArchives(tx, clock); err != nil {
 				return 503
 			}
@@ -101,9 +104,32 @@ func applySession(d *sql.DB, actor string, a Action, clock time.Time, session st
 	return code
 }
 
-// Grocery actions do not change the inputs of any growth projection.
-func affectsGrowth(kind string) bool {
-	return kind != "add" && kind != "buy"
+type growthEffect uint8
+
+const (
+	growthCredits growthEffect = 1 << iota
+	growthProjects
+	growthMilestones
+	growthArchives
+)
+
+// Only changes to projection inputs need reconciliation. Wall-clock milestones
+// are also checked by the planner, independently of interactive actions.
+func growthEffects(kind string) growthEffect {
+	switch kind {
+	case "done", "correct":
+		return growthCredits | growthProjects | growthMilestones | growthArchives
+	case "undo", "absence", "editAbsence", "cancelAbsence":
+		return growthCredits | growthMilestones | growthArchives
+	case "skip", "schedule":
+		return growthMilestones | growthArchives
+	case "take", "later", "growthPreference", "vitalityArchive":
+		return growthArchives
+	case "project":
+		return growthProjects
+	default:
+		return 0
+	}
 }
 
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
