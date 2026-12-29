@@ -15,10 +15,14 @@ try {
   await p.getByRole("heading", { name: "Vandaag" }).waitFor();
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await ctx.setOffline(true);
-  await p
-    .getByRole("button", { name: /^Afvinken ·/ })
-    .first()
-    .click();
+  await p.locator(".taskrow").filter({
+    has:p.getByRole("button",{name:/^Afvinken ·/}),
+  }).first().locator(".taskmain").click();
+  const taskDialog=p.getByRole("dialog");
+  await taskDialog.locator("summary").getByText("Afronden met minuten").click();
+  await taskDialog.getByLabel("Mijn minuten").fill("17");
+  await taskDialog.getByLabel("Ander",{exact:true}).fill("9");
+  await taskDialog.getByRole("button",{name:"Afronden met minuten",exact:true}).click();
   await p.getByText(/1 wachtend/).waitFor();
   await p
     .getByRole("navigation")
@@ -66,6 +70,9 @@ try {
     .getByText(/✓ Klaar/)
     .first()
     .waitFor();
+  const snapshot=await p.request.get(url+"/api/v1/snapshot").then(response=>response.json());
+  assert.equal(snapshot.balance.find(row=>row.name==="Ada").actual,17);
+  assert.equal(snapshot.balance.find(row=>row.name==="Bo").actual,9);
   await p.getByLabel("Beheer, Ada").click();
   await p.getByText("Uitloggen").click();
   await p.getByText("Aanmelden").waitFor();

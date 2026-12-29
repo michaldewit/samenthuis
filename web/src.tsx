@@ -1,3 +1,4 @@
+import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
 import { tasksInRoom } from "./roomTasks";
 import { Neighbourhood } from "./facade";
@@ -16,10 +17,6 @@ import {
   Clock3,
   ChevronDown,
   Settings2,
-  Check,
-  CalendarClock,
-  Hand,
-  Minus,
   ShoppingBasket,
   ChartNoAxesColumn,
   Apple,
@@ -86,38 +83,6 @@ function careHint(t?: Template) {
         t.by
     : "Nog geen bevestiging";
 }
-type Task = {
-  confirmedAt?: number | null;
-  dropsMax?: number;
-  dropsEarned?: number | null;
-  dropBoost?: Cloud;
-  dropsBase?: number;
-  earnedBoost?: string | null;
-  template?: string;
-  available?: number;
-  child?: { title: string; status: string };
-  records: {
-    at: number;
-    name: string;
-    actor: string;
-    minutes: number;
-    old: number;
-  }[];
-  review: boolean;
-  care: number;
-  load: string;
-  physical?: string;
-  steps: string[];
-  day: string;
-  slot: string;
-  due: number;
-  id: string;
-  title: string;
-  minutes: number;
-  status: string;
-  who: string | null;
-  version: number;
-};
 type Template = {
   dropsMax?: number;
   by: string | null;
@@ -193,7 +158,6 @@ const Appreciation = lazy(() =>
 const Recap = lazy(() =>
   import("./together").then((module) => ({ default: module.Recap })),
 );
-const dropText = (amount: number) => amount + (amount === 1 ? " druppel" : " druppels");
 function App() {
   const [takeover, setTakeover] = useState<{id: string; version: number}>();
   const [thanks, setThanks] = useState("");
@@ -590,11 +554,12 @@ function App() {
   function act(
     t: { id: string; version: number },
     Kind: string,
-    Quantity?: string,
+    payload?: string | CompletionEffort,
   ) {
     return submitAction({
       ID: crypto.randomUUID(), Kind, Target:t.id, Version:t.version,
-      Epoch:state!.session.Epoch, Quantity, At:Date.now(),
+      Epoch:state!.session.Epoch, At:Date.now(),
+      ...(typeof payload==="string" ? {Quantity:payload} : payload),
     });
   }
   function submitAction(a:Action) {
@@ -750,10 +715,10 @@ function App() {
     const timer = setTimeout(() => track(undefined), 8000);
     return () => clearTimeout(timer);
   }, [last?.id]);
-  const finish = (t: Task) => {
+  const finish = (t: Task, effort?:CompletionEffort) => {
     closeTask();
     track(t);
-    void act(t, "done");
+    void act(t, "done", effort);
   };
   const enterHistory = () => {
     visit("Vandaag");
@@ -793,137 +758,18 @@ function App() {
                   (!quick || t.minutes <= 15) &&
                   (!light || t.load === "laag"))),
         ) ?? []);
-  const taskDetails = (t: Task, state: State) => (
-    <Sheet
-      message={message}
-      close={close}
-      cancel={closeTask}
+  const taskDetails = (task:Task, current:State) => (
+    <TaskDetail t={task} message={message} close={close} cancel={closeTask}
       back={taskReturn ? returnToRoom : undefined}
-      title={t.title}
-    >
-      <small>
-        Fysieke inspanning ·{" "}
-        {t.physical ?? "onbekend"}
-      </small>
-      <div className="taskrow">
-        <Tile title={t.title} care={t.care} />
-        <div>
-          <strong>{date(t.day)}</strong>
-          <small>
-            {state.garden?.Visible && t.dropsMax ? "Tot " + dropText(t.dropsMax) + " · " : ""}
-            {t.minutes} min ·{" "}
-            {t.slot.length <= 12 ? t.slot : "extra"}
-          </small>
-        </div>
-      </div>
-      {state.garden?.Visible && t.dropsMax &&
-        <small>Bij samen doen delen jullie de druppels.</small>}
-      {state.garden?.Visible && t.dropBoost && <p><CloudChip event={t.dropBoost}/> {t.dropBoost.Label} · {t.dropBoost.Effect}. Basis {dropText(t.dropsBase ?? t.dropsMax ?? 0)}.
-        {t.dropBoost.ID !== "inhaal" && " Het spelweer hoort bij de oorspronkelijke plandatum."}</p>}
-      <dl>
-        <div>
-          <dt>Verantwoordelijk</dt>
-          <dd>{t.who || "Samen"}</dd>
-        </div>
-      </dl>
-      {!!t.care && (
-        <p>
-          {careHint(
-            state.templates.find(
-              (v) => v.id === t.template,
-            ),
-          )}
-          . Controleer bij twijfel samen.
-        </p>
-      )}
-      <div className="checklist">
-        {t.steps.map((step) => (
-          <label key={step}>
-            <input type="checkbox" />
-            {step}
-          </label>
-        ))}
-      </div>
-      <button
-        className="primary full"
-        disabled={
-          !!saving ||
-          !!failed ||
-          queue.some((a) => a.Target === t.id)
-        }
-        onClick={() => finish(t)}
-      >
-        <Check />
-        Afronden
-      </button>
-      <details>
-        <summary>Afronden met minuten</summary>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            closeTask();
-            void manage("done", t, {
-              Minutes: Number(f.get("me")),
-              Other: Number(f.get("other")),
-            });
-          }}
-        >
-          <label>
-            Mijn minuten
-            <input
-              type="number"
-              min="0"
-              max="1440"
-              name="me"
-              required
-            />
-          </label>
-          <label>
-            Ander
-            <input
-              type="number"
-              min="0"
-              max="1440"
-              name="other"
-              defaultValue="0"
-            />
-          </label>
-          <button>Afronden met minuten</button>
-        </form>
-      </details>
-      <button
-        className="option"
-        onClick={() => {
-          closeTask();
-          setTakeover(t);
-          act(t, "take");
-        }}
-      >
-        <Hand />
-        Overnemen
-      </button>
-      <button
-        className="option"
-        onClick={() => {
-          closeTask();
-          act(t, "later");
-        }}
-      >
-        <CalendarClock />
-        Morgen
-      </button>
-      <button
-        className="option"
-        onClick={() => {
-          closeTask();
-          act(t, "skip");
-        }}
-      >
-        <Minus />
-        Overslaan
-      </button>
-    </Sheet>
+      growthVisible={!!current.garden?.Visible}
+      careStatus={careHint(current.templates.find(template=>template.id===task.template))}
+      blocked={!!saving || !!failed || blocked.has(task.id)}
+      complete={effort=>finish(task,effort)}
+      change={kind=>{
+        closeTask();
+        if(kind==="take")setTakeover(task);
+        void act(task,kind);
+      }}/>
   );
   const completionNotice = (inRoom: boolean, visibleRoom?:string) => (
     last && (!inRoom || (visibleRoom && tasksInRoom([last],visibleRoom).length>0)) && (!last.child || !!earned) && !history && (
