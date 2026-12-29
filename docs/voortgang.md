@@ -68,3 +68,7 @@ De server haalt weergegevens in één query op. Voorvertoning en afronding gebru
 
 
 PR 28, 29, 27 en 30 zijn in die volgorde samengevoegd, telkens na alle zeven controles op de geteste tree. Bij PR 27 slaagden iOS en de gecombineerde controle op de tweede poging na een ontbrekende bevestiging bij Safari-herstart. De [eerste gecombineerde run voor PR 31](https://github.com/michaldewit/samenthuis/actions/runs/52457215069) slaagde voor Docker/Compose, beveiliging, Chromium, WebKit en de Android-emulator. De iOS-job kreeg een koude start van ruim zes minuten en werd na `queued` door het jobbudget afgebroken. Alleen het iOS-jobbudget gaat van 10 naar 12 minuten. De herstelasserties, de 60 seconden wachtlimiet per fase en de verplichte gecombineerde controle blijven gelden.
+
+### Effecten per actie
+
+De server kiest per actietype welke afgeleide gegevens veranderen. Werk aan de kamer, boodschappen of een plantnaam loopt buiten de berekening van weekmijlpalen en archiefconditie. Een echte taakafronding bewaart de groeibron en het ontvangstbewijs nog in dezelfde transactie. Taakcorrecties, afwezigheid, overname, uitstel en archiefinstellingen behouden hun bestaande reconciliatie. Tijdgebonden mijlpalen worden ook door de planner gecontroleerd. De foutproef reproduceert een 503 bij het hernoemen van een plant wanneer de waarschuwingstabel ontbreekt en verifieert daarna de nieuwe naam, versie en veilige replay.

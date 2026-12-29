@@ -193,3 +193,21 @@ func TestCompletionSurvivesBrokenMilestoneProjection(t *testing.T) {
 		t.Fatalf("recovered week cutting = %d, error %v", count, err)
 	}
 }
+
+func TestPlantSettingsSurviveBrokenArchive(t *testing.T) {
+	h := household(t)
+	if _, err := h.d.Exec("alter table plant_archive_warning rename to saved_archive_warning"); err != nil {
+		t.Fatal(err)
+	}
+	name := Action{ID: token(), Epoch: h.epoch, Kind: "renamePlant", Target: "self", Title: "Kleine Pilea", Version: 1}
+	for range 2 {
+		if got := Apply(h.d, h.a, name); got != 200 {
+			t.Fatalf("rename and replay: %d", got)
+		}
+	}
+	var title string
+	var version int
+	if err := h.d.QueryRow("select name,version from plant where seat=1").Scan(&title, &version); err != nil || title != name.Title || version != 2 {
+		t.Fatalf("plant = %q, version %d, error %v", title, version, err)
+	}
+}
