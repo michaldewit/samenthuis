@@ -10,7 +10,8 @@ permissions:
 jobs:
   device:
     runs-on: ${{ inputs.os == 'ios' && 'macos-15' || 'ubuntu-24.04' }}
-    timeout-minutes: 10
+    # The cold iOS boot in run 52457215069 took 6 min before the Go build.
+    timeout-minutes: ${{ inputs.os == 'ios' && 12 || 10 }}
     env:
       TARGET_OS: ${{ inputs.os }}
     steps:

@@ -65,3 +65,6 @@ De [featurekaart](feature-map.md) verbindt de taakroute, groei en inrichting. De
 ### Snapshotmeting bij 600 openstaande beurten
 
 De server haalt weergegevens in één query op. Voorvertoning en afronding gebruiken dezelfde beslisfunctie, inclusief eerder bewaarde toekenningen. De lokale Go-meting in acht iteraties ging bij zichtbare groei van 68,3 naar 25,6 ms per aanvraag en van 6,97 naar 5,60 MB allocaties. De meting bij verborgen groei bleef circa 6 ms. Dit is synthetisch bewijs op één machine; de gemeten allocaties zijn geen gegevensvolume over het netwerk.
+
+
+PR 28, 29, 27 en 30 zijn in die volgorde samengevoegd, telkens na alle zeven controles op de geteste tree. Bij PR 27 slaagden iOS en de gecombineerde controle op de tweede poging na een ontbrekende bevestiging bij Safari-herstart. De [eerste gecombineerde run voor PR 31](https://github.com/michaldewit/samenthuis/actions/runs/52457215069) slaagde voor Docker/Compose, beveiliging, Chromium, WebKit en de Android-emulator. De iOS-job kreeg een koude start van ruim zes minuten en werd na `queued` door het jobbudget afgebroken. Alleen het iOS-jobbudget gaat van 10 naar 12 minuten. De herstelasserties, de 60 seconden wachtlimiet per fase en de verplichte gecombineerde controle blijven gelden.
