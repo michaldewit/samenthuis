@@ -1,3 +1,4 @@
+import { rooms } from "./roomCatalogue";
 import { Neighbourhood, fields, presets, defaults, interiors, interiorID } from "./facade";
 import { Street } from "./Street";
 import { Archive, Fence, Undo2, Settings2 } from "lucide-react";
@@ -19,7 +20,6 @@ export type House = {
   Season:string; Undo:string; Slots:Slot[]; Objects:HouseObject[];
   Chapters?: Chapter[];
 };
-const rooms = ["Woonkamer","Keuken","Badkamer","Slaapkamer","Balkon","Tuin"];
 const plantNames: Record<string,string> = {
   pilea:"Pannenkoekplant",calathea:"Calathea",monstera:"Monstera",albo:"Monstera albo",erwtenplant:"Erwtenplant",
   sansevieria:"Sansevieria",graslelie:"Graslelie",alocasia:"Alocasia",orchidee:"Orchidee",bonsai:"Bonsai",

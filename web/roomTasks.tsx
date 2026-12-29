@@ -1,16 +1,9 @@
+import { roomTemplates } from "./roomCatalogue";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, ListChecks, Sparkles } from "lucide-react";
 
 // Built-in templates have stable IDs even when residents rename them.
 // Tasks without a clear room, including custom templates, stay in the usual lists.
-export const roomTemplates = {
-  Keuken: ["T01", "T02", "T03", "T04", "T07", "T10", "T12", "T14", "T17", "T21", "T22", "T23", "T24", "T25", "T26", "T27"],
-  Woonkamer: ["T18", "T31", "T33"],
-  Badkamer: ["T16", "T19", "T28", "T44"],
-  Slaapkamer: ["T37", "T38"],
-  Buiten: ["T47"],
-} as const;
-
 type RoomTask = {
   id: string;
   template?: string;
@@ -21,7 +14,7 @@ type RoomTask = {
 };
 
 export function tasksInRoom<Task extends RoomTask>(tasks: readonly Task[], room: string) {
-  const key = ["Balkon", "Tuin"].includes(room) ? "Buiten" : room;
+  const key = room;
   const templates: readonly string[] = Object.hasOwn(roomTemplates, key)
     ? roomTemplates[key as keyof typeof roomTemplates]
     : [];
