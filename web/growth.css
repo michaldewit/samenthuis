@@ -1,7 +1,0 @@
-
-.heroHouseKey {
-  position:absolute;right:12px;bottom:10px;z-index:1;min-height:44px;
-  padding:8px 12px;border-radius:12px;background:white;color:var(--blue);
-  opacity:0;pointer-events:none;
-}
-.heroHouseKey:focus-visible {opacity:1;outline:3px solid var(--accent);pointer-events:auto}
