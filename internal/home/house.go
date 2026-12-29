@@ -2,9 +2,12 @@ package home
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/michaldewit/samenthuis/data"
 )
 
 type Slot struct {
@@ -12,14 +15,28 @@ type Slot struct {
 	Gate            int
 }
 
-var slots = []Slot{
-	{"raam-0", "Woonkamer", "Groot raam", 0}, {"raam-1", "Woonkamer", "Linker raam", 0}, {"raam-2", "Woonkamer", "Rechter raam", 0},
-	{"plank", "Woonkamer", "Wandplank", 1}, {"hanger", "Woonkamer", "Hangplek", 3},
-	{"aanrecht", "Keuken", "Bij het kruidenrek", 1}, {"badrek", "Badkamer", "Naast de varen", 1},
-	{"nachtkast", "Slaapkamer", "Nachtkastje", 1}, {"balkon", "Balkon", "Balkonbank", 5},
-	{"keuken-rek", "Keuken", "Voorraadplank", 1}, {"badkast", "Badkamer", "Wastafelkast", 1}, {"slaap-venster", "Slaapkamer", "Slaapkamerraam", 1},
-	{"dak", "Balkon", "Daktuin", 10},
-	{"tuinbed", "Tuin", "Bloemenbed", 0}, {"terras", "Tuin", "Terras", 0}, {"tuinvaas", "Tuin", "Bloemenvaas", 0}, {"dakrand", "Balkon", "Dakrand", 10},
+var slots = readRoomSlots()
+
+func readRoomSlots() []Slot {
+	var catalogue struct {
+		Version int
+		Rooms   []struct{ Label string }
+		Slots   []Slot
+	}
+	if err := json.Unmarshal([]byte(data.Rooms), &catalogue); err != nil || catalogue.Version != 1 {
+		panic("ongeldige ruimtecatalogus")
+	}
+	rooms, ids := map[string]bool{}, map[string]bool{}
+	for _, room := range catalogue.Rooms {
+		rooms[room.Label] = true
+	}
+	for _, slot := range catalogue.Slots {
+		if slot.ID == "" || ids[slot.ID] || !rooms[slot.Room] || slot.Label == "" || slot.Gate < 0 {
+			panic("ongeldige plek in ruimtecatalogus")
+		}
+		ids[slot.ID] = true
+	}
+	return catalogue.Slots
 }
 
 type HouseObject struct {

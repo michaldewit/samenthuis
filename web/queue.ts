@@ -21,6 +21,8 @@ export type Action = {
   At?: number;
   Quantity?: string;
   Title?: string;
+  Minutes?: number;
+  Other?: number;
 };
 export const pending = async (actor: string): Promise<Action[]> =>
   (await get("queue:" + actor)) || [];
@@ -39,7 +41,9 @@ export async function enqueue(actor: string, a: Action) {
             x.Target === a.Target &&
             x.Version === a.Version &&
             x.Quantity === a.Quantity &&
-            x.Title === a.Title,
+            x.Title === a.Title &&
+            x.Minutes === a.Minutes &&
+            x.Other === a.Other,
         )
       )
         return list;

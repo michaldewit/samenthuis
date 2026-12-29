@@ -1,7 +1,10 @@
 package home
 
 import (
+	"encoding/json"
+	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestConcurrent(t *testing.T) {
@@ -71,5 +74,122 @@ func TestShopping(t *testing.T) {
 	other.Epoch = "oud"
 	if Apply(d, actor, other) != 409 {
 		t.Fatal("epoch")
+	}
+}
+
+func TestShoppingSurvivesBrokenGrowthProjection(t *testing.T) {
+	h := household(t)
+	if _, err := h.d.Exec("drop table week_cutting"); err != nil {
+		t.Fatal(err)
+	}
+	h.act(h.a, Action{Kind: "add", Target: "Havermelk", Quantity: "1"})
+	var id string
+	var version int
+	if err := h.d.QueryRow("select id,version from grocery where label='Havermelk'").Scan(&id, &version); err != nil {
+		t.Fatal(err)
+	}
+	h.act(h.b, Action{Kind: "buy", Target: id, Version: version})
+}
+
+func TestCoreSnapshotSurvivesBrokenGrowthProjection(t *testing.T) {
+	h := household(t)
+	h.add("room-fixture", 5)
+	if _, err := h.d.Exec("drop table week_cutting; drop table growth_credit"); err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	snapshot(h.d)(w, httptest.NewRequest("GET", "/api/v1/snapshot", nil), Session{Actor: h.a}, "")
+	var result struct {
+		Garden            *Garden
+		GrowthUnavailable bool
+		Tasks             []struct {
+			ID      string
+			RoomIDs []string
+		}
+		Session Session
+	}
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil ||
+		result.Garden != nil || !result.GrowthUnavailable || len(result.Tasks) == 0 || result.Session.Epoch != h.epoch {
+		t.Fatalf("core snapshot after optional failure: %d", w.Code)
+	}
+	for _, task := range result.Tasks {
+		if task.ID == "room-fixture" && len(task.RoomIDs) == 1 && task.RoomIDs[0] == "keuken" {
+			return
+		}
+	}
+	t.Fatal("missing semantic room ID in the core snapshot")
+
+}
+
+func BenchmarkHouseholdSnapshot(b *testing.B) {
+	d := fixture(b)
+	var actor string
+	if err := d.QueryRow("select id from member where seat=1").Scan(&actor); err != nil {
+		b.Fatal(err)
+	}
+	if _, err := d.Exec(`with recursive days(n) as (select 1 union all select n+1 from days where n<600)
+insert into occurrence(id,schedule_id,original_day,slot,due_at,snapshot)
+select 'bench-'||n,'T01',date('now','-'||n||' days'),'12:00',unixepoch(date('now','-'||n||' days')||' 12:00')*1000,json_object('minutes',5)
+from days`); err != nil {
+		b.Fatal(err)
+	}
+	req := httptest.NewRequest("GET", "/api/v1/snapshot", nil)
+	handler := snapshot(d)
+	for _, mode := range []struct {
+		name    string
+		visible bool
+	}{{"enabled", true}, {"disabled", false}} {
+		b.Run(mode.name, func(b *testing.B) {
+			if _, err := d.Exec("update plant set visible=?", mode.visible); err != nil {
+				b.Fatal(err)
+			}
+			b.ResetTimer()
+			for range b.N {
+				recorder := httptest.NewRecorder()
+				handler(recorder, req, Session{Actor: actor}, "")
+				if recorder.Code != 200 {
+					b.Fatalf("snapshot: %d", recorder.Code)
+				}
+			}
+		})
+	}
+}
+
+func TestCompletionSurvivesBrokenMilestoneProjection(t *testing.T) {
+	h := household(t)
+	if _, err := h.d.Exec("alter table week_cutting rename to saved_week_cutting"); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2027, 4, 5, 12, 0, 0, 0, zone)
+	old := now.AddDate(0, 0, -7)
+	if _, err := h.d.Exec("update schedule set starts=?,ends_exclusive=null,rule=json_object('kind','manual')", day(now)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.d.Exec("update occurrence set original_day=?,slot='12:00',planned=? where id='start'", day(old), h.a); err != nil {
+		t.Fatal(err)
+	}
+	action := Action{ID: token(), Epoch: h.epoch, Version: 1, Kind: "done", Target: "start", At: old.UnixMilli()}
+	for range 2 {
+		if got := applyAt(h.d, h.a, action, now); got != 200 {
+			t.Fatalf("completion and replay: %d", got)
+		}
+	}
+	var count, units int
+	if err := h.d.QueryRow("select count(*) from completion where occurrence_id='start'").Scan(&count); err != nil || count != 1 {
+		t.Fatalf("confirmed completion = %d, error %v", count, err)
+	}
+	if err := h.d.QueryRow("select units from growth_credit where source='start' and seat=1").Scan(&units); err != nil || units != 5 {
+		t.Fatalf("direct growth = %d, error %v", units, err)
+	}
+	if _, err := h.d.Exec("alter table saved_week_cutting rename to week_cutting"); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := Plan(h.d, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := h.d.QueryRow("select count(*) from week_cutting where week=?", day(old)).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("recovered week cutting = %d, error %v", count, err)
 	}
 }

@@ -1,7 +1,7 @@
+import { rooms } from "./roomCatalogue";
 import { plantSnapshot, starterFor, type Garden } from "./features/growth";
 import type { House, HouseObject } from "./house";
 
-export const rooms = ["Woonkamer","Keuken","Badkamer","Slaapkamer","Balkon","Tuin"];
 export const corners = [[-2.45,-2.05],[2.45,-2.05],[-2.45,2.05],[2.45,2.05]];
 type Point = [number,number,number];
 export const anchors:Record<string,Point> = {

@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "rooms": [
+    {
+      "id": "woonkamer",
+      "label": "Woonkamer",
+      "templates": [
+        "T18",
+        "T31",
+        "T33"
+      ]
+    },
+    {
+      "id": "keuken",
+      "label": "Keuken",
+      "templates": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T07",
+        "T10",
+        "T12",
+        "T14",
+        "T17",
+        "T21",
+        "T22",
+        "T23",
+        "T24",
+        "T25",
+        "T26",
+        "T27"
+      ]
+    },
+    {
+      "id": "badkamer",
+      "label": "Badkamer",
+      "templates": [
+        "T16",
+        "T19",
+        "T28",
+        "T44"
+      ]
+    },
+    {
+      "id": "slaapkamer",
+      "label": "Slaapkamer",
+      "templates": [
+        "T37",
+        "T38"
+      ]
+    },
+    {
+      "id": "balkon",
+      "label": "Balkon",
+      "templates": [
+        "T47"
+      ]
+    },
+    {
+      "id": "tuin",
+      "label": "Tuin",
+      "templates": [
+        "T47"
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "ID": "raam-0",
+      "Room": "Woonkamer",
+      "Label": "Groot raam",
+      "Gate": 0
+    },
+    {
+      "ID": "raam-1",
+      "Room": "Woonkamer",
+      "Label": "Linker raam",
+      "Gate": 0
+    },
+    {
+      "ID": "raam-2",
+      "Room": "Woonkamer",
+      "Label": "Rechter raam",
+      "Gate": 0
+    },
+    {
+      "ID": "plank",
+      "Room": "Woonkamer",
+      "Label": "Wandplank",
+      "Gate": 1
+    },
+    {
+      "ID": "hanger",
+      "Room": "Woonkamer",
+      "Label": "Hangplek",
+      "Gate": 3
+    },
+    {
+      "ID": "aanrecht",
+      "Room": "Keuken",
+      "Label": "Bij het kruidenrek",
+      "Gate": 1
+    },
+    {
+      "ID": "badrek",
+      "Room": "Badkamer",
+      "Label": "Naast de varen",
+      "Gate": 1
+    },
+    {
+      "ID": "nachtkast",
+      "Room": "Slaapkamer",
+      "Label": "Nachtkastje",
+      "Gate": 1
+    },
+    {
+      "ID": "balkon",
+      "Room": "Balkon",
+      "Label": "Balkonbank",
+      "Gate": 5
+    },
+    {
+      "ID": "keuken-rek",
+      "Room": "Keuken",
+      "Label": "Voorraadplank",
+      "Gate": 1
+    },
+    {
+      "ID": "badkast",
+      "Room": "Badkamer",
+      "Label": "Wastafelkast",
+      "Gate": 1
+    },
+    {
+      "ID": "slaap-venster",
+      "Room": "Slaapkamer",
+      "Label": "Slaapkamerraam",
+      "Gate": 1
+    },
+    {
+      "ID": "dak",
+      "Room": "Balkon",
+      "Label": "Daktuin",
+      "Gate": 10
+    },
+    {
+      "ID": "tuinbed",
+      "Room": "Tuin",
+      "Label": "Bloemenbed",
+      "Gate": 0
+    },
+    {
+      "ID": "terras",
+      "Room": "Tuin",
+      "Label": "Terras",
+      "Gate": 0
+    },
+    {
+      "ID": "tuinvaas",
+      "Room": "Tuin",
+      "Label": "Bloemenvaas",
+      "Gate": 0
+    },
+    {
+      "ID": "dakrand",
+      "Room": "Balkon",
+      "Label": "Dakrand",
+      "Gate": 10
+    }
+  ]
+}
