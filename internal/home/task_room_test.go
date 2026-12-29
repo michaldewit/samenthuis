@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestTaskRoomPreservesExistingOccurrences(t *testing.T) {
@@ -96,5 +97,25 @@ func TestTaskRoomRestoresSchema17(t *testing.T) {
 	var count int
 	if err := d.QueryRow("select count(*) from occurrence where schedule_id='T01'").Scan(&count); err != nil || count < 1 {
 		t.Fatal(count, err)
+	}
+}
+
+func TestPlannedRoomSnapshotOnClockChange(t *testing.T) {
+	h := household(t)
+	if _, err := h.d.Exec(`update task set enabled=id='T02',room='badkamer' where id='T02' or enabled=1;
+ update schedule set starts='2027-03-28',rule='{"kind":"daily","slots":["08:00"]}' where id='T02'`); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2027, 3, 28, 12, 0, 0, 0, zone)
+	if err := Plan(h.d, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.d.Exec("update task set room='keuken' where id='T02'"); err != nil {
+		t.Fatal(err)
+	}
+	var room string
+	var due int64
+	if err := h.d.QueryRow("select snapshot->>'room',due_at from occurrence where schedule_id='T02' and original_day='2027-03-28'").Scan(&room, &due); err != nil || room != "badkamer" || time.UnixMilli(due).In(zone).Hour() != 8 {
+		t.Fatal(room, due, err)
 	}
 }
