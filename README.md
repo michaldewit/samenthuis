@@ -1,6 +1,30 @@
 # SamenThuis
 Private ontwikkelversie voor twee personen. Zie [bouwplan](docs/SamenThuis-architectuur.md) en [acceptatie](docs/voortgang.md). Alleen synthetische gegevens. Geen productie-installatie. Laat RELEASE_ENABLED uit. Het oude ops/update.sh weigert stateful images.
 
+## Eerste lokale installatie
+
+Voor een lege lokale database kun je de twee bewonersaccounts in de browser instellen. Bouw eerst de server en start hem alleen op de lokale computer met `ST_SETUP=on`:
+
+```powershell
+npm --prefix web ci
+npm --prefix web run build
+go build -o samenthuis.exe .\cmd\samenthuis
+$env:ST_DB = "$PWD\home.db"
+$env:ST_SETUP = "on"
+.\samenthuis.exe serve
+```
+
+Open daarna http://127.0.0.1:8080 en kies **Bewonersaccounts aanmaken**. Kies twee verschillende namen en twee eigen wachtwoorden van minimaal 14 tekens. De eerste instelling werkt alleen wanneer de database nog geen accounts heeft, `ST_SETUP=on` staat en de aanvraag van deze computer komt. Na het aanmaken sluit de instelling automatisch. Verwijder `ST_SETUP` en herstart de server voordat je hem aan een proxy koppelt. Gebruik voor een bestaande database de lokale beheeropdracht `add`; stel nooit echte wachtwoorden in een openbare proefomgeving in.
+
+Een beheerder kan een vergeten wachtwoord lokaal herstellen zonder het in de opdrachtregel of shellgeschiedenis te zetten:
+
+```powershell
+$env:ST_DB = "$PWD\home.db"
+.\samenthuis.exe password Ada
+```
+
+Voer het nieuwe wachtwoord tweemaal in bij de verborgen terminalprompt. Alle bestaande sessies van die bewoner worden ingetrokken; die moet daarna op elk toestel opnieuw aanmelden. Dit is bewust lokaal beheerherstel, geen e-mail-reset.
+
 ## Lokale proef met Go 1.27 en Node 24
 Gebruik een lege tijdelijke map voor de database en draai in de repository.
 

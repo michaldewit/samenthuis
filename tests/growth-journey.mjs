@@ -55,6 +55,10 @@ try {
   };
   await login(a,"Ada");
   await stage(0,"Van Ada · Zaadje");
+  assert.equal((await get(a)).garden.SunContributors,0);
+  await entry(a);
+  await a.getByText(/0 van 2 bewoners hebben bijgedragen/).waitFor();
+  await close(a);
   await new Promise(resolve=>setTimeout(resolve,1050));
   await login(b,"Bo");
   await a.bringToFront();
@@ -82,6 +86,10 @@ try {
   await a.getByText(/wachtend/).waitFor({state:"detached"});
   const confirmed = (await get(a)).tasks.find(t=>t.title==="Vaatwasser uitruimen"&&t.status==="done");
   assert.equal(confirmed.dropsEarned,5);
+  assert.equal((await get(a)).garden.SunContributors,1);
+  await entry(a);
+  await a.getByText(/1 van 2 bewoners hebben bijgedragen/).waitFor();
+  await close(a);
   assert.equal((await get(b)).tasks.find(t=>t.id===confirmed.id).dropsEarned,null);
   await entry(b);
   await b.locator(".windowTarget").first().tap();
@@ -93,6 +101,10 @@ try {
   await done(a,(await tasks(a,"Was voorbereiden")).at(-1));
   await stage(10,"Van Ada · Ontkiemd");
   await done(b,(await tasks(b,"Was draaien")).at(-1));
+  assert.equal((await get(a)).garden.SunToday,true);
+  await entry(a);
+  await a.getByText(/beide bewoners hebben bijgedragen/).waitFor();
+  await close(a);
   await done(b,(await tasks(b,"Was verwerken")).at(-1));
   assert.equal((await get(a)).garden.Plants[0].Total,30);
   const extra = async(id,minutes) => {

@@ -2,12 +2,11 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/michaldewit/samenthuis/internal/home"
-	"github.com/michaldewit/samenthuis/web"
 	"log"
 	"net/http"
 	"net/url"
@@ -16,6 +15,10 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"github.com/michaldewit/samenthuis/internal/home"
+	"github.com/michaldewit/samenthuis/web"
+	"golang.org/x/term"
 )
 
 func routes(d *sql.DB, origin string) http.Handler {
@@ -62,6 +65,26 @@ func run(args []string) error {
 			return home.Copy(path, args[1], false)
 		case "restore":
 			return home.Copy(args[1], path, true)
+		case "password":
+			d, e := home.Open(path)
+			if e != nil {
+				return e
+			}
+			defer d.Close()
+			password, e := readSecret("Nieuw wachtwoord: ")
+			if e != nil {
+				return e
+			}
+			defer clear(password)
+			confirmation, e := readSecret("Herhaal wachtwoord: ")
+			if e != nil {
+				return e
+			}
+			defer clear(confirmation)
+			if !bytes.Equal(password, confirmation) {
+				return errors.New("wachtwoorden komen niet overeen")
+			}
+			return home.ResetPassword(d, args[1], string(password))
 		}
 	}
 	if len(args) == 2 && args[0] == "add" {
@@ -152,6 +175,13 @@ func run(args []string) error {
 	default:
 		return errors.New("onbekende opdracht. Kies serve of health")
 	}
+}
+
+func readSecret(prompt string) ([]byte, error) {
+	fmt.Print(prompt)
+	password, err := term.ReadPassword(int(os.Stdin.Fd()))
+	fmt.Println()
+	return password, err
 }
 
 func main() {

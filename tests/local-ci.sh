@@ -63,7 +63,7 @@ browser() {
   PROJECT="$1" bash -ec '
     node --input-type=module -e \
       "import { chromium, webkit } from \"./web/node_modules/playwright/index.mjs\"; const browser = await (process.env.PROJECT === \"android\" ? chromium : webkit).launch(); await browser.close()"
-    for probe in "$PROJECT" acceptance growth scene archive; do bash tests/server.sh "$probe"; done
+    for probe in "$PROJECT" acceptance growth scene archive setup; do bash tests/server.sh "$probe"; done
     if [[ "$PROJECT" == android ]]; then bash tests/server.sh miniature; bash tests/server.sh standalone; fi
   '
 }

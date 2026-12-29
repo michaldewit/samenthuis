@@ -2,10 +2,9 @@ import { SceneBoundary } from "./SceneBoundary";
 import { tasksInRoom } from "./roomTasks";
 import { Neighbourhood } from "./facade";
 import { CloudChip, cloudNames, type Cloud } from "./clouds";
-import { GardenShop, RealPlants } from "./shop";
-import { PlantBook } from "./collection";
-import { Appreciation, Recap, type Week as GrowthWeek } from "./together";
-import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./growth";
+import type { Week as GrowthWeek } from "./together";
+import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./features/growth";
+import { AccountAccess } from "./features/account";
 import { Now, levels, available, type Budget } from "./now";
 import {
   BookOpen, Droplet, Store, House, Flower2, CalendarDays, HardDrive,
@@ -178,6 +177,21 @@ const api = "/api/v1/";
 const Miniature = lazy(() => import("./miniature"));
 const HousePanel = lazy(() => import("./house"));
 const OutsidePanel = lazy(() => import("./outside"));
+const GardenShop = lazy(() =>
+  import("./shop").then((module) => ({ default: module.GardenShop })),
+);
+const RealPlants = lazy(() =>
+  import("./shop").then((module) => ({ default: module.RealPlants })),
+);
+const PlantBook = lazy(() =>
+  import("./collection").then((module) => ({ default: module.PlantBook })),
+);
+const Appreciation = lazy(() =>
+  import("./together").then((module) => ({ default: module.Appreciation })),
+);
+const Recap = lazy(() =>
+  import("./together").then((module) => ({ default: module.Recap })),
+);
 const dropText = (amount: number) => amount + (amount === 1 ? " druppel" : " druppels");
 function App() {
   const [takeover, setTakeover] = useState<{id: string; version: number}>();
@@ -246,6 +260,9 @@ function App() {
     [history, showHistory] = useState(false);
   const [state, set] = useState<State>(),
     [message, notify] = useState("");
+  const [setupState, setSetupState] = useState<
+    "checking" | "available" | "unavailable" | "error"
+  >("checking");
   const [queue, show] = useState<Action[]>([]),
     [conflict, check] = useState(false);
   useEffect(() => {
@@ -254,6 +271,28 @@ function App() {
     filter("");
     select("");
     change(null);
+  }, [state?.session.Actor]);
+  useEffect(() => {
+    let active = true;
+    if (state?.session.Actor) {
+      setSetupState("unavailable");
+      return () => {
+        active = false;
+      };
+    }
+    void request("setup")
+      .then(async (response) => {
+        if (!response.ok) throw Error("setup status unavailable");
+        const result: { available: boolean } = await response.json();
+        if (active)
+          setSetupState(result.available ? "available" : "unavailable");
+      })
+      .catch(() => {
+        if (active) setSetupState("error");
+      });
+    return () => {
+      active = false;
+    };
   }, [state?.session.Actor]);
   const [saving, save] = useState<Action>();
   const [storage, setStorage] = useState(true);
@@ -515,6 +554,35 @@ function App() {
       await refresh();
     } catch {
       notify("Geen verbinding");
+    }
+  }
+  async function createAccounts(accounts: {
+    Name: string;
+    Password: string;
+    PartnerName: string;
+    PartnerPassword: string;
+  }): Promise<string | undefined> {
+    try {
+      const response = await request("setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(accounts),
+      });
+      if (response.status === 400)
+        return "Gebruik verschillende namen en twee wachtwoorden van 14–256 tekens.";
+      if (response.status === 409) {
+        setSetupState("unavailable");
+        return "De server is al ingesteld. Meld je aan met een bestaand account.";
+      }
+      if (response.status === 404) {
+        setSetupState("unavailable");
+        return "Eerste instelling is uitgeschakeld. Start de server lokaal met ST_SETUP=on.";
+      }
+      if (!response.ok) return "Accounts aanmaken is mislukt. Probeer het opnieuw.";
+      setSetupState("unavailable");
+      return undefined;
+    } catch {
+      return "Geen verbinding. Controleer of de lokale server actief is.";
     }
   }
   function act(
@@ -934,31 +1002,12 @@ function App() {
         {loading && !state ? (
           <p role="status">Even ophalen…</p>
         ) : !state ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send(
-                "session",
-                Object.fromEntries(new FormData(e.currentTarget)),
-              );
-            }}
-          >
-            <h1>Welkom thuis</h1>
-            <label>
-              Naam
-              <input name="Name" autoComplete="username" required />
-            </label>
-            <label>
-              Wachtwoord
-              <input
-                name="Password"
-                type="password"
-                autoComplete="current-password"
-                required
-              />
-            </label>
-            <button>Aanmelden</button>
-          </form>
+          <AccountAccess
+            setupAvailable={setupState === "available"}
+            setupError={setupState === "error"}
+            onLogin={(credentials) => send("session", credentials)}
+            onSetup={createAccounts}
+          />
         ) : (
           <>
             {saving && (
@@ -1194,14 +1243,14 @@ function App() {
             {detailTask && taskDetails(detailTask, state)}
             {sheet === "flower" && state.garden?.Visible && state.garden.Together && (
               <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Stuur een bloem" close={close} message={message}>
-                <Appreciation model={state.garden.Together} recipient={state.garden.Plants.find(p=>p.Seat>0 && p.Seat!==state.garden?.Seat)?.Resident ?? "je huisgenoot"} task={thanks} tend={tend}/>
+                <Suspense fallback={<p role="status">Bedankje openen…</p>}><Appreciation model={state.garden.Together} recipient={state.garden.Plants.find(p=>p.Seat>0 && p.Seat!==state.garden?.Seat)?.Resident ?? "je huisgenoot"} task={thanks} tend={tend}/></Suspense>
               </Sheet>
             )}
             {sheet === "book" && state.garden?.Visible && state.garden.Book && (
-              <PlantBook back={()=>open("sill")} close={close} message={message}
+              <Suspense fallback={<p role="status">Plantenboek openen…</p>}><PlantBook back={()=>open("sill")} close={close} message={message}
                   photos={state.garden.Shop ? ()=>visitGarden("realPlants") : undefined}
                   book={state.garden.Book} seat={state.garden.Seat} tend={tend}
-                  climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/>
+                  climate={state.garden.Climate} pending={queue.length > 0 || !!saving || !!failed || Boolean(message)}/></Suspense>
             )}
             {sheet === "miniature" && household && state.garden && (
               <Sheet title={worldTitle} message={message} close={close}
@@ -1235,14 +1284,14 @@ function App() {
               </Suspense></Sheet>
             )}
             {sheet === "shop" && state.garden?.Visible && state.garden.Shop && (
-              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Sheet>
+              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><Suspense fallback={<p role="status">Tuincentrum openen…</p>}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Suspense></Sheet>
             )}
             {sheet === "realPlants" && state.garden?.Visible && state.garden.Shop && (
-              <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Echte planten" close={close} message={message}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Sheet>
+              <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Echte planten" close={close} message={message}><Suspense fallback={<p role="status">Planten openen…</p>}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Suspense></Sheet>
             )}
             {sheet === "recap" && state.garden?.Visible && state.garden.Together && (
               <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Week in bloei" close={close} message={message}>
-                <Recap model={state.garden.Together} tend={tend} today={state.today} loadWeek={loadWeek}/>
+                <Suspense fallback={<p role="status">Weekoverzicht openen…</p>}><Recap model={state.garden.Together} tend={tend} today={state.today} loadWeek={loadWeek}/></Suspense>
               </Sheet>
             )}
             {sheet === "profile" && (

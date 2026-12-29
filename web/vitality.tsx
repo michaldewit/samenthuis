@@ -1,4 +1,4 @@
-import type { Tend } from "./growth";
+import type { Tend } from "./features/growth";
 import "./vitality.css";
 
 export type Stage = "healthy" | "thirsty" | "drooping" | "wilting" | "critical" | "dead";

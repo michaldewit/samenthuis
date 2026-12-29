@@ -1,4 +1,4 @@
-import { plantSnapshot, starterFor, type Garden } from "./growth";
+import { plantSnapshot, starterFor, type Garden } from "./features/growth";
 import type { House, HouseObject } from "./house";
 
 export const rooms = ["Woonkamer","Keuken","Badkamer","Slaapkamer","Balkon","Tuin"];

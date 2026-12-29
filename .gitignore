@@ -20,5 +20,6 @@ playwright-report/
 test-results/
 __pycache__/
 /samenthuis
+/samenthuis.exe
 .DS_Store
 /ops/checkpoint.*/

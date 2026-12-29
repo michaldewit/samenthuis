@@ -7,7 +7,7 @@ import { Street } from "./Street";
 import { workshop } from "./diorama";
 import { anchors, corners, itemDisplay, roomViews } from "./miniatureLayout";
 import type { House } from "./house";
-import type { Garden, Tend } from "./growth";
+import type { Garden, Tend } from "./features/growth";
 import { Archive, Fence, Settings2, Undo2 } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import "./house.css";

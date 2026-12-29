@@ -5,7 +5,7 @@ import { useState, useContext } from "react";
 import { SpeciesArt } from "./collection";
 import { DecorIcon } from "./shop";
 import { PlantArt } from "./botany";
-import { starterFor, plantSnapshot, WindowScene, type Garden, type Tend } from "./growth";
+import { starterFor, plantSnapshot, WindowScene, type Garden, type Tend } from "./features/growth";
 import { ChapterScene, type Chapter } from "./world";
 import { RoomTasks } from "./roomTasks";
 import type { ComponentProps } from "react";
