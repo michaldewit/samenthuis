@@ -3,6 +3,7 @@ package home
 import (
 	"encoding/json"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -209,5 +210,61 @@ func TestPlantSettingsSurviveBrokenArchive(t *testing.T) {
 	var version int
 	if err := h.d.QueryRow("select name,version from plant where seat=1").Scan(&title, &version); err != nil || title != name.Title || version != 2 {
 		t.Fatalf("plant = %q, version %d, error %v", title, version, err)
+	}
+}
+
+func TestCompletionSurvivesBrokenGrowthCredit(t *testing.T) {
+	h := household(t)
+	if _, err := h.d.Exec(`create trigger broken_credit before insert on growth_credit begin select raise(abort,'fixture'); end`); err != nil {
+		t.Fatal(err)
+	}
+	a := Action{ID: token(), Epoch: h.epoch, Kind: "done", Target: "start", Version: 1}
+	for range 2 {
+		if got := Apply(h.d, h.a, a); got != 200 {
+			t.Fatalf("completion and replay: %d", got)
+		}
+	}
+	if _, err := wallet(h.d, 1); err != errGrowthPending {
+		t.Fatalf("wallet safety during repair: %v", err)
+	}
+	undo := Action{ID: token(), Epoch: h.epoch, Kind: "undo", Target: "start", Version: 2}
+	if got := Apply(h.d, h.a, undo); got != 200 {
+		t.Fatalf("undo before projection: %d", got)
+	}
+	a.ID, a.Version = token(), 3
+	if got := Apply(h.d, h.a, a); got != 200 {
+		t.Fatalf("redo before projection: %d", got)
+	}
+	var minutes int
+	if err := h.d.QueryRow("select sum(e.minutes) from effort e join completion c on c.id=e.completion_id where c.undone_at is null").Scan(&minutes); err != nil || minutes != 8 {
+		t.Fatalf("effort: %d %v", minutes, err)
+	}
+	backup := filepath.Join(t.TempDir(), "pending.db")
+	if _, err := h.d.Exec("vacuum into ?", backup); err != nil {
+		t.Fatal(err)
+	}
+	restored := filepath.Join(t.TempDir(), "restored.db")
+	if err := Copy(backup, restored, true); err != nil {
+		t.Fatal(err)
+	}
+	d, err := Open(restored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if err := checkGrowthCurrent(d); err != errGrowthPending {
+		t.Fatalf("pending after restore: %v", err)
+	}
+	if _, err := d.Exec("drop trigger broken_credit"); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := Plan(d, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var count, drops int
+	if err := d.QueryRow("select count(*),sum(units) from growth_credit where source='start'").Scan(&count, &drops); err != nil || count != 1 || drops != 5 {
+		t.Fatalf("credits: %d %d %v", count, drops, err)
 	}
 }

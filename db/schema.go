@@ -49,3 +49,6 @@ var Sun string
 
 //go:embed 016_facade.sql
 var Facade string
+
+//go:embed 017_growth_days.sql
+var GrowthDays string

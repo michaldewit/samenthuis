@@ -72,6 +72,9 @@ func applySession(d *sql.DB, actor string, a Action, clock time.Time, session st
 			if err := grow(tx, a, now); err != nil {
 				return 503
 			}
+			if _, err := flushGrowthDays(tx, clock); err != nil {
+				return 503
+			}
 		}
 		if effects&growthProjects != 0 {
 			if err := awardProjects(tx, now); err != nil {

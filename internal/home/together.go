@@ -107,6 +107,12 @@ func settleWeeks(tx *sql.Tx, now time.Time) (int64, error) {
 // Milestones are replayable from stored occurrences and growth sources. Roll
 // back just their derived writes on error. The planner retries on its next pass.
 func refreshMilestones(tx *sql.Tx, now time.Time) (int64, error) {
+	if err := checkGrowthCurrent(tx); err != nil {
+		if err == errGrowthPending {
+			return 0, nil
+		}
+		return 0, err
+	}
 	if _, err := tx.Exec("SAVEPOINT milestones"); err != nil {
 		return 0, err
 	}

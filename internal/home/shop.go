@@ -51,6 +51,9 @@ type Shop struct {
 }
 
 func wallet(d reader, seat int) (Wallet, error) {
+	if err := checkGrowthCurrent(d); err != nil {
+		return Wallet{}, err
+	}
 	var w Wallet
 	err := d.QueryRow(`select case when ?=0 then
   ?*(select count(*) from growth_credit where seat=0 and rule=1)+?*(select count(*) from week_cutting w where not exists(select 1 from (`+eligibleWeek+`) q
