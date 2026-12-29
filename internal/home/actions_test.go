@@ -93,6 +93,7 @@ func TestShoppingSurvivesBrokenGrowthProjection(t *testing.T) {
 
 func TestCoreSnapshotSurvivesBrokenGrowthProjection(t *testing.T) {
 	h := household(t)
+	h.add("room-fixture", 5)
 	if _, err := h.d.Exec("drop table week_cutting; drop table growth_credit"); err != nil {
 		t.Fatal(err)
 	}
@@ -101,13 +102,23 @@ func TestCoreSnapshotSurvivesBrokenGrowthProjection(t *testing.T) {
 	var result struct {
 		Garden            *Garden
 		GrowthUnavailable bool
-		Tasks             []struct{ ID string }
-		Session           Session
+		Tasks             []struct {
+			ID      string
+			RoomIDs []string
+		}
+		Session Session
 	}
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil ||
 		result.Garden != nil || !result.GrowthUnavailable || len(result.Tasks) == 0 || result.Session.Epoch != h.epoch {
 		t.Fatalf("core snapshot after optional failure: %d", w.Code)
 	}
+	for _, task := range result.Tasks {
+		if task.ID == "room-fixture" && len(task.RoomIDs) == 1 && task.RoomIDs[0] == "keuken" {
+			return
+		}
+	}
+	t.Fatal("missing semantic room ID in the core snapshot")
+
 }
 
 func BenchmarkHouseholdSnapshot(b *testing.B) {

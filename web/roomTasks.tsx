@@ -1,4 +1,4 @@
-import { roomTemplates } from "./roomCatalogue";
+import { roomIDs, roomTemplates } from "./roomCatalogue";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, ListChecks, Sparkles } from "lucide-react";
 
@@ -7,6 +7,7 @@ import { ChevronRight, ListChecks, Sparkles } from "lucide-react";
 type RoomTask = {
   id: string;
   template?: string;
+  roomIds?:readonly string[];
   title: string;
   status: string;
   due: number;
@@ -14,11 +15,10 @@ type RoomTask = {
 };
 
 export function tasksInRoom<Task extends RoomTask>(tasks: readonly Task[], room: string) {
-  const key = room;
-  const templates: readonly string[] = Object.hasOwn(roomTemplates, key)
-    ? roomTemplates[key as keyof typeof roomTemplates]
-    : [];
-  return tasks.filter(task => task.template && templates.includes(task.template));
+  if (!Object.hasOwn(roomIDs, room)) return [];
+  return tasks.filter(task=>task.roomIds!==undefined
+    ? task.roomIds.includes(roomIDs[room])
+    : !!task.template && roomTemplates[room].includes(task.template));
 }
 
 const glowDuration = 90_000;

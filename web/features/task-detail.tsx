@@ -10,6 +10,7 @@ export type Task = {
   dropsBase?: number;
   earnedBoost?: string | null;
   template?: string;
+  roomIds?:readonly string[];
   available?: number;
   child?: { title: string; status: string };
   records: {
