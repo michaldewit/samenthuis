@@ -8,6 +8,7 @@ const dir=process.env.ST_GROWTH_IMAGES;
 if(dir) await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
 const button=(page,name)=>page.getByRole("button",{name,exact:true});
+let lastLogin = 0;
 async function resident(name){
   const page=await browser.newPage({serviceWorkers:"block",viewport:{width:360,height:850},locale:"nl-NL",timezoneId:"Europe/Amsterdam",reducedMotion:"reduce"});
   page.setDefaultTimeout(20000);
@@ -16,7 +17,16 @@ async function resident(name){
   await page.goto(url,{waitUntil:"networkidle"});
   await page.getByLabel("Naam",{exact:true}).fill(name);
   await page.getByLabel("Wachtwoord").fill("synthetisch-"+name+"!");
-  await button(page,"Aanmelden").click();
+  // The server permits one household-wide login attempt per second.
+  const wait = lastLogin + 1050 - performance.now();
+  if (wait > 0) await new Promise(resolve=>setTimeout(resolve, wait));
+  const [login] = await Promise.all([
+    page.waitForResponse(response=>response.url().endsWith("/api/v1/session") &&
+      response.request().method()==="POST"),
+    button(page,"Aanmelden").click(),
+  ]);
+  lastLogin = performance.now();
+  assert.equal(login.status(),200,"Aanmelden van "+name);
   await page.getByLabel("Beheer, "+name).waitFor();
   await page.waitForFunction(()=>!!localStorage.getItem("active"));
   await page.locator('.hero .street[data-facade="gracht"]').waitFor();
