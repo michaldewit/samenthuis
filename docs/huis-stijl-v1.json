@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "projection": {
+    "id": "diorama-drie-kwart-v1",
+    "viewBox": [0, 0, 800, 640],
+    "depthAxesDegrees": [-30, 30],
+    "lightSource": "linksboven",
+    "lightElevationDegrees": 40,
+    "coordinateRange": [0, 1]
+  },
+  "materials": {
+    "papier": "#F6EFE1",
+    "kalkpleister": "#E3D3B6",
+    "eiken": "#AF8052",
+    "baksteen": "#A8644E",
+    "terracotta": "#B66B50",
+    "keramiek": "#D8DDD2",
+    "salie": "#788877",
+    "schaduw": "#556078",
+    "gloed": "#FFD891"
+  },
+  "cat": {
+    "id": "cyperse-tabby-v1",
+    "fur": "#937B62",
+    "stripes": "#453B32",
+    "chin": "#DCD0AF",
+    "poses": ["slapen", "zitten", "kijken"],
+    "placement": "een-canoniek-anker-per-actieve-scene"
+  },
+  "layers": ["context", "shell", "fixed", "object-state", "inventory", "foreground", "interaction"],
+  "states": ["neutraal", "bevestigd", "ingericht"],
+  "assetLimits": {
+    "roomArtAt400Css2xBytes": 250000,
+    "minimumTouchTargetCssPx": 44,
+    "maxVisibleRoomRingsOnMobile": 5
+  },
+  "pilot": {
+    "dwelling": "rij-compact",
+    "facade": {
+      "floor": 0,
+      "cells": [
+        {"id": "A", "roomType": "woonkamer", "windowAnchor": [0.30, 0.48]},
+        {"id": "B", "roomType": "keuken", "windowAnchor": [0.63, 0.48]},
+        {"id": "C", "role": "neutral-context", "windowAnchor": [0.82, 0.48]}
+      ]
+    },
+    "rooms": {
+      "keuken": {
+        "anchors": {
+          "vaatwasser": [0.64, 0.62],
+          "aanrecht": [0.57, 0.51],
+          "keuken-rek": [0.40, 0.34]
+        },
+        "shellMask": [[0.08, 0.48], [0.48, 0.13], [0.91, 0.38], [0.91, 0.72], [0.53, 0.91], [0.08, 0.72]]
+      },
+      "woonkamer": {
+        "anchors": {
+          "zitbank": [0.30, 0.61],
+          "raam-0": [0.60, 0.40],
+          "kat-rust": [0.53, 0.70]
+        },
+        "shellMask": [[0.08, 0.48], [0.48, 0.13], [0.91, 0.38], [0.91, 0.72], [0.53, 0.91], [0.08, 0.72]]
+      }
+    }
+  }
+}
