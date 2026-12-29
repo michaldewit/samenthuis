@@ -79,7 +79,7 @@ func applySession(d *sql.DB, actor string, a Action, clock time.Time, session st
 			}
 		}
 		if effects&growthProjects != 0 {
-			if err := awardProjects(tx, now); err != nil {
+			if _, err := reconcileOptionalEffect(tx, "project", clock, false); err != nil {
 				return 503
 			}
 		}
@@ -95,7 +95,7 @@ func applySession(d *sql.DB, actor string, a Action, clock time.Time, session st
 			return 503
 		}
 		if effects&growthArchives != 0 {
-			if err := reconcileArchives(tx, clock); err != nil {
+			if _, err := reconcileOptionalEffect(tx, "archive", clock, a.Kind == "vitalityArchive"); err != nil {
 				return 503
 			}
 		}
