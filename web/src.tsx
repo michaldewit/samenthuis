@@ -1,3 +1,4 @@
+import { historyKey, useOlderTasks } from "./features/task-history";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
 import { tasksInRoom } from "./roomTasks";
@@ -97,6 +98,9 @@ type Template = {
   version: number;
 };
 type State = {
+  historyBefore?: string;
+  olderHistory?: boolean;
+  offlineHistory?: Task[];
   growthUnavailable?:boolean;
   garden?: Garden;
   cloud?: Cloud;
@@ -288,7 +292,7 @@ function App() {
       const start = generation;
       let r: Response;
       try {
-        r = await request("snapshot");
+        r = await request("snapshot", { headers: { "X-SamenThuis-Snapshot": "compact" } });
       } catch {
         if (start !== generation) return;
         const actor = localStorage.getItem("active");
@@ -392,7 +396,7 @@ function App() {
           const receipt = await result.json();
           let latest: State;
           try {
-            const response = await request("snapshot");
+            const response = await request("snapshot", { headers: { "X-SamenThuis-Snapshot": "compact" } });
             if (!response.ok) return;
             latest = await response.json();
           } catch {
@@ -500,7 +504,7 @@ function App() {
         show([]);
         retry(undefined);
         localStorage.removeItem("active");
-        await del("state:" + actor);
+        await Promise.all([del("state:" + actor), del(historyKey(actor))]);
       });
     }
     try {
@@ -751,6 +755,20 @@ function App() {
     budget && state
       ? state.tasks.filter((t) => available(t, budget, blocked, now))
       : [];
+  const offlineHistory = message.startsWith("Offline") || !navigator.onLine;
+  const olderTasks = useOlderTasks(
+    state?.session, state?.olderHistory ? state.historyBefore : undefined,
+    history, offlineHistory, request, refresh,
+  );
+  const currentHistoryIDs = new Set(history ? state?.tasks.map(task => task.id) : []);
+  const combinedHistory = history ? (state?.tasks ?? [])
+    .filter(task => !["open", "review"].includes(task.status))
+    .sort((a, b) => b.day.localeCompare(a.day) || b.id.localeCompare(a.id))
+    .concat([...olderTasks.rows, ...(offlineHistory ? state?.offlineHistory ?? [] : [])].filter(task => {
+      if (currentHistoryIDs.has(task.id)) return false;
+      currentHistoryIDs.add(task.id);
+      return true;
+    })) : [];
   const visible =
     budget && state
       ? [
@@ -759,10 +777,8 @@ function App() {
             (t) => t.care && ["open", "review"].includes(t.status),
           ),
         ]
-      : (state?.tasks.filter((t) =>
-          history
-            ? !["open", "review"].includes(t.status)
-            : ["open", "review"].includes(t.status) &&
+      : history ? combinedHistory : (state?.tasks.filter((t) =>
+          ["open", "review"].includes(t.status) &&
               (t.care ||
                 ((!owner || (t.who || "Samen") === owner) &&
                   (!quick || t.minutes <= 15) &&
@@ -1178,7 +1194,7 @@ function App() {
                     run(async () => {
                       const actor = state.session.Actor;
                       if (remember(actor)) {
-                        await del("state:" + actor);
+                        await Promise.all([del("state:" + actor), del(historyKey(actor))]);
                         localStorage.removeItem("active");
                         localStorage.setItem("private:" + actor, "off");
                       } else localStorage.removeItem("private:" + actor);
@@ -1524,7 +1540,7 @@ function App() {
                 {!budget && !visible.length && (
                   <p className="empty">
                     {history
-                      ? "Nog geen historie."
+                      ? state.olderHistory ? "Oudere taken kun je hieronder laden." : "Nog geen historie."
                       : quick || light
                         ? "Geen taken met deze filters."
                         : "Voor nu is alles gedaan."}
@@ -1709,9 +1725,20 @@ function App() {
                     </Fragment>
                   ))}
                 </div>
-                {!history && finished.length > 0 && (
+                {history && state.olderHistory && (
+                  <div>
+                    <p role="status">{olderTasks.notice || (offlineHistory
+                      ? "Offline · eerder geladen historie. Voor meer taken is verbinding nodig."
+                      : olderTasks.stale ? "De stand is gewijzigd. Laad de oudere taken opnieuw." : "")}</p>
+                    <button className="textbtn" aria-disabled={olderTasks.busy || offlineHistory || !olderTasks.canLoad}
+                      onClick={() => { if (!offlineHistory) void olderTasks.more(); }}>
+                      {olderTasks.busy ? "Oudere taken laden…" : olderTasks.canLoad ? "Oudere taken laden" : "Alle oudere taken geladen"}
+                    </button>
+                  </div>
+                )}
+                {!history && (finished.length > 0 || state.olderHistory) && (
                   <button className="textbtn" onClick={enterHistory}>
-                    Afgerond en overgeslagen ({finished.length})
+                    Afgerond en overgeslagen{!state.olderHistory && ` (${finished.length})`}
                   </button>
                 )}
                 <section hidden={view !== "Vandaag" || history}>
