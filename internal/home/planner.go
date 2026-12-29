@@ -129,11 +129,15 @@ func Plan(d *sql.DB, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	optionalRecovered, err := recoverOptionalEffects(tx, now)
+	if err != nil {
+		return err
+	}
 	n, err = refreshMilestones(tx, now)
 	if err != nil {
 		return err
 	}
-	if changed || recovered || n > 0 {
+	if changed || recovered || optionalRecovered || n > 0 {
 		if _, e = tx.Exec("update home set rev=rev+1"); e != nil {
 			return e
 		}

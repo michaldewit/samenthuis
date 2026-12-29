@@ -95,6 +95,13 @@ func archiveView(d reader, actor string, seat int, condition *Vitality, now time
 }
 
 func archiveAction(tx *sql.Tx, actor string, a Action, now time.Time, session string) int {
+	if a.Quantity == "warning" || a.Quantity == "confirm" {
+		pending, err := archivePending(tx)
+		if err != nil || pending {
+			return 503
+		}
+	}
+
 	var resident, revision int
 	if session == "" {
 		return 403
@@ -289,7 +296,14 @@ func reconcileArchive(tx *sql.Tx, seat int, now time.Time) error {
 }
 
 func readArchiveViews(d reader, actor string, seat int, climate *GrowthClimate, now time.Time) error {
-	var err error
+	pending, err := archivePending(d)
+	if err != nil {
+		return err
+	}
+	if pending {
+		return errGrowthPending
+	}
+
 	climate.PersonalArchive, err = archiveView(d, actor, seat, climate.Personal, now)
 	if err != nil {
 		return err

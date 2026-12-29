@@ -128,3 +128,9 @@ De regressie gebruikt twee proefbewoners bij wie de spelzichtbaarheid verschilt.
 | A10–A11 | Huidig versie-/receipt-contract en de koude taakapp blijven leidend. | Begrens contractwijzigingen per domein. Test optionele assets apart vóór een rendereruitbreiding. |
 
 Volgende auditproef na de hosted controle: injecteer een fout in de optionele projecttoekenning bij taakafronding en controleer ontvangstbewijs, dubbele replay en herstel. Daarna volgt de economieproef. Pas na deze audit volgt de apart gevraagde uitbreiding van huis en beeld.
+
+### Herstel van optionele project- en archiefprojecties
+
+Twee foutproeven gaven HTTP 503 bij gewone taakafronding: een geweigerde decoratie-insert en een geweigerde archiefreconciliatie. Schema 19 bewaart alleen mislukte optionele toekenningen buiten een savepoint. De bevestiging, inspanning, vaste groeibron en hetzelfde ontvangstbewijs worden samen vastgelegd. De planner probeert de afgeleide toekenning opnieuw vanuit bevestigde gegevens. Een projectdecoratie wordt één keer toegekend als de bevestigde voorwaarden nog gelden. Eerder toegekend bezit blijft behouden. Bij een wachtende archiefreconciliatie zijn waarschuwing en toestemming geblokkeerd tot herstel. De bestaande toestemming en veiligheidschecks blijven gelden.
+
+De regressie houdt de fout actief bij afronden en opnieuw aanbieden van hetzelfde verzoek. Daarna wordt een back-up teruggezet met de wachtende toekenning. Twee plannerbeurten herstellen exact één decoratie of één archiefstatus. Go, vet en de schema-/uitrolsimulatie zijn lokaal geslaagd. De volgende auditstap is een volledige productieregelproef voor de zaadportemonnee met verschillende huishoudritmes door het jaar.

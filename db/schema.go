@@ -55,3 +55,6 @@ var GrowthDays string
 
 //go:embed 018_task_room.sql
 var TaskRoom string
+
+//go:embed 019_optional_effects.sql
+var OptionalEffects string
