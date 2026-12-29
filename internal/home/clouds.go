@@ -94,46 +94,91 @@ func catchup(rule Rule, start, original, today time.Time, end string) cloudEvent
 	return cloudEvent{}
 }
 
-func occurrenceCloud(d reader, id string, at time.Time) (cloudEvent, error) {
-	var saved cloudEvent
-	err := d.QueryRow(`select coalesce(g.boost,''),coalesce(g.percent,100) from completion c left join growth_source g on c.id=g.completion_id
- where c.occurrence_id=? and (c.undone_at is not null or g.completion_id is not null) order by c.rowid limit 1`, id).Scan(&saved.ID, &saved.Percent)
-	if err == nil {
-		c := cloudCatalog[saved.ID]
-		c.Percent = saved.Percent
-		return c, nil
+type occurrenceWeather struct {
+	id, category, rotation, scheduled, slot, raw, start, end string
+	due                                                      int64
+	estimate                                                 int
+	excluded, absent                                         bool
+	previousID                                               sql.NullString
+	previousPercent                                          sql.NullInt64
+}
+
+// Batch the inputs for a snapshot while using the same decision as completion.
+func occurrenceClouds(d reader, ids []string, at time.Time) (map[string]cloudEvent, error) {
+	result := make(map[string]cloudEvent, len(ids))
+	if len(ids) == 0 {
+		return result, nil
 	}
-	if err != sql.ErrNoRows {
-		return saved, err
+	encoded, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
 	}
-	var category, rotation, scheduled, slot, raw, start, end string
-	var due int64
-	var estimate int
-	var excluded, absent bool
-	err = d.QueryRow(`select t.category,p.rotation,o.original_day,o.slot,p.rule,p.starts,coalesce(p.ends_exclusive,''),o.due_at,
+	rows, err := d.Query(`select o.id,t.category,p.rotation,o.original_day,o.slot,p.rule,p.starts,coalesce(p.ends_exclusive,''),o.due_at,
  coalesce(o.snapshot->>'minutes',0),o.slot=o.id or o.parent_id is not null,
- exists(select 1 from absence where through_day>=o.original_day and from_day<=?)
- from occurrence o join schedule p on p.id=o.schedule_id join task t on t.id=p.task_id where o.id=?`, day(at), id).
-		Scan(&category, &rotation, &scheduled, &slot, &raw, &start, &end, &due, &estimate, &excluded, &absent)
-	if err != nil || excluded || id == "start" || category == "Katten" {
-		return cloudEvent{}, err
+ exists(select 1 from absence where through_day>=o.original_day and from_day<=?),
+ case when previous.rowid is not null then coalesce(g.boost,'') end,
+ case when previous.rowid is not null then coalesce(g.percent,100) end
+ from json_each(?) selected
+ join occurrence o on o.id=selected.value join schedule p on p.id=o.schedule_id join task t on t.id=p.task_id
+ left join completion previous on previous.rowid=(
+   select c.rowid from completion c left join growth_source source on c.id=source.completion_id
+   where c.occurrence_id=o.id and (c.undone_at is not null or source.completion_id is not null)
+   order by c.rowid limit 1)
+ left join growth_source g on previous.id=g.completion_id`, day(at), string(encoded))
+	if err != nil {
+		return nil, err
 	}
-	var rule Rule
-	if err = json.Unmarshal([]byte(raw), &rule); err != nil {
-		return cloudEvent{}, err
+	defer rows.Close()
+	for rows.Next() {
+		var input occurrenceWeather
+		if err := rows.Scan(&input.id, &input.category, &input.rotation, &input.scheduled, &input.slot, &input.raw, &input.start, &input.end, &input.due, &input.estimate, &input.excluded, &input.absent, &input.previousID, &input.previousPercent); err != nil {
+			return nil, err
+		}
+		result[input.id], err = input.event(at)
+		if err != nil {
+			return nil, err
+		}
 	}
-	original, err := time.ParseInLocation(time.DateOnly, scheduled, zone)
+	return result, rows.Err()
+}
+
+func occurrenceCloud(d reader, id string, at time.Time) (cloudEvent, error) {
+	events, err := occurrenceClouds(d, []string{id}, at)
 	if err != nil {
 		return cloudEvent{}, err
 	}
-	if !slices.Contains([]string{"daily", "weekly", "monthly", "after_done"}, rule.Kind) || due != slotTime(original, slot).UnixMilli() || scheduled > day(at) {
+	event, ok := events[id]
+	if !ok {
+		return cloudEvent{}, sql.ErrNoRows
+	}
+	return event, nil
+}
+
+func (input occurrenceWeather) event(at time.Time) (cloudEvent, error) {
+	if input.previousID.Valid {
+		event := cloudCatalog[input.previousID.String]
+		event.Percent = int(input.previousPercent.Int64)
+		return event, nil
+	}
+	if input.excluded || input.id == "start" || input.category == "Katten" {
 		return cloudEvent{}, nil
 	}
-	cloud := cloudFor(original, category, estimate, rotation)
-	if absent {
+	var rule Rule
+	if err := json.Unmarshal([]byte(input.raw), &rule); err != nil {
+		return cloudEvent{}, err
+	}
+	original, err := time.ParseInLocation(time.DateOnly, input.scheduled, zone)
+	if err != nil {
+		return cloudEvent{}, err
+	}
+	if !slices.Contains([]string{"daily", "weekly", "monthly", "after_done"}, rule.Kind) || input.due != slotTime(original, input.slot).UnixMilli() || input.scheduled > day(at) {
+		return cloudEvent{}, nil
+	}
+	cloud := cloudFor(original, input.category, input.estimate, input.rotation)
+	if input.absent {
 		return cloud, nil
 	}
-	startDate, err := time.ParseInLocation(time.DateOnly, start, zone)
+	startDate, err := time.ParseInLocation(time.DateOnly, input.start, zone)
 	if err != nil {
 		return cloudEvent{}, err
 	}
@@ -141,7 +186,7 @@ func occurrenceCloud(d reader, id string, at time.Time) (cloudEvent, error) {
 	if err != nil {
 		return cloudEvent{}, err
 	}
-	late := catchup(rule, startDate, original, today, end)
+	late := catchup(rule, startDate, original, today, input.end)
 	if late.Percent > cloud.Percent {
 		return late, nil
 	}

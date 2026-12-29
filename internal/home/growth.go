@@ -29,13 +29,35 @@ func withDropEstimates(d reader, rows string, visible, templates bool, now time.
 	if err := json.Unmarshal([]byte(rows), &result); err != nil {
 		return nil, err
 	}
+	open := func(row map[string]json.RawMessage) bool {
+		return string(row["status"]) == `"open"` || string(row["status"]) == `"review"`
+	}
+	var events map[string]cloudEvent
+	if visible && !templates {
+		ids := make([]string, 0, len(result))
+		for _, row := range result {
+			if !open(row) {
+				continue
+			}
+			var id string
+			if err := json.Unmarshal(row["id"], &id); err != nil {
+				return nil, err
+			}
+			ids = append(ids, id)
+		}
+		var err error
+		events, err = occurrenceClouds(d, ids, now)
+		if err != nil {
+			return nil, err
+		}
+	}
 	for _, row := range result {
 		if !visible {
 			delete(row, "dropsEarned")
 			delete(row, "earnedBoost")
 			continue
 		}
-		if !templates && string(row["status"]) != `"open"` && string(row["status"]) != `"review"` {
+		if !templates && !open(row) {
 			continue
 		}
 		var estimate int
@@ -48,10 +70,11 @@ func withDropEstimates(d reader, rows string, visible, templates bool, now time.
 			if err := json.Unmarshal(row["id"], &id); err != nil {
 				return nil, err
 			}
-			boost, err := occurrenceCloud(d, id, now)
-			if err != nil {
-				return nil, err
+			boost, ok := events[id]
+			if !ok {
+				return nil, sql.ErrNoRows
 			}
+			var err error
 			if boosted(base, boost) > base {
 				row["dropsBase"] = json.RawMessage(strconv.Itoa(base))
 				row["dropBoost"], err = json.Marshal(boost)
