@@ -73,3 +73,17 @@ func TestShopping(t *testing.T) {
 		t.Fatal("epoch")
 	}
 }
+
+func TestShoppingSurvivesBrokenGrowthProjection(t *testing.T) {
+	h := household(t)
+	if _, err := h.d.Exec("drop table week_cutting"); err != nil {
+		t.Fatal(err)
+	}
+	h.act(h.a, Action{Kind: "add", Target: "Havermelk", Quantity: "1"})
+	var id string
+	var version int
+	if err := h.d.QueryRow("select id,version from grocery where label='Havermelk'").Scan(&id, &version); err != nil {
+		t.Fatal(err)
+	}
+	h.act(h.b, Action{Kind: "buy", Target: id, Version: version})
+}

@@ -66,7 +66,7 @@ func applySession(d *sql.DB, actor string, a Action, clock time.Time, session st
 	if code >= 500 {
 		return code
 	}
-	if code == 200 {
+	if code == 200 && affectsGrowth(a.Kind) {
 		if err := grow(tx, a, now); err != nil {
 			return 503
 		}
@@ -81,14 +81,18 @@ func applySession(d *sql.DB, actor string, a Action, clock time.Time, session st
 		if _, err := unlockPlants(tx, time.UnixMilli(now)); err != nil {
 			return 503
 		}
+	}
+	if code == 200 {
 		if _, e = tx.Exec("update home set rev=rev+1"); e != nil {
 			return 503
 		}
 		if _, e = tx.Exec("insert into activity select rev,?,?,?,?,'{}' from home", actor, a.Target, a.Kind, now); e != nil {
 			return 503
 		}
-		if err := reconcileArchives(tx, clock); err != nil {
-			return 503
+		if affectsGrowth(a.Kind) {
+			if err := reconcileArchives(tx, clock); err != nil {
+				return 503
+			}
 		}
 	}
 	if _, e = tx.Exec("insert into receipt select ?,?,?,json_object('ID',?,'Rev',rev),?,? from home", actor, a.ID, key, a.ID, code, now); e != nil {
@@ -99,6 +103,12 @@ func applySession(d *sql.DB, actor string, a Action, clock time.Time, session st
 	}
 	return code
 }
+
+// Grocery actions do not change the inputs of any growth projection.
+func affectsGrowth(kind string) bool {
+	return kind != "add" && kind != "buy"
+}
+
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	switch a.Kind {
 	case "growthPreference":
