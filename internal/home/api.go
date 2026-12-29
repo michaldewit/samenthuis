@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/michaldewit/samenthuis/api"
-	"github.com/michaldewit/samenthuis/data"
 )
 
 type Session struct {
@@ -210,6 +209,7 @@ func API(m *http.ServeMux, d *sql.DB, origin string) {
 		json.NewEncoder(w).Encode(week)
 	}))
 	m.HandleFunc("GET /api/v1/snapshot", auth(snapshot(d)))
+	m.HandleFunc("GET /api/v1/history", auth(taskHistory(d)))
 }
 
 func loopbackRequest(r *http.Request) bool {
@@ -258,20 +258,25 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 			return
 		}
 		var tasks string
-		const taskProjection = `with room_mapping(template,room) as materialized (
- select template.value,room.value->>'id' from json_each(?,'$.rooms') room
- join json_each(room.value,'$.templates') template
- )
- select json_group_array(json_object('id',o.id,'template',t.id,'roomIds',json((select json_group_array(room) from room_mapping where template=t.id)),'confirmedAt',case when c.id is null or o.chain is null then c.received_at else (select min(original.received_at) from completion original where original.occurrence_id=o.id and original.done_at=c.done_at) end,'available',coalesce(o.assigned=?,o.planned is null),'day',o.original_day,'review',o.status='review',
- 'child',json((select json_object('title',child.snapshot->>'title','status',child.status) from occurrence child where child.parent_id=o.id and child.status!='cancelled')),
- 'records',json((select json_group_array(json_object('name',person.name,'actor',person.id,'minutes',e.minutes,'old',h.undone_at is not null,'at',h.received_at)) from completion h join effort e on e.completion_id=h.id join member person on person.id=e.person where h.occurrence_id=o.id and o.chain is not null)),'slot',o.slot,'due',o.due_at,'care',t.category='Katten','physical',coalesce(o.snapshot->>'physical','onbekend'),'load',coalesce(o.snapshot->>'load',t.load),'title',coalesce(o.snapshot->>'title',t.title),'steps',json(coalesce(o.snapshot->'checklist',t.checklist)),'status',o.status,'version',o.version,'who',case when o.assigned is null and o.planned is not null then 'Geen vervanger' else m.name end,'minutes',json_extract(o.snapshot,'$.minutes')`
-		const growthFields = `, 'earnedBoost',(select nullif(g.boost,'') from growth_source g where g.completion_id=c.id),'dropsEarned',(select units from growth_credit where rule=1 and source=o.id and seat=? and seat>0 and c.id is not null)`
-		const taskTables = `)) from occurrence o join schedule p on o.schedule_id=p.id join task t on t.id=p.task_id left join completion c on c.occurrence_id=o.id and undone_at is null left join member m on m.id=coalesce(c.performer,o.assigned)`
+		var historyBefore string
+		var olderHistory bool
+		taskFilter := ""
+		var filterArgs []any
+		if r.Header.Get("X-SamenThuis-Snapshot") == "compact" {
+			historyBefore = day(now.In(zone).AddDate(0, 0, -30))
+			midnight, _ := time.ParseInLocation(time.DateOnly, day(now), zone)
+			taskFilter = " where o.status in ('open','review') or o.original_day>=? or c.received_at>=?"
+			filterArgs = []any{historyBefore, midnight.UnixMilli()}
+			if err := tx.QueryRow("select exists(select 1 from occurrence where status not in ('open','review') and original_day<?)", historyBefore).Scan(&olderHistory); err != nil {
+				w.WriteHeader(503)
+				return
+			}
+		}
 		readTasks := func(withGrowth bool) error {
 			if withGrowth {
-				return tx.QueryRow(taskProjection+growthFields+taskTables, data.Rooms, s.Actor, garden.Seat).Scan(&tasks)
+				return readTaskRows(tx, s.Actor, garden.Seat, true, taskFilter, filterArgs).Scan(&tasks)
 			}
-			return tx.QueryRow(taskProjection+taskTables, data.Rooms, s.Actor).Scan(&tasks)
+			return readTaskRows(tx, s.Actor, 0, false, taskFilter, filterArgs).Scan(&tasks)
 		}
 		if err := readTasks(gardenVisible); err != nil {
 			if !gardenVisible || readTasks(false) != nil {
@@ -300,7 +305,9 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 		if gardenErr == nil {
 			gardenView = &garden
 		}
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Add("Vary", "X-SamenThuis-Snapshot")
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"garden": gardenView, "growthUnavailable": gardenErr != nil, "cloud": visibleCloud(now, gardenVisible), "absences": json.RawMessage(absences), "today": day(time.Now()), "plans": plans, "push": publicKey(), "templates": templateRows, "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": taskRows})
+		json.NewEncoder(w).Encode(map[string]any{"historyBefore": historyBefore, "olderHistory": olderHistory, "garden": gardenView, "growthUnavailable": gardenErr != nil, "cloud": visibleCloud(now, gardenVisible), "absences": json.RawMessage(absences), "today": day(now), "plans": plans, "push": publicKey(), "templates": templateRows, "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": taskRows})
 	}
 }

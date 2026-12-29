@@ -1,3 +1,4 @@
+import type { Task } from "./features/task-detail";
 import { get, update, promisifyRequest, type UseStore } from "idb-keyval";
 // Same database and keys as idb-keyval, including queues from previous builds.
 // Request a flush before the complete event. Older engines may ignore the hint.
@@ -68,6 +69,9 @@ export function exclusive(fn: () => Promise<void>) {
 export function cache<
   T extends {
     session: { Rev: number; Epoch: string; Actor: string; CSRF: string };
+    historyBefore?: string;
+    tasks: Task[];
+    offlineHistory?: Task[];
   },
 >(data: T) {
   return update<T>("state:" + data.session.Actor, (old) => {
@@ -77,7 +81,14 @@ export function cache<
       old.session.Rev > data.session.Rev
     )
       return old;
-    return { ...data, session: { ...data.session, CSRF: "" } };
+    // Keep history already downloaded by an older app for offline use.
+    const before = data.historyBefore;
+    const legacy = old?.session.Epoch === data.session.Epoch && old.session.Actor === data.session.Actor
+      ? old.offlineHistory ?? (!old.historyBefore && before
+        ? old.tasks.filter(task => !["open", "review"].includes(task.status) && task.day < before)
+        : undefined)
+      : undefined;
+    return { ...data, offlineHistory: legacy, session: { ...data.session, CSRF: "" } };
   });
 }
 

@@ -1,3 +1,5 @@
+import { signInFixture } from "./fixture-login.mjs";
+import { execFileSync } from "node:child_process";
 import {
   chromium,
   webkit,
@@ -9,6 +11,16 @@ const browser = await (iphone ? webkit : chromium).launch({
   executablePath: !process.env.CI && !iphone ? process.env.CHROMIUM : undefined,
 });
 const url = process.env.ST_ORIGIN;
+execFileSync("python3", ["-c", `
+import os, sqlite3
+with sqlite3.connect(os.environ["ST_DB"]) as db:
+    db.execute("""
+    with recursive samples(n) as (select 1 union all select n+1 from samples where n<52)
+    insert into occurrence(id,schedule_id,original_day,slot,due_at,status,snapshot)
+    select 'archive-'||n,'T02','2020-10-25','archive-'||n,1603623600000,'skipped',
+        json_object('title','Archiefproef '||n,'minutes',5) from samples
+    """)
+`]);
 try {
   const ctx = await browser.newContext({
     ...(process.env.PROJECT
@@ -436,6 +448,51 @@ try {
   await text("Online opnieuw proberen").click();
   await task.waitFor({ state: "detached" });
   console.log("OK storage refusal with explicit online retry");
+  const history = p.getByRole("button", {name: /^Afgerond en overgeslagen/});
+  await history.click();
+  await p.waitForFunction(() => document.activeElement?.matches("h1") && document.activeElement.textContent === "Historie");
+  const archived = p.locator("article.past").filter({hasText:/Archiefproef /});
+  assert.equal(await archived.count(), 0);
+  const more = p.getByRole("button", {name: "Oudere taken laden", exact: true});
+  await more.focus();
+  await more.press("Enter");
+  await p.getByRole("status").filter({hasText:"50 oudere taken geladen."}).waitFor();
+  assert.equal(await archived.count(), 50);
+  assert.ok(await more.evaluate(el => document.activeElement === el));
+  await more.press("Enter");
+  await p.getByRole("status").filter({hasText:"2 oudere taken geladen."}).waitFor();
+  assert.equal(await archived.count(), 52);
+  await p.waitForFunction(async () => {
+    const open = indexedDB.open("keyval-store");
+    const db = await new Promise((resolve,reject) => {
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    try {
+      const read = db.transaction("keyval").objectStore("keyval").get("task-history:" + localStorage.getItem("active"));
+      return await new Promise((resolve,reject) => {
+        read.onsuccess = () => resolve(read.result?.tasks.length === 52);
+        read.onerror = () => reject(read.error);
+      });
+    } finally { db.close(); }
+  });
+  await ctx.setOffline(true);
+  await p.reload();
+  await history.click();
+  await p.getByRole("status").filter({hasText:/Offline · eerder geladen historie/}).waitFor();
+  await archived.last().waitFor();
+  await p.getByText("Archiefproef 1",{exact:true}).waitFor();
+  assert.equal(await archived.count(), 52);
+  await ctx.setOffline(false);
+  await p.getByText("Offline · laatste bevestigde stand",{exact:true}).waitFor({state:"detached"});
+  await p.getByLabel("Beheer, Ada").click();
+  await text("Uitloggen").click();
+  await p.getByLabel("Naam").waitFor();
+  await signInFixture(p,"Bo");
+  await history.click();
+  assert.equal(await archived.count(), 0, "Older pages must stay scoped to the signed-in account");
+  await more.waitFor();
+  console.log("OK task history pages, same-day boundary, keyboard, offline reload and account switching");
 } finally {
   await browser.close();
 }
