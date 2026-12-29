@@ -132,6 +132,7 @@ type Template = {
   version: number;
 };
 type State = {
+  growthUnavailable?:boolean;
   garden?: Garden;
   cloud?: Cloud;
   absences: {
@@ -979,7 +980,7 @@ function App() {
       </header>
       <main className="wrap">
         <p className="notice" role="status">
-          {!sheet && message}
+          {!sheet && (message || (state?.growthUnavailable && "Samen Groeien tijdelijk niet beschikbaar."))}
         </p>
         {!storage && (
           <aside>

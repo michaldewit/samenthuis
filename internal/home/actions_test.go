@@ -99,12 +99,13 @@ func TestCoreSnapshotSurvivesBrokenGrowthProjection(t *testing.T) {
 	w := httptest.NewRecorder()
 	snapshot(h.d)(w, httptest.NewRequest("GET", "/api/v1/snapshot", nil), Session{Actor: h.a}, "")
 	var result struct {
-		Garden  *Garden
-		Tasks   []struct{ ID string }
-		Session Session
+		Garden            *Garden
+		GrowthUnavailable bool
+		Tasks             []struct{ ID string }
+		Session           Session
 	}
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil ||
-		result.Garden != nil || len(result.Tasks) == 0 || result.Session.Epoch != h.epoch {
+		result.Garden != nil || !result.GrowthUnavailable || len(result.Tasks) == 0 || result.Session.Epoch != h.epoch {
 		t.Fatalf("core snapshot after optional failure: %d", w.Code)
 	}
 }
