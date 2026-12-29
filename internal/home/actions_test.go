@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestConcurrent(t *testing.T) {
@@ -129,5 +130,44 @@ from days`); err != nil {
 		if recorder.Code != 200 {
 			b.Fatalf("snapshot: %d", recorder.Code)
 		}
+	}
+}
+
+func TestCompletionSurvivesBrokenMilestoneProjection(t *testing.T) {
+	h := household(t)
+	if _, err := h.d.Exec("alter table week_cutting rename to saved_week_cutting"); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2027, 4, 5, 12, 0, 0, 0, zone)
+	old := now.AddDate(0, 0, -7)
+	if _, err := h.d.Exec("update schedule set starts=?,ends_exclusive=null,rule=json_object('kind','manual')", day(now)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.d.Exec("update occurrence set original_day=?,slot='12:00',planned=? where id='start'", day(old), h.a); err != nil {
+		t.Fatal(err)
+	}
+	action := Action{ID: token(), Epoch: h.epoch, Version: 1, Kind: "done", Target: "start", At: old.UnixMilli()}
+	for range 2 {
+		if got := applyAt(h.d, h.a, action, now); got != 200 {
+			t.Fatalf("completion and replay: %d", got)
+		}
+	}
+	var count, units int
+	if err := h.d.QueryRow("select count(*) from completion where occurrence_id='start'").Scan(&count); err != nil || count != 1 {
+		t.Fatalf("confirmed completion = %d, error %v", count, err)
+	}
+	if err := h.d.QueryRow("select units from growth_credit where source='start' and seat=1").Scan(&units); err != nil || units != 5 {
+		t.Fatalf("direct growth = %d, error %v", units, err)
+	}
+	if _, err := h.d.Exec("alter table saved_week_cutting rename to week_cutting"); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := Plan(h.d, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := h.d.QueryRow("select count(*) from week_cutting where week=?", day(old)).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("recovered week cutting = %d, error %v", count, err)
 	}
 }

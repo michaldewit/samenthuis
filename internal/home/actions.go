@@ -75,10 +75,7 @@ func applySession(d *sql.DB, actor string, a Action, clock time.Time, session st
 				return 503
 			}
 		}
-		if err := rewardWeeks(tx, time.UnixMilli(now)); err != nil {
-			return 503
-		}
-		if _, err := unlockPlants(tx, time.UnixMilli(now)); err != nil {
+		if _, err := refreshMilestones(tx, clock); err != nil {
 			return 503
 		}
 	}

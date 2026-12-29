@@ -2,6 +2,7 @@ package home
 
 import (
 	"database/sql"
+	"log"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -102,7 +103,29 @@ func settleWeeks(tx *sql.Tx, now time.Time) (int64, error) {
 	}
 	return res.RowsAffected()
 }
-func rewardWeeks(tx *sql.Tx, now time.Time) error { _, err := settleWeeks(tx, now); return err }
+
+// Milestones are replayable from stored occurrences and growth sources. Roll
+// back just their derived writes on error. The planner retries on its next pass.
+func refreshMilestones(tx *sql.Tx, now time.Time) (int64, error) {
+	if _, err := tx.Exec("SAVEPOINT milestones"); err != nil {
+		return 0, err
+	}
+	count, projectErr := settleWeeks(tx, now)
+	if projectErr == nil {
+		var unlocked int64
+		unlocked, projectErr = unlockPlants(tx, now)
+		count += unlocked
+	}
+	if projectErr != nil {
+		if _, err := tx.Exec("ROLLBACK TO milestones"); err != nil {
+			return 0, err
+		}
+		log.Print("groeimijlpalen uitgesteld: projectie niet beschikbaar")
+		count = 0
+	}
+	_, err := tx.Exec("RELEASE milestones")
+	return count, err
+}
 
 type Flower struct {
 	Sender, Recipient, Kind, Note string
