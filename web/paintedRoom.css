@@ -45,7 +45,7 @@
   .dollhouse .sceneSunwash {animation:scene-light-enter 2s ease-out both;}
   .dollhouse .sceneRain {animation:scene-rain-enter .95s linear 2;}
 }
-@keyframes scene-light-enter {from {opacity:.08;transform:translateX(-5%)} to {opacity:.21;transform:none}}
+@keyframes scene-light-enter {from {opacity:.10;transform:translateX(-4%)} to {opacity:.36;transform:none}}
 @keyframes scene-rain-enter {from {transform:translate(2%,-4%);opacity:.16} to {transform:translate(-1%,3%);opacity:.52}}
 .dollhouseCat > svg {display:block; width:100%; height:auto;}
 

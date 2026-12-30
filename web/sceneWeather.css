@@ -10,7 +10,7 @@
 [data-scene-weather="storm"] .sceneOvercast { fill:#69748d; opacity:.46; }
 .sceneRain { fill:none; stroke:#d0e3e8; stroke-width:.37; stroke-linecap:round; opacity:.52; }
 .sceneLightning { fill:#f6df9e; opacity:.64; }
-.sceneSunwash { fill:#ffeea4; opacity:.21; }
+.sceneSunwash { opacity:.36; }
 .sceneHighCloud { fill:#f7f5ea; opacity:.40; }
 .exploreLot > .sceneWeather { z-index:2; }
 .sillView > .sceneWeather { inset: 0; }

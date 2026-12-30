@@ -20,6 +20,12 @@ for (const shell of shells.cases) {
     throw new Error("Ongeldig casco " + shell.id);
   }
   shellIDs.add(shell.id);
+  if (shell.frontWindows.length!==shell.levels ||
+      shell.frontWindows.flat().some(point=>point!==null && (!Array.isArray(point) || point.length!==2 ||
+        point.some(value=>!Number.isFinite(value)||value<=0||value>=100)))) {
+    throw new Error("Raamkaart van het casco is ongeldig: " + shell.id);
+  }
+  if (!artwork.includes(`/scenes/${shell.id}-mini-280.webp`)) throw new Error("Gevelminiatuur ontbreekt: " + shell.id);
   for (const state of ["gesloten","open"]) {
     for (const width of [480,880]) {
       if (!artwork.includes(`/scenes/${shell.id}-${state}-${width}.webp`)) throw new Error("Casco ontbreekt: " + shell.id);

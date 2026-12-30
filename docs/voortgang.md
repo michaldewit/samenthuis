@@ -260,3 +260,9 @@ De vaatwasser heeft een eigen rustig afgewerkt paneel als alle gekoppelde open b
 Een gezinsrijtjeshuis met drie lagen en de moderne gevelkeuze heeft een eigen geschilderde gevel en doorsnede. Eén gecontroleerde lijst koppelt woningvormen en gevelkeuzes aan de bijbehorende beeldplaat en vaste camera-ankers. Per laag toont de doorsnede maximaal twee kamers. Binnen- en buitenkamers buiten de uitsnede staan wel in de volledige kamerlijst. De bestaande namen, slaapkamer-ID's, vloerkeuze en taakgeschiedenis blijven behouden.
 
 Amsterdamse avond en nacht hebben warme ramen op de echte ankers. Spelweer blijft afzonderlijk. De 2020-laag gebruikt het donkere PVC voor kamers met een daarvoor passend vloertype. Een natte ruimte behoudt haar vloer. De overige woningvormen blijven bereikbaar via de bestaande gevelprojectie.
+
+### De geschilderde gevel op Vandaag en de vensterbank
+
+De twee geschilderde casco's hebben een kleine, transparante miniatuur van hetzelfde beeld. Vandaag en de vensterbank lezen de miniatuur alleen uit geheugen of de lokale cache. De afbeelding wordt pas aangevraagd nadat iemand de bijbehorende geschilderde woning opent en het buitenbeeld is geladen. Bij lege of geweigerde opslag en bij een defect beeld vangt de bestaande miniatuur de overgang op. De echte geplaatste plant blijft gekoppeld aan het betreffende fysieke raam.
+
+De woning op Vandaag opent voor een passend casco rechtstreeks de verkenner. De eerdere 3D-wereld blijft bereikbaar vanuit Onze vensterbank. Teruggaan zet de toetsfocus op de gebruikte ingang.

@@ -196,6 +196,7 @@ function App() {
   const [templateDraft, previewTemplate] = useState<{ id: string; title: string }>();
   const roomEntry = useRef<HTMLButtonElement>(null);
   const exploreEntry = useRef<HTMLButtonElement>(null);
+  const exploreOpener = useRef<"entry"|"hero">("entry");
   const [exploreRoom, setExploreRoom] = useState("");
   const [exploreCutaway, setExploreCutaway] = useState(false);
   const [sheet, setSheet] = useState("");
@@ -241,9 +242,19 @@ function App() {
     requestAnimationFrame(() => roomEntry.current?.focus({ preventScroll: true }));
   };
 
+  function beginExplore(source:"entry"|"hero") {
+    exploreOpener.current = source;
+    setExploreRoom("");
+    setExploreCutaway(false);
+    open("explore");
+  }
+
   const closeExplore = () => {
     close();
-    requestAnimationFrame(() => exploreEntry.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const hero = exploreOpener.current==="hero" && document.querySelector<HTMLButtonElement>(".heroHouseKey");
+      (hero || exploreEntry.current)?.focus({preventScroll:true});
+    });
   };
 
   function visit(next: View) {
@@ -776,6 +787,7 @@ function App() {
   const household = state?.garden?.Visible ? state.garden.House : undefined;
   const layout = state?.layout;
   const physicalHouse = layout?.skins?.[layout.dwelling] ? houseProjection(layout) : undefined;
+  const illustratedHouse = physicalHouse && paintedHouse(physicalHouse);
   const streetHome = household && {
     physical:physicalHouse,
     planted:new Set(household.Objects.filter(item=>item.Kind==="plant" && item.Slot.startsWith("v:")).map(item=>item.Slot)),
@@ -862,7 +874,7 @@ function App() {
                 setSceneSelection({room:chosen.id,object:value});
                 expandRoomTasks(!!value);
               }}
-              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!physicalHouse && !!paintedHouse(physicalHouse)} physicalFloors={physicalFloors} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} physicalFloors={physicalFloors} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
           </Suspense>
         </SceneBoundary>}
       <div className="exploreTasks">
@@ -1008,7 +1020,7 @@ function App() {
                 cloud={state.garden?.Visible ? state.cloud : undefined}
                 home={streetHome}
                 physical={physicalHouse}
-                onHouse={household ? ()=>open("miniature") : undefined}
+                onHouse={illustratedHouse ? ()=>beginExplore("hero") : household ? ()=>open("miniature") : undefined}
                 done={done}
                 total={active.filter((t) => t.status !== "skipped").length}
               />
@@ -1695,11 +1707,7 @@ function App() {
                       expandRoomTasks(false);
                       open("rooms");
                     }}><House aria-hidden="true"/>Kamertaken</button>
-                    {state.layout && <button ref={exploreEntry} type="button" className="option" aria-haspopup="dialog" onClick={() => {
-                      setExploreRoom("");
-                      setExploreCutaway(false);
-                      open("explore");
-                    }}><Compass aria-hidden="true"/>Verken je huis</button>}
+                    {state.layout && <button ref={exploreEntry} type="button" className="option" aria-haspopup="dialog" onClick={()=>beginExplore("entry")}><Compass aria-hidden="true"/>Verken je huis</button>}
                   </div>
                 )}
                 {view === "Vandaag" && !history && state.garden?.Visible && (

@@ -1,5 +1,6 @@
 import {FacadeMiniature} from "./facadeMiniature";
-import type { HouseProjection } from "./houseProjection";
+import { paintedHouse, type HouseProjection } from "./houseProjection";
+import { useWarmFacade } from "./warmFacade";
 import {SceneTabby} from "./tabby";
 import {Cottage} from "./Cottage";
 import {useContext} from "react";
@@ -118,6 +119,8 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
   const home=override ?? street;
   const paint=home ? facadePaint(home.facade) : undefined;
   const model = preview ? undefined : physical ?? home?.physical;
+  const shell = model && paintedHouse(model);
+  const smallHouse = useWarmFacade(shell?.id);
   const light=useLight();
   const night=light==="nacht" || light==="avond";
   const cat=light==="ochtend" ? "translate(310 233) scale(.72)" :
@@ -160,7 +163,17 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
         roof="#ed7758"
         kind={2}
       />
-      {model && <FacadeMiniature model={model} night={night} planted={home?.planted}/>}
+      {model && (shell && smallHouse ? <g data-painted-miniature={shell.id} transform="translate(392 52)">
+        <image href={smallHouse} width="190" height="190"/>
+        {model.floors.flatMap(({windows},row)=>windows.map((room,column)=>{
+          const point = shell.frontWindows[row]?.[column];
+          if (!point || !room?.windowSlot || !home?.planted?.has(room.windowSlot)) return null;
+          return <g key={room.id} transform={`translate(${point[0]*1.9} ${point[1]*1.9})`} data-miniature-plant="">
+            <path d="M-3 0h6l-1 4h-4Z" fill="#be7654"/>
+            <path d="M0 0Q-5-2-4-5q4 0 4 4 0-5 4-6 0 5-4 7" fill="#52775c"/>
+          </g>;
+        }))}
+      </g> : <FacadeMiniature model={model} night={night} planted={home?.planted}/>)}
       {home && paint && onHouse && <>
         {!model && <Cottage home={home} paint={paint} night={night}/>}
         {[308,362,587,650].map((x,i)=><g key={x} transform={`translate(${x} ${i%2?179:137})`}>

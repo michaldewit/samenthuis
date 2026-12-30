@@ -2,6 +2,7 @@ import { useContext, useId, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { interiorID, interiors, Neighbourhood } from "./facade";
 import { SceneWeather } from "./sceneWeather";
+import { warmFacade } from "./warmFacade";
 import { SceneTabby } from "./tabby";
 import type { HouseProjection, PaintedHouse } from "./houseProjection";
 import type { LayoutRoom } from "./features/household-layout";
@@ -62,7 +63,7 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
   return <div className="dollhouse" data-cutaway={state} data-diorama-light={light} data-shell={shell.id} data-cutaway-levels={shell.levels} data-room-interior={style}>
     <img key={state} className="dollhouseImage" src={sources+"-480.webp"}
       srcSet={sources+"-480.webp 480w, "+sources+"-880.webp 880w"}
-      sizes="(max-width: 540px) 100vw, 600px" width="480" height="480" alt="" onError={failed}/>
+      sizes="(max-width: 540px) 100vw, 600px" width="480" height="480" alt="" onLoad={open?undefined:()=>warmFacade(shell.id)} onError={failed}/>
     {!open && <SceneWeather cloud={sky}/>}
     {!open && ["schemer","avond","nacht"].includes(light) && <div className="dollhouseLights" aria-hidden="true">
       {shell.litWindows.map(([x,y,width,height])=>

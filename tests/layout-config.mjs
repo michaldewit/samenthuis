@@ -133,6 +133,10 @@ try {
   await button(b,"Beheer, Bo").click();
   await button(b,"Woning indelen").click();
   const revision = Number(await b.locator("form[data-layout-revision]").getAttribute("data-layout-revision"));
+  const miniatureRequests = [];
+  b.on("request", request=>{
+    if (new URL(request.url()).pathname.endsWith("/modernhuis-mini-280.webp")) miniatureRequests.push(request.url());
+  });
   await b.getByLabel("Woningtype",{exact:true}).selectOption("rij-gezin");
   await b.getByText("Uiterlijk van de gevel",{exact:true}).click();
   await b.getByLabel("Gevelstijl",{exact:true}).selectOption("modern");
@@ -140,10 +144,31 @@ try {
   const modern = await refresh(b,s => s.layout.revision===revision+1);
   assert.equal(modern.physicalRooms.find(room=>room.id===originalBedroom.id).level,2);
   await button(b,"Sluiten").click();
-  await button(b,"Verken je huis").click();
+  assert.deepEqual(miniatureRequests,[]);
+  await b.locator('.hero [data-physical-facade="rij-gezin"]').waitFor({state:"attached"});
+  const fromHero = button(b,"Open ons huis");
+  await fromHero.press("Enter");
   const outside = b.locator('[data-shell="modernhuis"][data-cutaway="gesloten"]');
   await outside.locator("img").evaluate(img=>img.decode());
+  const mini = b.locator('.hero [data-painted-miniature="modernhuis"] image');
+  await mini.waitFor({state:"attached"});
+  assert.equal(await mini.getAttribute("href"),"/scenes/modernhuis-mini-280.webp");
+  assert.ok(await mini.evaluate(async element=>{
+    const probe = new Image();
+    probe.src = element.getAttribute("href");
+    await probe.decode();
+    return probe.naturalWidth;
+  }));
+  assert.ok(miniatureRequests.length>=1);
   if (images) await b.screenshot({path:images+"/drie-woonlagen-buiten-400.png"});
+  await button(b,"Sluiten").click();
+  assert.equal(await fromHero.evaluate(el=>document.activeElement===el),true);
+  if (images) await b.screenshot({path:images+"/geschilderde-gevel-vandaag-400.png"});
+  await b.getByRole("button",{name:/^Onze vensterbank/}).click();
+  await b.locator('.sillView [data-painted-miniature="modernhuis"]').waitFor();
+  if (images) await b.screenshot({path:images+"/geschilderde-gevel-vensterbank-400.png"});
+  await button(b,"Sluiten").click();
+  await fromHero.press("Enter");
   await button(b,"Bekijk binnen").click();
   const inside = b.locator('[data-shell="modernhuis"][data-cutaway="open"][data-cutaway-levels="3"]');
   await inside.locator("img").evaluate(img=>img.decode());
