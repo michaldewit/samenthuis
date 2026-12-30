@@ -54,9 +54,9 @@ try {
   assert.ok(updated.physicalRooms.some(room=>room.kind==="hal"));
   await b.getByText("Namen, woonlagen en volgorde",{exact:true}).click();
   await b.getByText("Slaapkamer 2",{exact:true}).click();
-  await b.getByLabel("Kamernaam").fill("Logeerkamer boven");
-  await b.getByLabel("Woonlaag",{exact:true}).selectOption("2");
-  await b.getByLabel("Positie op de woonlaag").fill("2");
+  await b.getByRole("textbox",{name:"Kamernaam"}).fill("Logeerkamer boven");
+  await b.getByRole("combobox",{name:"Woonlaag",exact:true}).selectOption("2");
+  await b.getByRole("spinbutton",{name:"Positie op de woonlaag"}).fill("2");
   await button(b,"Bewaar kamer").click();
   const renamed = await refresh(b,s=>s.layout.revision === 3);
   assert.equal(renamed.physicalRooms.find(room=>room.id===originalBedroom.id).name,"Logeerkamer boven");
