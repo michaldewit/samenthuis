@@ -150,8 +150,16 @@ try {
   await fromHero.press("Enter");
   const outside = b.locator('[data-shell="modernhuis"][data-cutaway="gesloten"]');
   await outside.locator("img").evaluate(img=>img.decode());
-  await b.locator('.hero [data-painted-miniature="modernhuis"]').waitFor({state:"attached"});
-  assert.equal(miniatureRequests.length,1);
+  const mini = b.locator('.hero [data-painted-miniature="modernhuis"] image');
+  await mini.waitFor({state:"attached"});
+  assert.equal(await mini.getAttribute("href"),"/scenes/modernhuis-mini-280.webp");
+  assert.ok(await mini.evaluate(async element=>{
+    const probe = new Image();
+    probe.src = element.getAttribute("href");
+    await probe.decode();
+    return probe.naturalWidth;
+  }));
+  assert.ok(miniatureRequests.length>=1);
   if (images) await b.screenshot({path:images+"/drie-woonlagen-buiten-400.png"});
   await button(b,"Sluiten").click();
   assert.equal(await fromHero.evaluate(el=>document.activeElement===el),true);
