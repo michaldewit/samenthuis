@@ -42,6 +42,8 @@ try {
   await b.getByText("Meer kamertypes",{exact:true}).click();
   await b.getByLabel("Aantal hal",{exact:true}).selectOption("1");
   await b.getByLabel("Aantal werkplek",{exact:true}).selectOption("1");
+  await b.getByLabel("Aantal wasruimte",{exact:true}).selectOption("1");
+  await b.getByLabel("Aantal toilet",{exact:true}).selectOption("1");
   await b.getByRole("checkbox",{name:/Archiveer Keuken/}).check();
   await button(b,"Woning opslaan").click();
   const updated = await refresh(b,s => s.layout.revision === 2);
@@ -95,6 +97,9 @@ try {
     ["legacy-badkamer","badkamer",360], [originalBedroom.id,"slaapkamer",400],
     [renamed.physicalRooms.find(room=>room.kind==="hal").id,"hal",360],
     [renamed.physicalRooms.find(room=>room.kind==="werkplek").id,"werkplek",400],
+    [renamed.physicalRooms.find(room=>room.kind==="wasruimte").id,"wasruimte",360],
+    [renamed.physicalRooms.find(room=>room.kind==="toilet").id,"toilet",400],
+    ["legacy-balkon","balkon",360], ["legacy-tuin","tuin",400],
   ]) {
     await b.setViewportSize({width,height:850});
     await b.getByRole("combobox",{name:"Ruimte"}).selectOption(id);

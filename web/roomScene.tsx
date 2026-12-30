@@ -22,9 +22,20 @@ const art = {
   badkamer: {glass:"polygon(13% 21%, 22% 17%, 22% 46%, 13% 53%)", plant:[23,49], points:{douche:[83,54], wastafel:[56,55], spiegel:[55,36], handdoeken:[35,52], badkamervloer:[57,79]}},
   hal: {glass:"polygon(42% 20%, 67% 19%, 67% 29%, 42% 29%)", plant:[82,69], points:{schoenenrek:[79,80], kapstok:[22,53], deurmat:[51,84], postplek:[56,60]}},
   werkplek: {glass:"polygon(28% 26%, 51% 21%, 36% 54%, 12% 58%)", plant:[35,53], points:{bureau:[59,61], laptop:[58,57], administratie:[47,54], boekenkast:[84,51]}},
-} satisfies Record<string, {glass:string; plant:number[]; points:Record<string,number[]>}>;
+  wasruimte: {glass:"polygon(11% 22%, 29% 13%, 30% 42%, 12% 52%)", plant:[34,43],
+    points:{wasmachine:[32,69],droger:[45,64],wasmand:[80,76],vloer:[61,87]}},
+  toilet: {glass:"polygon(51% 13%, 68% 13%, 68% 29%, 51% 28%)", plant:[57,33],
+    points:{wc:[63,70],wastafel:[30,59],spiegel:[25,32],badkamervloer:[47,84],handdoeken:[22,69]}},
+  balkon: {plant:[33,68],
+    points:{buitenruimte:[57,80],tuinmeubels:[71,55],buitenplanten:[23,52],bestrating:[44,88]}},
+  tuin: {plant:[59,43],
+    points:{buitenruimte:[49,68],buitenplanten:[24,54],gazon:[71,69],onkruid:[37,47],gieter:[29,76],bestrating:[49,86]}},
+} satisfies Record<string, {glass?:string; plant:number[]; points:Record<string,number[]>}>;
 
-const artKey = (kind: string) => kind === "kinderkamer" ? "slaapkamer" : kind === "zolder" ? "werkplek" : kind;
+const artAliases: Readonly<Record<string,string>> = {
+  kinderkamer:"slaapkamer", zolder:"werkplek", bijkeuken:"wasruimte", terras:"balkon",
+};
+const artKey = (kind: string) => artAliases[kind] ?? kind;
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
 const labelOf = (kind: string) => catalogue.objects.find(object => object.id === kind)?.label ?? "Voorwerp";
@@ -53,7 +64,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const [choice, setChoice] = useState("");
   const light = useLight();
   const key = artKey(room.kind);
-  const source = art[key as keyof typeof art];
+  const source: {glass?:string;plant:number[];points:Record<string,number[]>} | undefined = art[key as keyof typeof art];
   const points: Record<string, number[]> = source?.points ?? {};
   const linked = new Map<string, {id:string; kind:string; label:string; open:number; confirmedAt:number}>();
   for (const task of tasks) {
@@ -76,8 +87,8 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
     uniqueAnchors.add(point);
     return true;
   }).slice(0,4);
-  const house = garden?.Visible ? garden.House : undefined;
   const slot = room.windowSlot;
+  const house = garden?.Visible && slot ? garden.House : undefined;
   const placed = house?.Objects.find(item => item.Slot === slot);
   const starter = garden && starterFor(garden,placed);
   const stage = starter && garden && plantSnapshot(garden,starter);

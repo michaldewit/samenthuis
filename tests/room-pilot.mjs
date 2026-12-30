@@ -14,13 +14,13 @@ import sqlite3, sys
 with sqlite3.connect(sys.argv[1]) as db:
     db.execute("delete from occurrence")
     db.execute("update schedule set starts='2099-01-01'")
-    db.execute("update task set enabled=id in ('T01','T21','T33')")
+    db.execute("update task set enabled=id in ('T01','T21','T33','T47')")
 `, process.env.ST_DB]);
 
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
 const button = (page, name) => page.getByRole("button",{name,exact:true});
 const snapshot = async page => await (await page.request.get(origin + "/api/v1/snapshot")).json();
-const role = {keuken:"legacy-keuken", woonkamer:"legacy-woonkamer"};
+const role = {keuken:"legacy-keuken", woonkamer:"legacy-woonkamer", balkon:"legacy-balkon"};
 async function apply(page, payload) {
   const state = await snapshot(page);
   const response = await page.request.post(origin + "/api/v1/actions",{
@@ -49,7 +49,7 @@ async function showRoom(page, name) {
     await button(page,"Verken je huis").focus();
     await button(page,"Verken je huis").press("Enter");
   }
-  const label = name === "keuken" ? "Keuken" : "Woonkamer";
+  const label = name[0].toUpperCase() + name.slice(1);
   const picker = page.locator(".roomFacadePicker");
   await picker.waitFor();
   const window = picker.locator(".roomFacade").getByRole("button",{name:label,exact:true});
@@ -60,7 +60,7 @@ async function showRoom(page, name) {
 }
 try {
   const {page:a,context:offline} = await visit("Ada",360);
-  for (const [id, kind, room] of [["T01","vaatwasser","keuken"],["T21","vaatwasser","keuken"],["T33","zitbank","woonkamer"]]) {
+  for (const [id, kind, room] of [["T01","vaatwasser","keuken"],["T21","vaatwasser","keuken"],["T33","zitbank","woonkamer"],["T47","buitenruimte","balkon"]]) {
     const model = (await snapshot(a)).templates.find(task=>task.id===id);
     await apply(a,{Kind:"bindObject",Target:id,Version:model.version,Binding:{roomId:role[room],kind}});
     await apply(a,{Kind:"extra",Target:id,Version:model.version+1});
@@ -179,6 +179,26 @@ db=sqlite3.connect(sys.argv[1])
 print(db.execute("select count(*) from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id=? and c.undone_at is null", (sys.argv[2],)).fetchone()[0])
 `, process.env.ST_DB,turn.id], {encoding:"utf8"}).trim();
   assert.equal(times,"1");
+  const outdoors = (await snapshot(a)).tasks.filter(task=>task.template==="T47" && task.slot===task.id);
+  assert.equal(outdoors.length,1);
+  assert.equal(outdoors[0].binding.roomId,"legacy-balkon");
+  await showRoom(a,"balkon");
+  await a.getByRole("button",{name:/^Buitenruimte, 1 open/}).click();
+  const gardenTurn = a.locator(".roomWork").getByRole("button",{name:/^Buitenruimte onderhouden/});
+  await gardenTurn.waitFor();
+  if (images) await a.screenshot({path:images+"/extra-balkon-hotspot-360.png"});
+  await gardenTurn.click();
+  await button(a,"Afronden").click();
+  await a.locator(".roomCompletion").getByText(/druppels voor je plant/).waitFor();
+  const outdoorSources = execFileSync("python3", ["-c", `
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    print(db.execute("select count(*) from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id=? and c.undone_at is null", (sys.argv[2],)).fetchone()[0])
+`, process.env.ST_DB,outdoors[0].id], {encoding:"utf8"}).trim();
+  assert.equal(outdoorSources,"1");
+  await showRoom(a,"tuin");
+  await a.locator('.roomSceneArt img[src$="tuin-400.webp"]').waitFor();
+  assert.equal(await a.locator(".roomWork").getByRole("button",{name:/^Buitenruimte onderhouden/}).count(),0);
 
   console.log("OK twee kamers, echte offline taak, eenmaal groei, plantplaatsing/undo, SSE en koude asset-terugval");
 } finally {

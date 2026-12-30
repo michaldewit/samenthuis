@@ -224,3 +224,9 @@ Open voor visuele gelijkwaardigheid: de bestaande Vandaag-banner en het oude ven
 De woningminiatuur op Vandaag en achter de vensterbank gebruikt na het opslaan van de woningkeuze dezelfde gevelprojectie als de interactieve woning. Woningvorm, stijl, aantal woonlagen, zichtbare ramen en neutrale reservevakken komen uit één projectie. De miniatuur tekent een kleine lokale SVG met echte raamplaatsing. De kamers openen langs de bestaande toegankelijke ingangen. Tot een woningkeuze is opgeslagen blijft de bestaande banner beschikbaar. De taakroute doet ook na een wijziging geen aanvraag voor scènebeelden.
 
 De lokale browserproef configureert en toont alle tien woningtypen, zes stijlen over de voorbeelden, één tot drie woonlagen, het interactieve gevelbeeld en de miniaturen. De proef beveiligt de oude ingang en controleert de koude route en herstel van een backup. De afbeeldingen blijven in de aparte previewbranch.
+
+### Vier geschilderde ruimtes erbij
+
+Balkon, tuin, wasruimte en toilet hebben originele lokale diorama's, met aparte 400/800px-bestanden. Terras en bijkeuken hergebruiken hun verwante scène. Een fysieke ruimte zonder plantplek toont wel het beeld en de bevestigde taakvoorwerpen. De voorraad en plantbediening volgen de bestaande toegestane plekken. De lokale proeven openen de nieuwe ruimtes op 360/400 px, configureren wasruimte en toilet en bewijzen dat T47 via het balkon één echte beurt en één groeibron heeft. In de tuin verschijnt dezelfde beurt niet opnieuw. Ook offline afronding, correctie, plantplaatsing, archiefherstel en CLI backup/restore zijn gecontroleerd.
+
+Volgende stap naar gelijkwaardigheid: voeg benoemde fysieke plaatsen naast het raam toe, met behoud van de oude sleutels en beide kanten van een ruil. Behoud daarna de bestaande wereld en winkel als afzonderlijke ingangen tot de geschilderde route ook de opslag-, meubel- en decoratiereizen volledig dekt.
