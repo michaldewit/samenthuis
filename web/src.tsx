@@ -2,8 +2,8 @@ import { roomIDs, rooms } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
-import { LayoutForm, type HouseholdLayout } from "./features/household-layout";
-import { TaskObjectForm, type ObjectBinding, type PhysicalRoom } from "./features/task-object";
+import type { HouseholdLayout } from "./features/household-layout";
+import type { ObjectBinding, PhysicalRoom } from "./features/task-object";
 import { RoomTasks, tasksInRoom } from "./roomTasks";
 import { Neighbourhood } from "./facade";
 import { CloudChip, cloudNames, type Cloud } from "./clouds";
@@ -151,6 +151,8 @@ const groups: [string, RegExp][] = [
   ["Overig", /.*/],
 ];
 const api = "/api/v1/";
+const LayoutForm = lazy(() => import("./features/household-layout"));
+const TaskObjectForm = lazy(() => import("./features/task-object"));
 const RoomScene = lazy(() => import("./roomScene"));
 const RoomFacade = lazy(() => import("./roomScene").then(module => ({default: module.RoomFacade})));
 const Miniature = lazy(() => import("./miniature"));
@@ -821,7 +823,7 @@ function App() {
         void act(task,kind);
       }}/>
   );
-  const taskRooms = state?.physicalRooms ?? rooms.map(name => ({ id: name, name, kind: roomIDs[name], legacyId: roomIDs[name] }));
+  const taskRooms: PhysicalRoom[] = state?.physicalRooms ?? rooms.map(name => ({ id: name, name, kind: roomIDs[name], legacyId: roomIDs[name] }));
   const archivedIDs = new Set(state?.layout?.rooms.filter(room => room.archived).map(room => room.id));
   const retiredAliases = new Set(state?.layout?.rooms.filter(room => room.archived).map(room => room.legacyId));
   const currentAliases = new Set(taskRooms.map(room => room.legacyId));
@@ -1162,7 +1164,7 @@ function App() {
                     {orphaned.length > 0 && <option value="niet-toegewezen">Niet toegewezen</option>}
                   </select>
                 </label>
-                {!showOrphans && activeTaskRoom && ["keuken", "woonkamer"].includes(activeTaskRoom.kind) &&
+                {!showOrphans && activeTaskRoom?.windowSlot &&
                   <SceneBoundary key={"scene:" + activeTaskRoom.id} fallback={null}>
                     <Suspense fallback={null}>
                       <RoomScene room={activeTaskRoom} tasks={state.tasks}
@@ -1251,9 +1253,14 @@ function App() {
             {sheet === "layout" && state.layout && (
               <Sheet message={message} title="Woning indelen" close={close} back={() => open("profile")}>
                 <button className="option" onClick={() => open("floorplan")}>Bekijk je woning</button>
-                <LayoutForm key={state.layout.revision} current={state.layout}
-                  save={Layout => void manage("layoutSave", { id: "home", version: state.layout!.revision }, { Layout })}
-                  restore={id => void manage("layoutRestore", { id, version: state.layout!.revision })}/>
+                <SceneBoundary fallback={<p role="status">Woninginstellingen zijn tijdelijk niet beschikbaar.</p>}>
+                  <Suspense fallback={<p role="status">Woninginstellingen openen…</p>}>
+                    <LayoutForm key={state.layout.revision} current={state.layout}
+                      save={Layout => void manage("layoutSave", { id: "home", version: state.layout!.revision }, { Layout })}
+                      edit={(id, RoomEdit) => void manage("layoutRoomEdit", { id, version: state.layout!.revision }, { RoomEdit })}
+                      restore={id => void manage("layoutRestore", { id, version: state.layout!.revision })}/>
+                  </Suspense>
+                </SceneBoundary>
               </Sheet>
             )}
             {sheet === "profile" && (
@@ -1486,8 +1493,13 @@ function App() {
                     </form>
                     {!!state.physicalRooms?.length && <details>
                       <summary>Ruimte en voorwerp</summary>
-                      <TaskObjectForm rooms={state.physicalRooms} title={templateDraft?.id === t.id ? templateDraft.title : t.title} saved={t.binding}
-                        save={Binding => void manage("bindObject", t, {Binding})}/>
+                      <SceneBoundary fallback={<p role="status">Voorwerpkeuze is tijdelijk niet beschikbaar.</p>}>
+                        <Suspense fallback={<p role="status">Voorwerpen openen…</p>}>
+                          <TaskObjectForm rooms={state.physicalRooms} title={templateDraft?.id === t.id ? templateDraft.title : t.title}
+                            template={templateDraft?.id === t.id ? undefined : t.id} saved={t.binding}
+                            save={Binding => void manage("bindObject", t, {Binding})}/>
+                        </Suspense>
+                      </SceneBoundary>
                     </details>}
 
                     {!["T09", "T35", "T36"].includes(t.id) &&

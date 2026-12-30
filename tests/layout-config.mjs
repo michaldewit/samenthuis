@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { chromium } from "../web/node_modules/playwright/index.mjs";
 import { signInFixture } from "./fixture-login.mjs";
 
@@ -38,6 +39,9 @@ try {
   await b.getByLabel("Aantal woonlagen",{exact:true}).selectOption("3");
   await b.getByLabel("Aantal keuken",{exact:true}).selectOption("0");
   await b.getByLabel("Aantal slaapkamer",{exact:true}).selectOption("2");
+  await b.getByText("Meer kamertypes",{exact:true}).click();
+  await b.getByLabel("Aantal hal",{exact:true}).selectOption("1");
+  await b.getByLabel("Aantal werkplek",{exact:true}).selectOption("1");
   await b.getByRole("checkbox",{name:/Archiveer Keuken/}).check();
   await button(b,"Woning opslaan").click();
   const updated = await refresh(b,s => s.layout.revision === 2);
@@ -46,14 +50,25 @@ try {
   assert.equal(updated.layout.levels,3);
   assert.equal(updated.layout.dwelling,"hoekwoning");
   assert.equal(updated.physicalRooms.some(o=>o.id==="legacy-keuken"),false);
+  const originalBedroom = bedrooms.find(room=>room.name==="Slaapkamer 2");
+  assert.ok(updated.physicalRooms.some(room=>room.kind==="hal"));
+  await b.getByText("Namen, woonlagen en volgorde",{exact:true}).click();
+  await b.getByText("Slaapkamer 2",{exact:true}).click();
+  await b.getByRole("textbox",{name:"Kamernaam"}).fill("Logeerkamer boven");
+  await b.getByRole("combobox",{name:"Woonlaag",exact:true}).selectOption("2");
+  await b.getByRole("spinbutton",{name:"Positie op de woonlaag"}).fill("2");
+  await button(b,"Bewaar kamer").click();
+  const renamed = await refresh(b,s=>s.layout.revision === 3);
+  assert.equal(renamed.physicalRooms.find(room=>room.id===originalBedroom.id).name,"Logeerkamer boven");
+  assert.equal(renamed.physicalRooms.find(room=>room.id===originalBedroom.id).level,2);
   await button(b,"Bekijk je woning").click();
   const facade = b.locator(".roomFacade");
   await facade.waitFor();
   assert.equal(await facade.getByRole("group").count(),3);
   assert.ok(await facade.locator(".roomFacadeSpare[aria-hidden=true]").count());
   assert.equal(await facade.locator(".roomFacadeSpare[tabindex], button.roomFacadeSpare").count(),0);
-  await facade.getByRole("button",{name:"Slaapkamer 2",exact:true}).click();
-  assert.equal(await b.getByRole("combobox",{name:"Ruimte"}).inputValue(),bedrooms.find(room=>room.name==="Slaapkamer 2").id);
+  await facade.getByRole("button",{name:"Logeerkamer boven",exact:true}).click();
+  assert.equal(await b.getByRole("combobox",{name:"Ruimte"}).inputValue(),originalBedroom.id);
   await button(b,"Sluiten").click();
   await button(b,"Kamertaken").click();
   await b.getByRole("combobox",{name:"Ruimte"}).selectOption("niet-toegewezen");
@@ -72,6 +87,24 @@ try {
   await b.getByText("Gearchiveerde ruimtes (1)",{exact:true}).click();
   await button(b,"Herstel Keuken").click();
   await refresh(b,s => s.physicalRooms.some(o=>o.id==="legacy-keuken"));
+  await button(b,"Sluiten").click();
+  await button(b,"Kamertaken").click();
+  const images = process.env.ST_GROWTH_IMAGES;
+  if (images) await mkdir(images,{recursive:true});
+  for (const [id, art, width] of [
+    ["legacy-badkamer","badkamer",360], [originalBedroom.id,"slaapkamer",400],
+    [renamed.physicalRooms.find(room=>room.kind==="hal").id,"hal",360],
+    [renamed.physicalRooms.find(room=>room.kind==="werkplek").id,"werkplek",400],
+  ]) {
+    await b.setViewportSize({width,height:850});
+    await b.getByRole("combobox",{name:"Ruimte"}).selectOption(id);
+    const img = b.locator(".roomSceneArt img");
+    await img.waitFor();
+    assert.ok(await img.evaluate(el => el.decode().then(()=>el.naturalWidth>0 && el.currentSrc.includes("/"+el.getAttribute("src").split("/").pop().split("-")[0]+"-"))));
+    assert.match(await img.getAttribute("src"),new RegExp(art+"-400"));
+    assert.ok(await b.locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
+    if (images) await b.screenshot({path:images+"/extra-"+art+"-"+width+".png"});
+  }
   console.log("OK woningkeuzes, dubbele slaapkamers, offline replay/undo en herstel van dezelfde keuken");
 } finally {
   await browser.close();

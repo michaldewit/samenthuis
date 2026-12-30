@@ -8,10 +8,16 @@ import type { Task } from "./features/task-detail";
 import catalogue from "../data/taakobjecten.json";
 import "./roomScene.css";
 
-const scenes = {
+const art = {
   keuken: {plant: [84, 56], points: {vaatwasser: [36, 64], aanrecht: [65, 56], gootsteen: [55, 53], eettafel: [62, 75]}},
   woonkamer: {plant: [27, 54], points: {zitbank: [54, 61], salontafel: [56, 75], eettafel: [56, 75]}},
+  slaapkamer: {plant:[24,48], points:{bed:[54,64], nachtkast:[84,63], linnenkast:[45,42], venster:[21,43]}},
+  badkamer: {plant:[23,49], points:{douche:[83,54], wastafel:[56,55], spiegel:[55,36], handdoeken:[35,52], badkamervloer:[57,79]}},
+  hal: {plant:[82,69], points:{schoenenrek:[79,80], kapstok:[22,53], deurmat:[51,84], postplek:[56,60]}},
+  werkplek: {plant:[35,53], points:{bureau:[59,61], laptop:[58,57], administratie:[47,54], boekenkast:[84,51]}},
 } satisfies Record<string, {plant:number[]; points:Record<string,number[]>}>;
+
+const artKey = (kind: string) => kind === "kinderkamer" ? "slaapkamer" : kind === "zolder" ? "werkplek" : kind;
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
 const labelOf = (kind: string) => catalogue.objects.find(object => object.id === kind)?.label ?? "Voorwerp";
@@ -28,7 +34,8 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const [missing, setMissing] = useState(false);
   const [plantOpen, openPlant] = useState(false);
   const [choice, setChoice] = useState("");
-  const source = scenes[room.kind as keyof typeof scenes];
+  const key = artKey(room.kind);
+  const source = art[key as keyof typeof art];
   if (!source) return null;
   const points: Record<string, number[]> = source.points;
   const linked = new Map<string, {id:string; kind:string; label:string; open:number; done:boolean}>();
@@ -49,13 +56,13 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
     return true;
   }).slice(0,4);
   const house = garden?.Visible ? garden.House : undefined;
-  const slot = "v:" + room.id;
+  const slot = room.windowSlot;
   const placed = house?.Objects.find(item => item.Slot === slot);
   const starter = garden && starterFor(garden,placed);
   const stage = starter && garden && plantSnapshot(garden,starter);
   const plants = house?.Objects.filter(item => item.Kind === "plant" && item.Slot !== slot && (!item.Seat || item.Seat === garden?.Seat)) ?? [];
   const selectedItem = selected ? linked.get(selected) : undefined;
-  const route = "/scenes/" + room.kind;
+  const route = "/scenes/" + key;
   const showLight = all.some(item => item.done && !item.open);
   return <section className="roomScene" aria-label={"Kamerbeeld " + room.name}>
     {!missing && <div className="roomSceneArt" data-confirmed={showLight}>
@@ -81,7 +88,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       <button type="button" onClick={() => pick(undefined)}>Alle kamertaken</button>
     </div>}
     {house && missing && <button type="button" aria-expanded={plantOpen} onClick={() => openPlant(!plantOpen)}>{placed?.Name || "Plantplek"}</button>}
-    {house && plantOpen && <form className="roomPlantMenu" onSubmit={event => {
+    {house && slot && plantOpen && <form className="roomPlantMenu" onSubmit={event => {
       event.preventDefault();
       if (choice && !pending) void tend("homeMove", choice, house.Version, {Title:slot}).then(() => setChoice(""));
     }}>

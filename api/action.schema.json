@@ -230,7 +230,7 @@
             "dwelling": { "type": "string", "maxLength": 32 },
             "levels": { "type": "integer", "minimum": 1, "maximum": 3 },
             "counts": {
-              "type": "object", "maxProperties": 6,
+              "type": "object", "maxProperties": 18,
               "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 6 }
             },
             "confirmArchive": { "type": "boolean" }
@@ -240,6 +240,23 @@
         }
       },
       "required": ["Kind", "Version", "Layout"]
+    },
+    {
+      "properties": {
+        "Kind": { "const": "layoutRoomEdit" },
+        "Version": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "RoomEdit": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+            "level": { "type": "integer", "minimum": -1, "maximum": 2 },
+            "position": { "type": "integer", "minimum": 0, "maximum": 255 }
+          },
+          "required": ["name", "level", "position"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["Kind", "Version", "RoomEdit"]
     },
     {
       "properties": {
