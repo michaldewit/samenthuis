@@ -54,7 +54,7 @@ export function useRoomConfirmationTime(confirmed: readonly number[]) {
   return now - glowDuration;
 }
 
-export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiting, openTask, expanded, initiallyOpen = false, plain = false }: {
+export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiting, openTask, expanded, initiallyOpen = false, showConfirmation = true, plain = false }: {
   tasks: readonly RoomTask[];
   room: string;
   physicalId?: string;
@@ -64,6 +64,7 @@ export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiti
   openTask: (id: string) => void;
   expanded: boolean;
   initiallyOpen?: boolean;
+  showConfirmation?: boolean;
   plain?: boolean;
 }) {
   const relevant = unassigned ?? (physicalId
@@ -81,7 +82,7 @@ export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiti
 
   return <div className="roomWork">
     <div role="status" className="roomWorkStatus">
-      {confirmed > 0 && confirmed > recentAfter && <span className={plain ? undefined : "roomGlow"}>
+      {showConfirmation && confirmed > 0 && confirmed > recentAfter && <span className={plain ? undefined : "roomGlow"}>
         {!plain && <Sparkles aria-hidden="true" />}
         <span className={plain ? undefined : "roomStatusText"}>Taak afgerond in deze ruimte</span>
       </span>}

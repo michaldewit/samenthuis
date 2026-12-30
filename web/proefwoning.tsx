@@ -3,6 +3,7 @@ import cameras from "./proefwoning-camera.json";
 import { interiorID, interiors, Neighbourhood } from "./facade";
 
 type Point = readonly number[];
+type MaterialFinish = {panel:string; grain:string; color:string; opacity?:number; grainOpacity?:number};
 type RoomCamera = {
   frame: Point;
   target: Point;
@@ -12,7 +13,7 @@ type RoomCamera = {
   glass: readonly Point[];
   floor: string;
   rug?: string;
-  materials?: Readonly<Record<string,{panel:string; grain:string; color:string}>>;
+  materials?: Readonly<Record<string,MaterialFinish>>;
 };
 const rooms: Readonly<Record<string,RoomCamera | undefined>> = cameras.rooms;
 export const proefwoningCamera = (kind: string) => rooms[kind];
@@ -35,7 +36,7 @@ export function RoomCrop({camera,onError}:{camera:RoomCamera; onError:()=>void})
 // The master layer is shared by the full house and the rectangular room view.
 export function MasterFinish({room, materials=[]}: {
   room?: RoomCamera;
-  materials?: ReadonlyArray<{kind:string; panel:string; grain:string; color:string}>;
+  materials?: ReadonlyArray<MaterialFinish & {kind:string}>;
 }) {
   const pattern = useId();
   const style = interiorID(useContext(Neighbourhood)?.facade);
@@ -52,9 +53,9 @@ export function MasterFinish({room, materials=[]}: {
       {style!=="basis" && style!=="modernpvc" && camera.rug && <path d={camera.rug}
         fill={interiors[style].fabric} opacity=".27" style={{mixBlendMode:"multiply"}}/>}
     </g>)}
-    {materials.map(({kind,panel,grain,color})=><g key={kind} className="roomMaterial" data-kind={kind}>
-      <path d={panel} fill={color} opacity=".67"/>
-      <path d={grain} stroke="#e6d6b3" strokeWidth=".13" strokeLinecap="round" fill="none" opacity=".6"/>
+    {materials.map(({kind,panel,grain,color,opacity=.67,grainOpacity=.6})=><g key={kind} className="roomMaterial" data-kind={kind}>
+      <path d={panel} fill={color} opacity={opacity}/>
+      <path d={grain} stroke="#e6d6b3" strokeWidth=".13" strokeLinecap="round" fill="none" opacity={grainOpacity}/>
     </g>)}
   </svg>;
 }
