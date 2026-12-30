@@ -23,7 +23,7 @@ export function TaskObjectForm({ rooms, title, saved, save }: {
     const data = new FormData(event.currentTarget);
     save({roomId, kind, ...(kind === "custom" ? {label: String(data.get("label")).trim()} : {})});
   }}>
-    <label>Fysieke ruimte voor volgende beurten
+    <label>Kies een fysieke kamer
       <select value={roomId} onChange={event => { setRoom(event.target.value); setKind(""); }}>
         <option value="">Bestaande ruimtekeuze gebruiken</option>
         {roomId && !selected && <option value={roomId} disabled>Gearchiveerde ruimte</option>}

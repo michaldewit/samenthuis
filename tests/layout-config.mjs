@@ -46,6 +46,14 @@ try {
   assert.equal(updated.layout.levels,3);
   assert.equal(updated.layout.dwelling,"hoekwoning");
   assert.equal(updated.physicalRooms.some(o=>o.id==="legacy-keuken"),false);
+  await button(b,"Bekijk je woning").click();
+  const facade = b.locator(".roomFacade");
+  await facade.waitFor();
+  assert.equal(await facade.getByRole("group").count(),3);
+  assert.ok(await facade.locator(".roomFacadeSpare[aria-hidden=true]").count());
+  assert.equal(await facade.locator(".roomFacadeSpare[tabindex], button.roomFacadeSpare").count(),0);
+  await facade.getByRole("button",{name:"Slaapkamer 2",exact:true}).click();
+  assert.equal(await b.getByRole("combobox",{name:"Ruimte"}).inputValue(),bedrooms.find(room=>room.name==="Slaapkamer 2").id);
   await button(b,"Sluiten").click();
   await button(b,"Kamertaken").click();
   await b.getByRole("combobox",{name:"Ruimte"}).selectOption("niet-toegewezen");

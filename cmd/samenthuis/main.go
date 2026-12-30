@@ -43,6 +43,7 @@ func serverRoutes(d *sql.DB, origin string, failedPlan *atomic.Bool) http.Handle
 	ui := web.Handler()
 	mux.Handle("GET /{$}", ui)
 	mux.Handle("GET /assets/", ui)
+	mux.Handle("GET /scenes/", ui)
 	for _, path := range []string{"/manifest.webmanifest", "/icon.svg", "/sw.js"} {
 		mux.Handle("GET "+path, ui)
 	}

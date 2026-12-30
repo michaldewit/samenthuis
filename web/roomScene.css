@@ -1,0 +1,27 @@
+.roomScene { margin-block: .5rem 1rem; }
+.roomSceneArt { position: relative; width: min(100%, 28rem); margin-inline: auto; isolation: isolate; }
+.roomSceneArt img { display: block; width: 100%; height: auto; border-radius: 1rem; }
+.roomSceneArt[data-confirmed="true"]::after {
+  content: ""; position: absolute; inset: 5% 15% 15% 5%; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 25% 45%, #ffdfa04a, transparent 35%);
+}
+.roomSceneArt button { position: absolute; z-index: 1; translate: -50% -50%; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+.roomSceneArt .roomRing { background: transparent; border: 0; border-radius: 50%; }
+.roomRing i { width: 22px; height: 22px; border: 2px solid #ebf2ff; outline: 2px solid #2b63bc; border-radius: 50%; background: #2b63bc55; }
+.roomRing[aria-pressed="true"] i { background: #2b63bc; }
+.roomRing[data-confirmed="true"] i { outline-color: #48755e; background: #85ae7d80; }
+.roomSceneArt .roomPlant { border-radius: 50%; border: 1px solid #6b7d7470; background: #f5ecdfbb; color: #38614e; }
+.roomPlant svg { width: 36px; height: 40px; }
+.roomObjectList button { width: 100%; justify-content: space-between; }
+.roomObjectList button, .roomPlantMenu button, .roomObjectHeading button { min-height: 44px; }
+.roomObjectHeading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.roomPlantMenu { display:grid; gap:.5rem; margin-top:.5rem; }
+.roomFacade { width: min(100%, 25rem); margin: .5rem auto 1rem; }
+.roomFacadeRoof { height: 2.5rem; background: #765d57; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
+.roomFacade[data-roof="plat"] .roomFacadeRoof { height: .7rem; clip-path: none; }
+.roomFacadeFloor { display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); gap:.5rem; background:#bf9275; padding:.55rem .7rem; }
+.roomFacade[data-shape="hoekwoning"] .roomFacadeFloor { border-inline-end:.8rem solid #a97c64; }
+.roomFacadeFloor button, .roomFacadeSpare { min-height:50px; border:2px solid #816455; border-radius:.4rem .4rem .2rem .2rem; background:#f6e9d8; }
+.roomFacadeFloor button { color:#173251; padding:.2rem; overflow-wrap:anywhere; }
+.roomFacadeSpare { background: #dfc5ad; }
+.roomFacadeBase { height:.6rem; background:#a2a174; border-radius:0 0 .4rem .4rem; }

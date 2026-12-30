@@ -47,7 +47,7 @@ try {
       await template.getByText(/Zitbank, Tuinmeubels/).waitFor();
       await title.fill("Afwasmachine uitruimen");
       await template.getByText(/Voorstel.*Vaatwasser/).waitFor();
-      await template.getByLabel("Fysieke ruimte voor volgende beurten").selectOption("legacy-keuken");
+      await template.getByLabel("Kies een fysieke kamer").selectOption("legacy-keuken");
       const object = template.getByLabel("Voorwerp", {exact:true});
       assert.equal(await object.inputValue(), "");
       await object.selectOption("vaatwasser");

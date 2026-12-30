@@ -7,9 +7,10 @@ import { ChevronRight, ListChecks, Sparkles } from "lucide-react";
 // Tasks without a clear room, including custom templates, stay in the usual lists.
 type RoomTask = {
   id: string;
+  dropsMax?: number;
   template?: string;
   roomIds?:readonly string[];
-  binding?: { roomId: string } | null;
+  binding?: { roomId: string; objectId?: string | null } | null;
   title: string;
   status: string;
   due: number;
@@ -25,11 +26,12 @@ export function tasksInRoom<Task extends RoomTask>(tasks: readonly Task[], room:
 
 const glowDuration = 90_000;
 
-export function RoomTasks({ tasks, room, physicalId, unassigned, waiting, openTask, expanded, plain = false }: {
+export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiting, openTask, expanded, plain = false }: {
   tasks: readonly RoomTask[];
   room: string;
   physicalId?: string;
   unassigned?: readonly RoomTask[];
+  objectId?: string;
   waiting: ReadonlySet<string>;
   openTask: (id: string) => void;
   expanded: boolean;
@@ -42,7 +44,7 @@ export function RoomTasks({ tasks, room, physicalId, unassigned, waiting, openTa
   useEffect(() => {
     if (expanded) summary.current?.focus({ preventScroll: true });
   }, [expanded]);
-  const open = relevant.filter(task => task.status === "open" || task.status === "review");
+  const open = relevant.filter(task => (!objectId || task.binding?.objectId === objectId) && (task.status === "open" || task.status === "review"));
   open.sort((a, b) => a.due - b.due);
   const confirmed = relevant.reduce((latest, task) =>
     task.status === "done" ? Math.max(latest, task.confirmedAt ?? 0) : latest, 0);
@@ -63,11 +65,11 @@ export function RoomTasks({ tasks, room, physicalId, unassigned, waiting, openTa
       </span>}
     </div>
     {plain && !open.length && !expanded && <p>Geen open taken in deze ruimte.</p>}
-    {(open.length > 0 || expanded) && <details key={room} open={expanded || undefined}>
+    {(open.length > 0 || expanded) && <details key={objectId || room} open={expanded || undefined}>
       <summary ref={summary}><ListChecks aria-hidden="true" /> Taken ({open.length})</summary>
       {open.length ? <ul>{open.map(task => <li key={task.id}>
         <button onClick={() => openTask(task.id)}>
-          <span>{task.title}{waiting.has(task.id) && <small>Wacht op synchronisatie</small>}</span>
+          <span>{task.title}{objectId && typeof task.dropsMax === "number" && <small>Tot {task.dropsMax} {task.dropsMax === 1 ? "druppel" : "druppels"}</small>}{waiting.has(task.id) && <small>Wacht op synchronisatie</small>}</span>
           <ChevronRight aria-hidden="true" />
         </button>
       </li>)}</ul> : <p>Geen open taken in deze ruimte.</p>}

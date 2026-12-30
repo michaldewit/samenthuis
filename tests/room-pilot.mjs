@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "../web/node_modules/playwright/index.mjs";
+import { signInFixture } from "./fixture-login.mjs";
+
+const origin = process.env.ST_ORIGIN;
+const images = process.env.ST_GROWTH_IMAGES;
+assert.equal(origin, "http://127.0.0.1:18080");
+assert.match(process.env.ST_DB, /\/tmp\.[A-Za-z0-9]+\/live\.db$/);
+if (images) await mkdir(images,{recursive:true});
+execFileSync("python3", ["-c", `
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("delete from occurrence")
+    db.execute("update schedule set starts='2099-01-01'")
+    db.execute("update task set enabled=id in ('T01','T21','T33')")
+`, process.env.ST_DB]);
+
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
+const button = (page, name) => page.getByRole("button",{name,exact:true});
+const snapshot = async page => await (await page.request.get(origin + "/api/v1/snapshot")).json();
+const picker = page => page.getByRole("combobox", {name:"Ruimte",exact:true});
+const role = {keuken:"legacy-keuken", woonkamer:"legacy-woonkamer"};
+async function apply(page, payload) {
+  const state = await snapshot(page);
+  const response = await page.request.post(origin + "/api/v1/actions",{
+    headers:{"X-CSRF":state.session.CSRF,Origin:origin},
+    data:{...payload,ID:crypto.randomUUID(),Epoch:state.session.Epoch},
+  });
+  assert.equal(response.status(),200, JSON.stringify(payload));
+}
+async function visit(name, width, failImages = false) {
+  const context = await browser.newContext({viewport:{width,height:850},reducedMotion:"reduce"});
+  let requested = 0;
+  if (failImages) await context.route("**/scenes/**", r => {
+    requested++;
+    return r.fulfill({status:503});
+  });
+  const page = await context.newPage();
+  await page.goto(origin);
+  await signInFixture(page,name);
+  await button(page,"Kamertaken").waitFor();
+  return {page, context, requests:() => requested};
+}
+async function showRoom(page, name) {
+  if (!await picker(page).count()) await button(page,"Kamertaken").click();
+  await picker(page).selectOption(role[name]);
+}
+try {
+  const {page:a,context:offline} = await visit("Ada",360);
+  for (const [id, kind, room] of [["T01","vaatwasser","keuken"],["T21","vaatwasser","keuken"],["T33","zitbank","woonkamer"]]) {
+    const model = (await snapshot(a)).templates.find(task=>task.id===id);
+    await apply(a,{Kind:"bindObject",Target:id,Version:model.version,Binding:{roomId:role[room],kind}});
+    await apply(a,{Kind:"extra",Target:id,Version:model.version+1});
+  }
+  const before = await snapshot(a);
+  const turns = before.tasks.filter(task => ["T01","T21"].includes(task.template));
+  const linked = turns.filter(task=>task.slot===task.id);
+  assert.equal(new Set(linked.map(task=>task.binding?.objectId)).size, 1);
+  const turn = linked.find(task=>task.template==="T01");
+  assert.ok(turn?.binding?.objectId);
+  const original = before.garden.Plants.find(p=>p.Seat===before.garden.Seat).Total;
+  const {page:b} = await visit("Bo",400);
+  await showRoom(a,"keuken");
+  await showRoom(b,"keuken");
+  const ring = a.locator(".roomRing").first();
+  await ring.waitFor();
+  assert.ok(await ring.evaluate(el=>el.getBoundingClientRect().width>=44 && el.getBoundingClientRect().height>=44));
+  await ring.focus();
+  await ring.press("Enter");
+  await a.locator(".roomWork").getByRole("button",{name:/^Vaatwasser uitruimen/}).click();
+  await offline.setOffline(true);
+  await button(a,"Afronden").click();
+  await a.locator(".roomWork").getByText("Wacht op synchronisatie",{exact:true}).waitFor();
+  assert.notEqual((await snapshot(b)).tasks.find(t=>t.id===turn.id).status,"done");
+  if (images) await a.screenshot({path:images+"/pilot-keuken-offline-360.png"});
+  await offline.setOffline(false);
+  await a.locator(".roomCompletion").getByText(/druppels voor je plant/).waitFor();
+  await b.getByRole("button", {name:"Vaatwasser, 1 open beurten", exact:true}).waitFor();
+  assert.equal((await snapshot(b)).tasks.find(t=>t.id===turn.id).status,"done");
+  const confirmed = await snapshot(a);
+  const personal = confirmed.garden.Book.Plants.find(p=>p.Source==="starter" && p.Seat===confirmed.garden.Seat);
+  const plant = confirmed.garden.House.Objects.find(p=>p.ID===personal.ID);
+  assert.ok(confirmed.garden.Plants.find(p=>p.Seat===confirmed.garden.Seat).Total > original);
+  await showRoom(a,"woonkamer");
+  await button(a,"Plantplek").click();
+  await a.getByLabel("Plant kiezen").selectOption(plant.ID);
+  await button(a,"Plaats in deze kamer").click();
+  await button(a,plant.Name).waitFor();
+  await showRoom(b,"woonkamer");
+  await button(b,plant.Name).waitFor();
+  assert.equal((await snapshot(b)).garden.House.Objects.find(p=>p.ID===plant.ID).Slot,"v:legacy-woonkamer");
+  if (images) await b.screenshot({path:images+"/pilot-woonkamer-plaatsing-400.png"});
+  await button(a,"Verplaatsing ongedaan maken").click();
+  await button(b,"Plantplek").waitFor();
+
+  // A cold cache must not fetch illustrations on the normal task route.
+  const failing = await visit("Bo",360,true);
+  await failing.page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await failing.page.reload();
+  await failing.page.waitForFunction(()=>navigator.serviceWorker.controller !== null);
+  assert.equal(failing.requests(),0);
+  await failing.context.setOffline(true);
+  await failing.page.reload();
+  await button(failing.page,"Kamertaken").waitFor();
+  await failing.context.setOffline(false);
+  await showRoom(failing.page,"keuken");
+  await failing.page.locator(".roomObjectList summary").click();
+  await button(failing.page,"Vaatwasser").click();
+  await failing.page.locator(".roomWork").getByRole("button",{name:/^Vaatwasser inruimen/}).waitFor();
+  assert.ok(failing.requests()>0);
+  await failing.page.locator(".roomSceneArt").waitFor({state:"detached"});
+  if (images) await failing.page.screenshot({path:images+"/pilot-terugval-360.png"});
+  const times = execFileSync("python3", ["-c", `
+import sqlite3,sys
+db=sqlite3.connect(sys.argv[1])
+print(db.execute("select count(*) from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id=?", (sys.argv[2],)).fetchone()[0])
+`, process.env.ST_DB,turn.id], {encoding:"utf8"}).trim();
+  assert.equal(times,"1");
+  console.log("OK twee kamers, echte offline taak, eenmaal groei, plantplaatsing/undo, SSE en koude asset-terugval");
+} finally {
+  await browser.close();
+}

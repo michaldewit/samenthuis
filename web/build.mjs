@@ -4,12 +4,14 @@ import {readFileSync, readdirSync, writeFileSync} from "node:fs";
 const assets = readdirSync("dist/assets").map(file => "/assets/" + file);
 // The 3D renderer can be downloaded on first use. Its availability must not
 // determine whether the household can install or reopen the task app offline.
-const optional = assets.filter(file => file.startsWith("/assets/miniature-"));
+const artwork = readdirSync("dist/scenes").sort().map(file => "/scenes/" + file);
+const optional = [...assets.filter(file => /^\/assets\/(miniature|roomScene)-/.test(file)), ...artwork];
 const core = ["/", "/manifest.webmanifest", "/icon.svg", ...assets.filter(file => !optional.includes(file))];
-const revision = createHash("sha256")
+const shellHash = createHash("sha256")
   .update(JSON.stringify({core, optional}))
-  .update(readFileSync("dist/index.html"))
-  .digest("hex").slice(0, 24);
+  .update(readFileSync("dist/index.html"));
+for (const path of artwork) shellHash.update(readFileSync("dist" + path));
+const revision = shellHash.digest("hex").slice(0, 24);
 
 writeFileSync("dist/sw.js", `
 const core=${JSON.stringify(core)}, optional=${JSON.stringify(optional)}, key="st-shell-v2-${revision}";

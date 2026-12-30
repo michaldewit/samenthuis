@@ -163,3 +163,42 @@ func TestHouseFurnitureRequiresFloorOnBothSidesOfSwap(t *testing.T) {
 	}
 
 }
+
+func TestPhysicalWindowArchivePreservesObjectPlacement(t *testing.T) {
+	h := household(t)
+	h.act(h.a, Action{Kind: "homeMove", Target: "starter-1", Title: "v:legacy-keuken", Version: 1})
+	layout := &layoutChange{Dwelling: "rij-compact", Levels: 2, Counts: map[string]int{
+		"woonkamer": 1, "badkamer": 1, "slaapkamer": 1, "balkon": 1, "tuin": 1,
+	}}
+	move := Action{Kind: "layoutSave", Target: "home", ID: token(), Epoch: h.epoch, Version: 1, Layout: layout}
+	if code := Apply(h.d, h.b, move); code != 409 {
+		t.Fatal("archive without confirmation", code)
+	}
+	move.ID = token()
+	layout.ConfirmArchive = true
+	if code := Apply(h.d, h.b, move); code != 200 {
+		t.Fatal(code)
+	}
+	live := func() HouseObject {
+		t.Helper()
+		garden := h.garden(h.a)
+		for _, object := range garden.House.Objects {
+			if object.ID == "starter-1" {
+				return object
+			}
+		}
+		t.Fatal("plant missing")
+		return HouseObject{}
+	}
+	if plant := live(); plant.Slot != "" || plant.ArchivedSlot != "v:legacy-keuken" {
+		t.Fatal(plant)
+	}
+	bad := Action{Kind: "homeMove", Target: "starter-0", Title: "v:legacy-keuken", Version: h.garden(h.a).House.Version, ID: token(), Epoch: h.epoch}
+	if code := Apply(h.d, h.a, bad); code != 409 {
+		t.Fatal("cannot place in archived room", code)
+	}
+	h.act(h.b, Action{Kind: "layoutRestore", Target: "legacy-keuken", Version: 2})
+	if plant := live(); plant.Slot != "v:legacy-keuken" || plant.ArchivedSlot != "" {
+		t.Fatal(plant)
+	}
+}

@@ -151,6 +151,8 @@ const groups: [string, RegExp][] = [
   ["Overig", /.*/],
 ];
 const api = "/api/v1/";
+const RoomScene = lazy(() => import("./roomScene"));
+const RoomFacade = lazy(() => import("./roomScene").then(module => ({default: module.RoomFacade})));
 const Miniature = lazy(() => import("./miniature"));
 const HousePanel = lazy(() => import("./house"));
 const OutsidePanel = lazy(() => import("./outside"));
@@ -187,6 +189,7 @@ function App() {
   const [taskRoute, setTaskRoute] = useState<{ id: string; origin: TaskOrigin }>();
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
   const [taskRoom, chooseTaskRoom] = useState("");
+  const [sceneSelection, setSceneSelection] = useState<{ room: string; object?: string }>();
   const [templateDraft, previewTemplate] = useState<{ id: string; title: string }>();
   const roomEntry = useRef<HTMLButtonElement>(null);
   const [sheet, setSheet] = useState("");
@@ -818,7 +821,7 @@ function App() {
         void act(task,kind);
       }}/>
   );
-  const taskRooms = state?.physicalRooms ?? rooms.map(name => ({ id: name, name, legacyId: roomIDs[name] }));
+  const taskRooms = state?.physicalRooms ?? rooms.map(name => ({ id: name, name, kind: roomIDs[name], legacyId: roomIDs[name] }));
   const archivedIDs = new Set(state?.layout?.rooms.filter(room => room.archived).map(room => room.id));
   const retiredAliases = new Set(state?.layout?.rooms.filter(room => room.archived).map(room => room.legacyId));
   const currentAliases = new Set(taskRooms.map(room => room.legacyId));
@@ -828,8 +831,8 @@ function App() {
   const showOrphans = (taskRoom === "niet-toegewezen" || archivedIDs.has(taskRoom)) && orphaned.length > 0;
   const activeTaskRoom = taskRooms.find(item => item.id === taskRoom) ?? taskRooms[0];
   const legacyTaskRoom = rooms.find(name => roomIDs[name] === activeTaskRoom?.legacyId) ?? "";
-  const completionNotice = (inRoom: boolean, visibleRoom?:string) => (
-    last && (!inRoom || (visibleRoom && tasksInRoom([last],visibleRoom).length>0)) && (!last.child || !!earned) && !history && (
+  const completionNotice = (inRoom: boolean, visibleRoom?:string, physicalId?:string) => (
+    last && (!inRoom || (last.binding && physicalId ? last.binding.roomId === physicalId : visibleRoom && tasksInRoom([last],visibleRoom).length>0)) && (!last.child || !!earned) && !history && (
       <div role="status" className={inRoom ? "roomCompletion" : "toast"}>
         <span>{last.title} afgerond
         {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant{last.earnedBoost && cloudNames[last.earnedBoost] && " · "+cloudNames[last.earnedBoost]}</small>}</span>
@@ -1159,10 +1162,23 @@ function App() {
                     {orphaned.length > 0 && <option value="niet-toegewezen">Niet toegewezen</option>}
                   </select>
                 </label>
-                <RoomTasks key={showOrphans ? "niet-toegewezen" : activeTaskRoom?.id} unassigned={showOrphans ? orphaned : undefined} physicalId={activeTaskRoom?.id} room={legacyTaskRoom} tasks={state.tasks} waiting={blocked}
+                {!showOrphans && activeTaskRoom && ["keuken", "woonkamer"].includes(activeTaskRoom.kind) &&
+                  <SceneBoundary key={"scene:" + activeTaskRoom.id} fallback={null}>
+                    <Suspense fallback={null}>
+                      <RoomScene room={activeTaskRoom} tasks={state.tasks}
+                        selected={sceneSelection?.room === activeTaskRoom.id ? sceneSelection.object : undefined}
+                        pick={object => {
+                          setSceneSelection({room:activeTaskRoom.id,object});
+                          expandRoomTasks(!!object);
+                        }}
+                        garden={state.garden} tend={tend} pending={queue.length > 0 || !!saving || !!failed}/>
+                    </Suspense>
+                  </SceneBoundary>}
+                <RoomTasks key={"room-tasks:" + (showOrphans ? "niet-toegewezen" : activeTaskRoom?.id ?? "")} unassigned={showOrphans ? orphaned : undefined}
+                  objectId={!showOrphans && sceneSelection?.room === activeTaskRoom?.id ? sceneSelection?.object : undefined} physicalId={activeTaskRoom?.id} room={legacyTaskRoom} tasks={state.tasks} waiting={blocked}
                   openTask={id => openTask(id, { kind: "rooms", room: showOrphans ? "niet-toegewezen" : activeTaskRoom?.id ?? "" })} plain
                   expanded={roomTasksExpanded}/>
-                {completionNotice(true, legacyTaskRoom)}
+                {completionNotice(true, legacyTaskRoom, activeTaskRoom?.id)}
               </Sheet>
             )}
             {detailTask && taskDetails(detailTask, state)}
@@ -1219,8 +1235,22 @@ function App() {
                 <Suspense fallback={<p role="status">Weekoverzicht openen…</p>}><Recap model={state.garden.Together} tend={tend} today={state.today} loadWeek={loadWeek}/></Suspense>
               </Sheet>
             )}
+            {sheet === "floorplan" && state.layout && (
+              <Sheet message={message} title="Bekijk je woning" close={close} back={() => open("layout")}>
+                <SceneBoundary fallback={<button onClick={() => open("rooms")}>Kamertaken</button>}>
+                  <Suspense fallback={<p role="status">Woning openen…</p>}>
+                    <RoomFacade layout={state.layout} openRoom={id => {
+                      chooseTaskRoom(id);
+                      expandRoomTasks(false);
+                      open("rooms");
+                    }}/>
+                  </Suspense>
+                </SceneBoundary>
+              </Sheet>
+            )}
             {sheet === "layout" && state.layout && (
               <Sheet message={message} title="Woning indelen" close={close} back={() => open("profile")}>
+                <button className="option" onClick={() => open("floorplan")}>Bekijk je woning</button>
                 <LayoutForm key={state.layout.revision} current={state.layout}
                   save={Layout => void manage("layoutSave", { id: "home", version: state.layout!.revision }, { Layout })}
                   restore={id => void manage("layoutRestore", { id, version: state.layout!.revision })}/>
@@ -1436,7 +1466,7 @@ function App() {
                       </label>
                       <label>
                         Ruimte voor volgende beurten
-                        <select name="room" defaultValue={t.room ?? "standaard"}>
+                        <select name="room" defaultValue={t.room ?? "standaard"} disabled={!!t.binding}>
                           <option value="standaard">Standaardruimte</option>
                           <option value="">Algemeen</option>
                           {Object.entries(roomIDs).map(([label, id]) => (
