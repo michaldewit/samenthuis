@@ -30,6 +30,13 @@ export function tasksInPhysicalRoom<Task extends RoomTask>(tasks: readonly Task[
   return tasks.filter(task => task.binding ? task.binding.roomId === physicalId : fallback.has(task));
 }
 
+const amsterdamDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone:"Europe/Amsterdam", year:"numeric", month:"2-digit", day:"2-digit",
+});
+export function confirmedOnDay(confirmedAt: number | null | undefined, day: string) {
+  return typeof confirmedAt==="number" && confirmedAt>0 && amsterdamDate.format(confirmedAt)===day;
+}
+
 const glowDuration = 90_000;
 
 export function useRoomConfirmationTime(confirmed: readonly number[]) {
