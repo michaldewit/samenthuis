@@ -5,10 +5,29 @@ const assets = readdirSync("dist/assets").map(file => "/assets/" + file);
 // The 3D renderer can be downloaded on first use. Its availability must not
 // determine whether the household can install or reopen the task app offline.
 const artwork = readdirSync("dist/scenes").sort().map(file => "/scenes/" + file);
-for (const [art, widths] of [["proefwoning-gesloten",[480,880]],["proefwoning-open",[480,880]],["woonkamer-casco",[400,800]]]) {
-  for (const width of widths) {
-    if (!artwork.includes(`/scenes/${art}-${width}.webp`)) throw new Error("Proefcasco ontbreekt: " + art);
+const shells = JSON.parse(readFileSync("house-shells.json", "utf8"));
+const dwellings = JSON.parse(readFileSync("../data/woningvormen.json", "utf8"));
+const shellIDs = new Set();
+if (shells.version !== 1) throw new Error("Onbekende versie van de cascatalogus");
+for (const shell of shells.cases) {
+  const dwelling = dwellings.dwellings.find(form=>form.id===shell.dwelling);
+  if (shellIDs.has(shell.id) || !dwelling?.styles.includes(shell.skin) || shell.levels<1 || shell.levels>dwelling.levels ||
+      shell.top.length!==shell.levels || shell.targetY.length!==shell.levels ||
+      shell.left.length!==shell.targetX.length || shell.left.length>dwelling.columns ||
+      !Number.isFinite(shell.spriteScale) || shell.spriteScale<=0 || shell.spriteScale>.3 ||
+      shell.litWindows.some(window=>!Array.isArray(window)||window.length!==4) ||
+      [...shell.top,...shell.targetY,...shell.left,...shell.targetX,...shell.litWindows.flat()].some(value=>!Number.isFinite(value)||value<=0||value>=100)) {
+    throw new Error("Ongeldig casco " + shell.id);
   }
+  shellIDs.add(shell.id);
+  for (const state of ["gesloten","open"]) {
+    for (const width of [480,880]) {
+      if (!artwork.includes(`/scenes/${shell.id}-${state}-${width}.webp`)) throw new Error("Casco ontbreekt: " + shell.id);
+    }
+  }
+}
+for (const width of [400,800]) {
+  if (!artwork.includes(`/scenes/woonkamer-casco-${width}.webp`)) throw new Error("Woonkamercasco ontbreekt");
 }
 for (const model of ["zitbank","bed","keukenblok","boekenkast"]) {
   if (!artwork.includes(`/scenes/meubel-${model}.webp`)) throw new Error("Proefmeubel ontbreekt: " + model);

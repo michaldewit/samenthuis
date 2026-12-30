@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "proefwoning", "dwelling": "rij-compact", "skin": "jaren30", "levels": 2,
+      "left": [21, 48], "top": [31, 57], "targetX": [34, 59], "targetY": [48, 73], "spriteScale": 0.21,
+      "litWindows": [[34,45,8,12], [57,45,8,12], [35,68,10,13]]
+    },
+    {
+      "id": "modernhuis", "dwelling": "rij-gezin", "skin": "modern", "levels": 3,
+      "left": [21.7, 42.6], "top": [13.5, 37.3, 61.5], "targetX": [33, 54], "targetY": [31, 54, 78], "spriteScale": 0.19,
+      "litWindows": [[30,27,5,11], [54,23,15,10], [38,50,14,12], [58,74,12,10]]
+    }
+  ]
+}

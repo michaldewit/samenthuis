@@ -1,4 +1,5 @@
 import forms from "../data/woningvormen.json";
+import shells from "./house-shells.json";
 import type { HouseholdLayout, LayoutRoom } from "./features/household-layout";
 
 const roofProfiles: Record<string, { height: number; points: [number, number][] }> = {
@@ -37,6 +38,8 @@ export function houseProjection(layout: HouseholdLayout) {
 export type HouseProjection = ReturnType<typeof houseProjection>;
 
 
-export function hasPaintedHouse(model: HouseProjection) {
-  return model.form.id==="rij-compact" && model.skin.id==="jaren30" && model.floors.length===2;
+export function paintedHouse(model: HouseProjection) {
+  return shells.cases.find(shell=>shell.dwelling===model.form.id &&
+    shell.skin===model.skin.id && shell.levels===model.floors.length);
 }
+export type PaintedHouse = NonNullable<ReturnType<typeof paintedHouse>>;

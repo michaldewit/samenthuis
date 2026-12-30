@@ -129,7 +129,44 @@ try {
     await panel.getByRole("button",{name:"Terug naar de woning",exact:true}).click();
     await button(b,"Sluiten").click();
   }
-  console.log("OK woningkeuzes, dubbele slaapkamers, offline replay/undo, herstel en geschilderde werkruimtes");
+  await b.setViewportSize({width:400,height:850});
+  await button(b,"Beheer, Bo").click();
+  await button(b,"Woning indelen").click();
+  const revision = Number(await b.locator("form[data-layout-revision]").getAttribute("data-layout-revision"));
+  await b.getByLabel("Woningtype",{exact:true}).selectOption("rij-gezin");
+  await b.getByText("Uiterlijk van de gevel",{exact:true}).click();
+  await b.getByLabel("Gevelstijl",{exact:true}).selectOption("modern");
+  await button(b,"Woning opslaan").click();
+  const modern = await refresh(b,s => s.layout.revision===revision+1);
+  assert.equal(modern.physicalRooms.find(room=>room.id===originalBedroom.id).level,2);
+  await button(b,"Sluiten").click();
+  await button(b,"Verken je huis").click();
+  const outside = b.locator('[data-shell="modernhuis"][data-cutaway="gesloten"]');
+  await outside.locator("img").evaluate(img=>img.decode());
+  if (images) await b.screenshot({path:images+"/drie-woonlagen-buiten-400.png"});
+  await button(b,"Bekijk binnen").click();
+  const inside = b.locator('[data-shell="modernhuis"][data-cutaway="open"][data-cutaway-levels="3"]');
+  await inside.locator("img").evaluate(img=>img.decode());
+  assert.ok(await inside.locator("button").count()<=6);
+  const upstairs = inside.getByRole("button",{name:"Logeerkamer boven",exact:true});
+  await upstairs.focus();
+  const upstairsHeight = await upstairs.evaluate(element=>element.offsetHeight);
+  assert.ok(upstairsHeight>=44);
+  if (images) await b.screenshot({path:images+"/drie-woonlagen-open-400.png"});
+  await upstairs.press("Enter");
+  await b.getByRole("dialog",{name:"Logeerkamer boven",exact:true}).waitFor();
+  await button(b,"Terug naar de woning").click();
+  await b.setViewportSize({width:900,height:850});
+  await inside.waitFor();
+  assert.ok(await b.getByRole("dialog").locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
+  if (images) await b.screenshot({path:images+"/drie-woonlagen-open-900.png"});
+  await b.clock.setFixedTime(new Date("2026-12-30T22:30:00Z"));
+  await button(b,"Terug naar buiten").click();
+  await b.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+  await outside.locator(".dollhouseLights span").first().waitFor();
+  assert.equal(await outside.getAttribute("data-diorama-light"),"nacht");
+  if (images) await b.screenshot({path:images+"/drie-woonlagen-nacht-900.png"});
+  console.log("OK woningkeuzes, dubbele slaapkamers, offline replay/undo, herstel, werkruimtes en drie geschilderde woonlagen");
 } finally {
   await browser.close();
 }

@@ -6,7 +6,7 @@ import { plantSnapshot, starterFor, type Garden, type Tend } from "./features/gr
 import type { PhysicalRoom } from "./features/task-object";
 import type { Task } from "./features/task-detail";
 import catalogue from "../data/taakobjecten.json";
-import { hasPaintedHouse, houseProjection } from "./houseProjection";
+import { paintedHouse, houseProjection } from "./houseProjection";
 import { Neighbourhood, useLight } from "./facade";
 import { tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
 import { SceneTabby } from "./tabby";
@@ -187,7 +187,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, s
   const model = houseProjection(layout);
   const { form, skin, roof, side, rooms: active, visible, floors } = model;
   const [missingHouse,setMissingHouse] = useState(false);
-  const pilot = showAll && !!onOpenCutaway && hasPaintedHouse(model) && !missingHouse;
+  const pilot = showAll && !!onOpenCutaway && !missingHouse ? paintedHouse(model) : undefined;
   const isAlternate = (id:string) => !visible.has(id) || pilot;
   const inside = active.filter(room => !visible.has(room.id));
   const progress = tasks ? new Map(active.map(room => {
@@ -210,8 +210,8 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, s
     return () => cancelAnimationFrame(frame);
   }, [focusRoom,cutaway]);
   return <div className="roomFacadePicker" data-cloud={cloud} data-light={light}>
-    {pilot ? <Cutaway model={model} open={!!cutaway} onOpen={onOpenCutaway!} onRoom={openRoom}
-      failed={()=>setMissingHouse(true)} sky={cloud} cat={garden?.Visible} progress={roomProgress} plant={room=>{
+    {pilot ? <Cutaway model={model} shell={pilot} open={!!cutaway} onOpen={onOpenCutaway!} onRoom={openRoom}
+      failed={()=>setMissingHouse(true)} sky={cloud} light={light} cat={garden?.Visible} progress={roomProgress} plant={room=>{
         if (!garden) return null;
         const placements = [room.windowSlot,...(room.places ?? []).map(place=>place.id)];
         return <span className="dollhouseProps" aria-hidden="true">{placements.map(id=>{
