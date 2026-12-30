@@ -14,6 +14,14 @@ const url = process.env.ST_ORIGIN;
 execFileSync("python3", ["-c", `
 import os, sqlite3
 with sqlite3.connect(os.environ["ST_DB"]) as db:
+    # Keep this overdue synthetic turn available for a successful undo. The
+    # template exercise later creates a newer turn for the same schedule.
+    db.execute("update schedule set rule=json_object('kind','manual'),missed='carry_one' where id='T07'")
+    changed = db.execute("""
+        update occurrence set original_day=date(original_day,'-1 day')
+        where schedule_id='T07' and status='open'
+    """)
+    assert changed.rowcount == 1
     db.execute("""
     with recursive samples(n) as (select 1 union all select n+1 from samples where n<52)
     insert into occurrence(id,schedule_id,original_day,slot,due_at,status,snapshot)
@@ -167,6 +175,31 @@ try {
   await text("Dagoverzicht om 08.00").click();
   console.log("OK mocked notification opt-in, denial and revocation");
   await dismiss();
+  const card = (t) => p.locator("article").filter({ hasText: t });
+  const kitchen = card("Aanrecht en tafel afnemen");
+  const details = kitchen.locator(".taskmain");
+  const kitchenDetail = p.getByRole("dialog", { name: "Aanrecht en tafel afnemen", exact: true });
+  await details.click();
+  await kitchenDetail.getByRole("button", { name: "Overnemen", exact: true }).click();
+  await kitchen
+    .getByText("Ada", { exact: true })
+    .waitFor({ state: "attached" });
+  await details.click();
+  await kitchenDetail.getByRole("button", { name: "Morgen", exact: true }).click();
+  await kitchen.getByText(/gepland/).waitFor();
+  await details.click();
+  await kitchenDetail.getByRole("button", { name: "Overslaan", exact: true }).click();
+  await kitchen.waitFor({ state: "detached" });
+  await p.getByRole("button", { name: "Historie", exact: true }).click();
+  const [undone] = await Promise.all([
+    p.waitForResponse(response => response.url().endsWith("/api/v1/actions") &&
+      response.request().postDataJSON()?.Kind === "undo"),
+    kitchen.getByText("Ongedaan maken").click(),
+  ]);
+  assert.equal(undone.status(), 200);
+  await kitchen.waitFor({ state: "detached" });
+  await text("Terug").click();
+  await kitchen.waitFor();
   await p.locator(".heading .filter").click();
   await text("Ik heb 15 minuten").click();
   await text("Lage mentale belasting").click();
@@ -230,7 +263,6 @@ try {
   await dismiss();
   await dock.getByRole("button", { name: "Vandaag" }).click();
   console.log("OK dated schedule, open care, absence and cancellation");
-  const card = (t) => p.locator("article").filter({ hasText: t });
   await nowButton.click();
   await text("Licht").click();
   await card("Lichte proef").waitFor();
@@ -241,25 +273,6 @@ try {
   console.log(
     "OK light physical effort with high mental load and old snapshot",
   );
-  const kitchen = card("Aanrecht en tafel afnemen");
-  const details = kitchen.locator(".taskmain");
-  const kitchenDetail = p.getByRole("dialog", { name: "Aanrecht en tafel afnemen", exact: true });
-  await details.click();
-  await kitchenDetail.getByRole("button", { name: "Overnemen", exact: true }).click();
-  await kitchen
-    .getByText("Ada", { exact: true })
-    .waitFor({ state: "attached" });
-  await details.click();
-  await kitchenDetail.getByRole("button", { name: "Morgen", exact: true }).click();
-  await kitchen.getByText(/gepland/).waitFor();
-  await details.click();
-  await kitchenDetail.getByRole("button", { name: "Overslaan", exact: true }).click();
-  await kitchen.waitFor({ state: "detached" });
-  await p.getByRole("button", { name: "Historie", exact: true }).click();
-  await kitchen.getByText("Ongedaan maken").click();
-  await kitchen.waitFor({ state: "detached" });
-  await text("Terug").click();
-  await kitchen.waitFor();
   await text("Taak").click();
   await text("+ Waslading").click();
   for (const task of ["Was voorbereiden", "Was draaien"])
