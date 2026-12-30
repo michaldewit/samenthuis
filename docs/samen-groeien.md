@@ -262,3 +262,9 @@ Op `afba34ce1f479039f74092f7e13e6dc8e8adf4d2` slaagden de TypeScript/Vite-build 
 ### Betrouwbaarheidscontrole na de 3D-woning
 
 Zie [de appcontrole](controle-app.md) voor de bevindingen vanuit architectuur, bediening en speleconomie. De 3D-download is losgekoppeld van offline installatie. Een fout bij het laden opent via de bestaande 2D-bediening een alternatief. Afgerond werk geeft alleen in de eigen kamer feedback. De kritieke wijzigingen staan in concept-PR 26. Vervolg eerst de gecombineerde controle van de PR en de simulatie van een limiet voor nieuwe discretionaire herhalingen. Het schilderachtige 2.5D-traject wacht op die uitkomsten.
+
+## Proefwoning in het Nederlands diorama
+
+De nieuwe huisroute toont een gesloten casco en een doorsnede met echte kamerkeuze. De donkere vloer en andere afwerking van Modern 2020 staan op hetzelfde casco. Kamer, winkelpreview, voorraad en taakfeedback gebruiken de bestaande gegevens. Spel uitzetten laat echte kamers en de snelle taakroute toegankelijk.
+
+[Het diorama-atelier](diorama-atelier.md) legt het beeldcontract vast. [De voortgang](voortgang.md) houdt de proef, de duurzame grenzen en het eerstvolgende vergelijk bij. De aparte 3D-wereld blijft beschikbaar tot de relevante hoofdstukken en inrichting aantoonbaar gelijkwaardig werken.
