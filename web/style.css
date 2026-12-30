@@ -1777,3 +1777,12 @@ dialog[data-fullscreen] .sheetBody {
   dialog[data-fullscreen] .roomWork summary { color:var(--blue); }
   dialog[data-fullscreen] .roomFacadePicker { background:#28323b; }
 }
+
+dialog[data-fullscreen] .sheetHead:has(> button:first-child) {
+  justify-content:flex-start;
+  gap:.6rem;
+}
+
+.roomEntryActions > .option,
+.exploreRoomList > .option { border-top:0; }
+.exploreRoomList { column-gap:1rem; }

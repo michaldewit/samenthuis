@@ -30,6 +30,11 @@ for (const [kind, scene] of Object.entries(scenes.rooms)) {
     if (!artwork.includes(`/scenes/${kind}-${width}.webp`)) throw new Error("Kamerbeeld ontbreekt voor " + kind);
   }
   const objectIDs = new Set(objectCatalogue.objects.filter(object=>object.rooms.includes(kind)).map(object=>object.id));
+  for (const [id, appearance] of Object.entries(scene.materials ?? {})) {
+    if (!Object.hasOwn(scene.points,id) || !appearance.panel || !appearance.grain || !/^#[0-9a-f]{6}$/i.test(appearance.color)) {
+      throw new Error(`Ongeldige materiaaltoestand ${kind}/${id}`);
+    }
+  }
   for (const [id, position] of Object.entries(scene.points)) {
     if (!objectIDs.has(id) || !point(position)) throw new Error(`Ongeldig voorwerpanker ${kind}/${id}`);
   }

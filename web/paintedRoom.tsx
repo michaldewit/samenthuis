@@ -3,7 +3,8 @@ import { interiorID, interiors, Neighbourhood } from "./facade";
 import scenes from "./scenes.json";
 import "./paintedRoom.css";
 
-type RoomArt = { glass?:string; finish?:string; plant:number[]; points:Record<string,number[]> };
+export type MaterialLayer = { panel:string; grain:string; color:string };
+type RoomArt = { materials?:Readonly<Record<string,MaterialLayer>>; glass?:string; finish?:string; plant:number[]; points:Record<string,number[]> };
 const art: Readonly<Record<string, RoomArt>> = scenes.rooms;
 const aliases: Readonly<Record<string, string>> = scenes.aliases;
 export const placementPoints: Readonly<Record<string,number[]>> = scenes.placement;
