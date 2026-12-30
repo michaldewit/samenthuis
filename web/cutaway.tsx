@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { interiorID, interiors, Neighbourhood } from "./facade";
 import { SceneWeather } from "./sceneWeather";
 import { SceneTabby } from "./tabby";
-import type { HouseProjection } from "./houseProjection";
+import type { HouseProjection, PaintedHouse } from "./houseProjection";
 import type { LayoutRoom } from "./features/household-layout";
 
 const furnishings: Readonly<Record<string,string>> = {
@@ -44,9 +44,9 @@ export function LivingFinish() {
 }
 
 const indoor = new Set(["woonkamer","keuken","slaapkamer","kinderkamer","badkamer","hal","werkplek","toilet"]);
-export function Cutaway({model, open, onOpen, onRoom, failed, sky, cat, plant, progress}: {
-  model:HouseProjection; open:boolean; onOpen:()=>void; onRoom:(id:string)=>void; failed:()=>void;
-  sky?:string; cat?:boolean;
+export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, cat, plant, progress}: {
+  model:HouseProjection; shell:PaintedHouse; open:boolean; onOpen:()=>void; onRoom:(id:string)=>void; failed:()=>void;
+  sky?:string; light:string; cat?:boolean;
   progress:(id:string)=>"quiet"|"open"|"confirmed";
   plant:(room:LayoutRoom)=>ReactNode;
 }) {
@@ -55,26 +55,32 @@ export function Cutaway({model, open, onOpen, onRoom, failed, sky, cat, plant, p
   const paint = interiors[style];
   const floor = useId();
   const state = open ? "open" : "gesloten";
-  const sources = `/scenes/proefwoning-${state}`;
-  const section = model.floors.flatMap(({windows}, level)=>windows.flatMap((room,column)=>
+  const sources = `/scenes/${shell.id}-${state}`;
+  const section = model.floors.flatMap(({windows}, level)=>windows.slice(0,shell.left.length).flatMap((room,column)=>
     room && indoor.has(room.kind) ? [{room,column,level}] : []));
   const catRoom = cat && section.find(({room})=>room.kind==="woonkamer");
-  return <div className="dollhouse" data-cutaway={state} data-room-interior={style}>
+  return <div className="dollhouse" data-cutaway={state} data-diorama-light={light} data-shell={shell.id} data-cutaway-levels={shell.levels} data-room-interior={style}>
     <img key={state} className="dollhouseImage" src={sources+"-480.webp"}
       srcSet={sources+"-480.webp 480w, "+sources+"-880.webp 880w"}
       sizes="(max-width: 540px) 100vw, 600px" width="480" height="480" alt="" onError={failed}/>
     {!open && <SceneWeather cloud={sky}/>}
+    {!open && ["schemer","avond","nacht"].includes(light) && <div className="dollhouseLights" aria-hidden="true">
+      {shell.litWindows.map(([x,y,width,height])=>
+        <span key={`${x}:${y}`} style={{left:x+"%",top:y+"%",width:width+"%",height:height+"%"}}/>)}
+    </div>}
     {open ? <>
       <svg className="dollhouseLayers" viewBox="0 0 100 100" aria-hidden="true">
         {modern && <FloorPattern id={floor}/>}
         {section.map(({room,column,level})=>{
-          const x = column===0 ? 21 : 48;
-          const y = level===0 ? 31 : 57;
-          return <g key={room.id} transform={`translate(${x} ${y})`}>
+          const x = shell.left[column];
+          const y = shell.top[level];
+          const scale = shell.spriteScale/.21;
+          return <g key={room.id} transform={`translate(${x} ${y}) scale(${scale} 1)`}>
             {style!=="basis" &&
               <path d="M0 6l10 3h13v14H10L0 26Z" fill={paint.wall} opacity={modern?".63":".46"}/>}
             {modern && <>
-              <path d="M0 25l9-3h14v4H0Z" fill={`url(#${floor})`}/>
+              {room.kind!=="badkamer" && room.kind!=="toilet" &&
+                <path d="M0 25l9-3h14v4H0Z" fill={`url(#${floor})`}/>}
               {room.kind==="woonkamer" && <path d="M13 10h10v11H13Z" fill="#866748" stroke="#594738" strokeWidth=".2"/>}
               {room.kind==="woonkamer" && <path d="M14.5 13h6.6v4.7h-6.6Z" fill="#242325"/>}
             </>}
@@ -82,11 +88,11 @@ export function Cutaway({model, open, onOpen, onRoom, failed, sky, cat, plant, p
           </g>;
         })}
       </svg>
-      {catRoom && <div className="dollhouseCat" style={{left:catRoom.column===0?"28%":"55%",top:catRoom.level===0?"53%":"79%"}}>
+      {catRoom && <div className="dollhouseCat" style={{left:shell.left[catRoom.column]+7+"%",top:shell.top[catRoom.level]+22+"%"}}>
         <SceneTabby/>
       </div>}
       {section.map(({room,column,level})=><div key={room.id} className="dollhouseAnchor"
-        style={{left:column===0?"34%":"59%",top:level===0?"48%":"73%"}}>
+        style={{left:shell.targetX[column]+"%",top:shell.targetY[level]+"%"}}>
         {plant(room)}
         <button className="dollhouseTarget" data-room-progress={progress(room.id)}
           type="button" aria-label={room.name} aria-description={progress(room.id)==="confirmed"?"Beurt afgerond":undefined} onClick={()=>onRoom(room.id)}><span aria-hidden="true"/></button>

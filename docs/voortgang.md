@@ -254,3 +254,9 @@ Vervolg vóór verbreding: beoordeel eerst dit exacte cascovergelijk op mobiel. 
 ### Eerste bevestigde materiaaltoestand
 
 De vaatwasser heeft een eigen rustig afgewerkt paneel als alle gekoppelde open beurten voor dat voorwerp zijn afgehandeld en er op de Amsterdamse dag een afronding is bevestigd. Een losse recente afronding bij andere open beurten gebruikt het bestaande korte signaal. Het materiaal blijft gelijk zolang de bevestiging offline wacht. Ongedaan maken haalt de afwerking weer weg. Dezelfde status verschijnt via SSE bij de huisgenoot. Het beeld rapporteert de geregistreerde beurt. Het meet geen daadwerkelijke netheid en heeft geen eigen beloningsregel.
+
+### Een tweede casco met drie echte woonlagen
+
+Een gezinsrijtjeshuis met drie lagen en de moderne gevelkeuze heeft een eigen geschilderde gevel en doorsnede. Eén gecontroleerde lijst koppelt woningvormen en gevelkeuzes aan de bijbehorende beeldplaat en vaste camera-ankers. Per laag toont de doorsnede maximaal twee kamers. Binnen- en buitenkamers buiten de uitsnede staan wel in de volledige kamerlijst. De bestaande namen, slaapkamer-ID's, vloerkeuze en taakgeschiedenis blijven behouden.
+
+Amsterdamse avond en nacht hebben warme ramen op de echte ankers. Spelweer blijft afzonderlijk. De 2020-laag gebruikt het donkere PVC voor kamers met een daarvoor passend vloertype. Een natte ruimte behoudt haar vloer. De overige woningvormen blijven bereikbaar via de bestaande gevelprojectie.
