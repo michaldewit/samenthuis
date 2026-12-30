@@ -173,6 +173,7 @@ try {
     assert.ok(await panel.locator(".sheetBody").evaluate(el => el.scrollWidth <= el.clientWidth));
     assert.equal(await panel.locator(".exploreStage").evaluate(el=>el.getAnimations().length),0);
   }
+  await button(b,"Terug naar de woning").click();
   await button(b,"Sluiten").click();
   await b.waitForFunction(() => document.activeElement?.textContent === "Verken je huis");
 
@@ -225,6 +226,42 @@ with sqlite3.connect(sys.argv[1]) as db:
   await a.locator('.roomSceneArt img[src$="tuin-400.webp"]').waitFor();
   assert.equal(await a.locator(".roomWork").getByRole("button",{name:/^Buitenruimte onderhouden/}).count(),0);
 
+  await button(a,"Terug naar de woning").click();
+  await button(a,"Sluiten").click();
+  await button(a,"Beheer, Ada").click();
+  await button(a,"Woning indelen").click();
+  await a.getByText("Uiterlijk van de gevel",{exact:true}).click();
+  await a.getByLabel("Gevelstijl",{exact:true}).selectOption("jaren30");
+  await button(a,"Woning opslaan").click();
+  await a.locator('form[data-layout-revision="2"]').waitFor();
+  await button(a,"Sluiten").click();
+  await button(a,"Verken je huis").click();
+  await a.locator('[data-cutaway="gesloten"] img').evaluate(img=>img.decode());
+  if (images) await a.screenshot({path:images+"/casco-buiten-360.png"});
+  await button(a,"Bekijk binnen").click();
+  await a.locator('[data-cutaway="open"] img').evaluate(img=>img.decode());
+  assert.equal(await button(a,"Sluiten").count(),0);
+  if (images) await a.screenshot({path:images+"/casco-open-origineel-360.png"});
+  const {garden:{House}} = await snapshot(a);
+  await apply(a,{Kind:"facade",Target:"home",Version:House.FacadeVersion,Quantity:House.Facade.split(".").slice(0,5).join(".")+".modernpvc"});
+  await a.locator('[data-cutaway="open"][data-room-interior="modernpvc"]').waitFor();
+  if (images) await a.screenshot({path:images+"/casco-open-modern-360.png"});
+  const living = a.locator(".dollhouse").getByRole("button",{name:"Woonkamer",exact:true});
+  assert.ok(await living.evaluate(el=>el.offsetWidth>=44 && el.offsetHeight>=44));
+  await living.press("Enter");
+  await a.locator(".roomSceneArt [data-room-interior='modernpvc']").waitFor();
+  await a.locator('.roomSceneArt img[src*="woonkamer-casco"]').evaluate(img=>img.decode());
+  if (images) await a.screenshot({path:images+"/casco-woonkamer-modern-360.png"});
+  assert.equal(await button(a,"Sluiten").count(),0);
+  await a.keyboard.press("Escape");
+  await a.getByRole("dialog",{name:"Binnen in je woning",exact:true}).waitFor();
+  await button(a,"Terug naar buiten").click();
+  await button(a,"Bekijk binnen").waitFor();
+  await a.setViewportSize({width:400,height:850});
+  await button(a,"Bekijk binnen").click();
+  await a.locator('[data-cutaway="open"] img').evaluate(img=>img.decode());
+  assert.ok(await a.getByRole("dialog").locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
+  if (images) await a.screenshot({path:images+"/casco-open-modern-400.png"});
   console.log("OK twee kamers, echte offline taak, eenmaal groei, plantplaatsing/undo, SSE en koude asset-terugval");
 } finally {
   await browser.close();

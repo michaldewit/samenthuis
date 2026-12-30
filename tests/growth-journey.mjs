@@ -280,6 +280,7 @@ try {
     await a.locator(".exploreRoomList").getByRole("button",{name:"Keuken",exact:true}).tap();
     await a.locator(`.roomSceneArt [data-room-interior="${style}"]`).waitFor();
     await screenshot("geschilderd-"+style);
+    await a.getByRole("button",{name:"Terug naar de woning",exact:true}).tap();
     await close(a);
   }
   console.log("OK offline, drie wasstappen, zes plantstadia, bloem, stekje, winkel, kamer, tuin en jaaroverzicht");
