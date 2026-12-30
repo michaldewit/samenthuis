@@ -127,7 +127,18 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await expect(livingCrop).toBeVisible();
   await livingCrop.evaluate(img=>img.decode());
   await living.getByRole("button",{name:"Terug naar de woning",exact:true}).tap();
+  await page.clock.setFixedTime(new Date("2026-12-30T21:30:00Z"));
   await page.getByRole("button",{name:"Terug naar buiten",exact:true}).tap();
+  const paintedOutside = page.locator('[data-shell="proefwoning"][data-cutaway="gesloten"]');
+  const litWindow = paintedOutside.locator(".dollhouseLights span").first();
+  await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+  await expect(paintedOutside).toHaveAttribute("data-diorama-light","avond");
+  await expect(litWindow).toBeVisible();
+  await page.clock.setFixedTime(new Date("2026-12-30T22:30:00Z"));
+  await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+  await expect(paintedOutside).toHaveAttribute("data-diorama-light","nacht");
+  await expect(litWindow).toBeVisible();
+  await page.clock.setFixedTime(new Date());
   await page.getByRole("dialog",{name:"Je woning",exact:true}).getByRole("button",{name:"Sluiten",exact:true}).tap();
   await expect(explore).toBeFocused();
 
