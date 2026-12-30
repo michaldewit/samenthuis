@@ -773,7 +773,7 @@ function App() {
   };
   const household = state?.garden?.Visible ? state.garden.House : undefined;
   const streetHome = household && {
-    facade:household.Facade,season:household.Everyday ? "" : household.Season,
+    facade:household.Facade,season:household.Everyday ? "" : household.Season,cloud:state?.cloud?.ID,
     windows:Object.fromEntries(household.Objects.filter(o=>o.Slot.startsWith("raam-")).map(o=>[[36,9,63][Number(o.Slot.slice(-1))],o.Model])),
     winter: !household.Everyday && household.Season==="winter",
     anniversary: !household.Everyday && household.Anniversary,
@@ -841,6 +841,7 @@ function App() {
   const activeTaskRoom = taskRooms.find(item => item.id === taskRoom) ?? taskRooms[0];
   const exploringRoom = sheet === "explore-room" || (sheet === "task-detail" && taskRoute?.origin.kind === "explore-room");
   const currentExploreRoom = exploringRoom ? taskRooms.find(item => item.id === exploreRoom) : undefined;
+  const catRoom = taskRooms.find(item => item.kind === "woonkamer");
   const roomContent = (model: State, chosen: PhysicalRoom | undefined, origin: "rooms" | "explore-room", unassigned = false) => {
     const legacy = rooms.find(name => roomIDs[name] === chosen?.legacyId) ?? "";
     const object = !unassigned && sceneSelection?.room === chosen?.id ? sceneSelection?.object : undefined;
@@ -853,7 +854,7 @@ function App() {
                 setSceneSelection({room:chosen.id,object:value});
                 expandRoomTasks(!!value);
               }}
-              garden={model.garden} tend={tend} cloud={model.cloud?.ID} pending={queue.length > 0 || !!saving || !!failed}/>
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} pending={queue.length > 0 || !!saving || !!failed}/>
           </Suspense>
         </SceneBoundary>}
       <div className="exploreTasks">
@@ -1215,7 +1216,7 @@ function App() {
                     </div>;
                     return <SceneBoundary fallback={roomList}>
                       <Suspense fallback={roomList}>
-                        <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} openRoom={enter}
+                        <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} garden={state.garden} openRoom={enter}
                           focusRoom={exploreRoom} showAll/>
                       </Suspense>
                     </SceneBoundary>;
@@ -1285,7 +1286,7 @@ function App() {
               <Sheet message={message} title="Bekijk je woning" close={close} back={() => open("layout")}>
                 <SceneBoundary fallback={<button onClick={() => open("rooms")}>Kamertaken</button>}>
                   <Suspense fallback={<p role="status">Woning openen…</p>}>
-                    <RoomFacade layout={state.layout} cloud={state.cloud?.ID} openRoom={id => {
+                    <RoomFacade layout={state.layout} cloud={state.cloud?.ID} garden={state.garden} openRoom={id => {
                       chooseTaskRoom(id);
                       expandRoomTasks(false);
                       open("rooms");

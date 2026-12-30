@@ -2,7 +2,9 @@ import { PlantArt, type Pot } from "../botany";
 import { WindowCat, WindowFrame } from "../windowArt";
 import { stages as health, CatNotice, GrowthSettings, PlantCondition, type Climate } from "../vitality";
 import { ChevronRight, Droplet, Sprout, Sun } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useContext, useState } from "react";
+import { Neighbourhood } from "../facade";
+import { SceneWeather } from "../sceneWeather";
 import { Street } from "../Street";
 import "./growth.css";
 import type { Outside } from "../outside";
@@ -75,8 +77,9 @@ export function WindowScene({garden, pending, active, pick, arrange, selectedSlo
   pick?:(seat:number)=>void; arrange:(slot:string,object?:HouseObject)=>void;
 }) {
   const together = [1,0,2].every(seat=>starterAt(garden,seat));
+  const cloud = useContext(Neighbourhood)?.cloud;
   return <div className="sillView">
-    <Street interior/><WindowFrame/>
+    <Street interior cloud={cloud}/><SceneWeather cloud={cloud}/><WindowFrame/>
     <div className={together ? "sillForeground sharedBed" : "sillForeground"}>
       {together && <span className="windowBox" aria-hidden="true"/>}
       {[1,0,2].map(seat=>{

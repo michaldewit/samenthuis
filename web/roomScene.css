@@ -95,7 +95,7 @@
   padding:0;
   box-shadow: 0 3px 1px #624a3d60, inset 0 0 5px #565b6455;
 }
-.roomFacadeFloor button > span, .roomFacadeSpare::before {
+.roomFacadeGlazing, .roomFacadeSpare::before {
   position:absolute; inset:0; pointer-events:none;
   background: linear-gradient(90deg,transparent 46%,var(--facade-wood) 46% 54%,transparent 54%),
     linear-gradient(180deg,transparent 43%,var(--facade-wood) 43% 51%,transparent 51%);
@@ -113,7 +113,7 @@
   box-shadow:inset 0 0 0 2px #24160d38;
 }
 .roomFacadeBase { height:.6rem; background:#99956c; border-radius:0 0 .4rem .4rem; box-shadow: inset 0 -2px #655c3c70; }
-.roomTabby { position:absolute; width:17%; height:auto; left:36%; top:82%; z-index:1; pointer-events:none; }
+.roomTabby { position:absolute; width:13%; height:auto; left:36%; top:78%; z-index:1; pointer-events:none; }
 .roomSceneArt[data-light="avond"] img, .roomSceneArt[data-light="nacht"] img { filter:brightness(.84) saturate(.9); }
 .roomSceneArt[data-cloud="regen"] img, .roomSceneArt[data-cloud="storm"] img { filter:saturate(.82) brightness(.91); }
 .roomFacade[data-light="avond"] .roomFacadeFloor button, .roomFacade[data-light="nacht"] .roomFacadeFloor button {
@@ -181,3 +181,6 @@
   from { opacity:0; scale:.85; }
   to { opacity:1; scale:1; }
 }
+
+.roomFacadeObject { position:absolute; bottom:0; right:10%; display:block; width:min(33%, 30px); pointer-events:none; }
+.roomFacadeObject svg { display:block; width:100%; height:auto; }

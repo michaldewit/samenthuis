@@ -9,23 +9,35 @@ import catalogue from "../data/taakobjecten.json";
 import forms from "../data/woningvormen.json";
 import { Neighbourhood, useLight } from "./facade";
 import { tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
+import { SceneTabby } from "./tabby";
+import { SceneWeather } from "./sceneWeather";
+import { DecorIcon } from "./shop";
+import type { HouseObject } from "./house";
 import "./roomScene.css";
 
 const art = {
-  keuken: {plant: [84, 56], points: {vaatwasser: [36, 64], aanrecht: [65, 56], gootsteen: [55, 53], eettafel: [62, 75]}},
-  woonkamer: {plant: [27, 54], points: {zitbank: [54, 61], salontafel: [56, 75], eettafel: [56, 75]}},
-  slaapkamer: {plant:[24,48], points:{bed:[54,64], nachtkast:[84,63], linnenkast:[45,42], venster:[21,43]}},
-  badkamer: {plant:[23,49], points:{douche:[83,54], wastafel:[56,55], spiegel:[55,36], handdoeken:[35,52], badkamervloer:[57,79]}},
-  hal: {plant:[82,69], points:{schoenenrek:[79,80], kapstok:[22,53], deurmat:[51,84], postplek:[56,60]}},
-  werkplek: {plant:[35,53], points:{bureau:[59,61], laptop:[58,57], administratie:[47,54], boekenkast:[84,51]}},
-} satisfies Record<string, {plant:number[]; points:Record<string,number[]>}>;
+  keuken: {glass:"polygon(15% 23%, 27% 18%, 27% 47%, 15% 57%)", plant: [84, 56], points: {vaatwasser: [36, 64], aanrecht: [65, 56], gootsteen: [55, 53], eettafel: [62, 75]}},
+  woonkamer: {glass:"polygon(14% 24%, 35% 16%, 35% 49%, 14% 60%)", plant: [27, 54], points: {zitbank: [54, 61], salontafel: [56, 75], eettafel: [56, 75]}},
+  slaapkamer: {glass:"polygon(16% 24%, 28% 18%, 28% 50%, 16% 56%)", plant:[24,48], points:{bed:[54,64], nachtkast:[84,63], linnenkast:[45,42], venster:[21,43]}},
+  badkamer: {glass:"polygon(13% 21%, 22% 17%, 22% 46%, 13% 53%)", plant:[23,49], points:{douche:[83,54], wastafel:[56,55], spiegel:[55,36], handdoeken:[35,52], badkamervloer:[57,79]}},
+  hal: {glass:"polygon(42% 20%, 67% 19%, 67% 29%, 42% 29%)", plant:[82,69], points:{schoenenrek:[79,80], kapstok:[22,53], deurmat:[51,84], postplek:[56,60]}},
+  werkplek: {glass:"polygon(28% 26%, 51% 21%, 36% 54%, 12% 58%)", plant:[35,53], points:{bureau:[59,61], laptop:[58,57], administratie:[47,54], boekenkast:[84,51]}},
+} satisfies Record<string, {glass:string; plant:number[]; points:Record<string,number[]>}>;
 
 const artKey = (kind: string) => kind === "kinderkamer" ? "slaapkamer" : kind === "zolder" ? "werkplek" : kind;
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
 const labelOf = (kind: string) => catalogue.objects.find(object => object.id === kind)?.label ?? "Voorwerp";
 
-export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, cloud}: {
+function PhysicalWindowObject({ garden, object }: { garden: Garden; object: HouseObject }) {
+  if (object.Kind === "decor") return <DecorIcon item={object.Model}/>;
+  const starter = starterFor(garden, object);
+  if (!starter) return <SpeciesArt name={object.Model} level={5}/>;
+  const stage = plantSnapshot(garden, starter);
+  return <PlantArt seat={starter.Seat} level={stage.level} state={stage.condition?.State}/>;
+}
+
+export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, cloud, showCat}: {
   room: PhysicalRoom;
   tasks: readonly Task[];
   selected?: string;
@@ -34,6 +46,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   tend: Tend;
   pending: boolean;
   cloud?: string;
+  showCat?: boolean;
 }) {
   const [missing, setMissing] = useState(false);
   const [plantOpen, openPlant] = useState(false);
@@ -77,14 +90,9 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       <img src={route+"-400.webp"} srcSet={route+"-400.webp 400w, "+route+"-800.webp 800w"}
         sizes="(max-width: 520px) 96vw, 400px" width="400" height="400" alt=""
         onError={() => setMissing(true)} />
-      {garden?.Visible && key === "woonkamer" && <svg className="roomTabby" viewBox="0 0 88 46" aria-hidden="true">
-        <ellipse cx="45" cy="38" rx="39" ry="5" fill="#6a4843" opacity=".24"/>
-        <path d="M14 34C6 20 29 5 53 10s30 25 10 29H24" fill="#937b62"/>
-        <path d="M69 33C60 47 30 41 26 34" fill="none" stroke="#69584a" strokeWidth="6" strokeLinecap="round"/>
-        <path d="M24 28L24 14l8 5 8-6 4 12c4 13-20 14-20 3Z" fill="#ac9176"/>
-        <path d="M30 30q4 6 9 0" fill="none" stroke="#dcd0af" strokeWidth="4" strokeLinecap="round"/>
-        <path d="M29 25l3 2m5 0l3-2M48 11l3 8m6-7l4 8m4-5l4 6" fill="none" stroke="#453b32" strokeWidth="2.5" strokeLinecap="round"/>
-      </svg>}
+      <SceneWeather cloud={cloud} clip={source.glass}/>
+      {garden?.Visible && showCat &&
+        <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>}
       {onPicture.filter(confirmed).map(item => <svg key={item.id} className="roomPropConfirmation"
         style={position(points[item.kind])} viewBox="0 0 74 74" aria-hidden="true" data-kind={item.kind}>
         <path className="roomPropTrace" d="M7 55q24 7 59-10"/>
@@ -95,8 +103,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
         data-confirmed={confirmed(item)} onClick={() => pick(item.id)}><i aria-hidden="true"/></button>)}
       {house && <button type="button" className="roomPlant" style={position(source.plant)} aria-label={placed?.Name || "Plantplek"}
         aria-expanded={plantOpen} onClick={() => openPlant(!plantOpen)}>
-        {placed ? stage && starter ? <PlantArt seat={starter.Seat} level={stage.level} state={stage.condition?.State}/>
-          : <SpeciesArt name={placed.Model} level={5}/> : <Sprout aria-hidden="true"/>}
+        {placed && garden ? <PhysicalWindowObject garden={garden} object={placed}/> : <Sprout aria-hidden="true"/>}
       </button>}
     </div>}
     {all.length > 0 && <details className="roomObjectList">
@@ -133,11 +140,12 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
 
 // The pilot floor selector uses a shape/grid projection. Painted façade skins
 // can replace these layers without changing the room instances or buttons.
-export function RoomFacade({layout, openRoom, cloud, focusRoom, showAll = false}: {
+export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, showAll = false}: {
   layout: import("./features/household-layout").HouseholdLayout;
   openRoom:(id:string)=>void;
   cloud?: string;
   focusRoom?: string;
+  garden?: Garden;
   showAll?: boolean;
 }) {
   const light = useLight();
@@ -149,6 +157,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, showAll = false}
   const floors = Array.from({length:layout.levels}, (_, index) => layout.levels - 1 - index);
   const visible = new Set(floors.flatMap(level=>active.filter(room=>room.level===level).slice(0,width).map(room=>room.id)));
   const inside = active.filter(room => !visible.has(room.id));
+  const windowItems = new Map(garden?.Visible ? garden.House?.Objects.filter(item=>item.Slot.startsWith("v:")).map(item=>[item.Slot, item]) : []);
   const focusTarget = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!focusRoom) return;
@@ -161,6 +170,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, showAll = false}
         srcSet="/scenes/straatwerf-440.webp 440w, /scenes/straatwerf-840.webp 840w"
         sizes="(max-width: 620px) 100vw, 610px" alt="" decoding="async"
         onError={event => { event.currentTarget.hidden = true; }}/>}
+      {showAll && <SceneWeather cloud={cloud}/>}
       <div className="roomFacade" data-shape={form.shape} data-style={skin.id} data-light={light} data-cloud={cloud} data-season={season} style={{
         "--columns":width, "--facade-wood":skin.accent,
         "--wall-texture":`url(/scenes/wand-${skin.wall}.webp)`,
@@ -170,11 +180,19 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, showAll = false}
         {floors.map(level => {
           const rooms = active.filter(room=>room.level===level);
           return <div key={level} className="roomFacadeFloor" role="group" aria-label={level === 0 ? "Begane grond" : "Verdieping " + level}>
-            {Array.from({length:width}, (_, index) => rooms[index]
-              ? <button key={rooms[index].id} type="button" ref={rooms[index].id === focusRoom ? focusTarget : undefined} aria-label={rooms[index].name} title={rooms[index].name} onClick={() => openRoom(rooms[index].id)}>
-                <span aria-hidden="true"/>
-              </button>
-              : <span key={"leeg-"+index} className="roomFacadeSpare" aria-hidden="true"/>)}
+            {Array.from({length:width}, (_, index) => {
+              const room = rooms[index];
+              if (!room) return <span key={"leeg-"+index} className="roomFacadeSpare" aria-hidden="true"/>;
+              const item = windowItems.get(room.windowSlot ?? "");
+              return <button key={room.id} type="button" ref={room.id === focusRoom ? focusTarget : undefined}
+                aria-label={room.name} aria-description={item ? item.Name + " in het raam" : undefined}
+                title={room.name} onClick={() => openRoom(room.id)}>
+                <span className="roomFacadeGlazing" aria-hidden="true"/>
+                {garden && item && <span className="roomFacadeObject" aria-hidden="true">
+                  <PhysicalWindowObject garden={garden} object={item}/>
+                </span>}
+              </button>;
+            })}
           </div>;
         })}
         <div className="roomFacadeEntrance" aria-hidden="true"><span/></div>

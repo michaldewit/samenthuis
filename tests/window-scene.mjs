@@ -78,6 +78,8 @@ try {
     const scene = page.locator(".sillView");
     const cat = scene.locator(`[data-expression="${poses[index]}"]`);
     await cat.waitFor({timeout: 6000});
+    assert.equal(await scene.locator('[data-cat="cyperse"]').count(),1);
+    assert.equal(await page.locator('.hero [data-cat="cyperse"]').count(),1);
     const foliage = scene.locator("[data-foliage]");
     assert.equal(await foliage.count(), 3);
     assert.equal(await foliage.first().getAttribute("data-foliage"), states[index]);
