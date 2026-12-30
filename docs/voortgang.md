@@ -198,3 +198,11 @@ De runtimecatalogus v2 beschrijft 77 objectsoorten en heeft een getoetste sugges
 Schema 23 bewaart gevelstijl per woningvorm. Veranderen van woningvorm hergebruikt de eerdere keuze voor die vorm; een incompatibele nieuwe combinatie wordt geweigerd. Geen stap aan taken, voorwerpen of bezit is gekoppeld aan een gevelstijl. De versiecatalogus maakt de compatibele combinaties van tien woningvormen en zes stijlen expliciet. Het echte aantal woonlagen en de actieve kamerinstanties bepalen de gevelvakken in Bekijk je woning. Neutrale reservevakken zijn uitgesloten van toetsenbord en schermlezer. Achterliggende kamers blijven bereikbaar bij Overige ruimtes.
 
 Originele, lokaal opgeslagen materiaallagen voor baksteen, kalkpleister, hout, pannendak en lei worden op dezelfde gevelmodules samengesteld. Bestaande virtuele weerstatus en daglicht kleuren het beeld zonder extra taaklogica. De nieuwe woonkamer heeft een afzonderlijke, stille cyperse kat. Gevel en ruimten blijven lui geladen en de andere renderer blijft beschikbaar. De volgende acceptatie blijft de overstap van de oude straatafbeelding en vensterbank naar dezelfde nieuwe canonieke gevel en plaatsingslagen, gevolgd door visuele en functionele parity.
+
+### Woning verkennen
+
+**Vandaag → Verken je huis** opent de geconfigureerde woning schermvullend. Een actief raam opent zijn fysieke kamer. Ook ruimtes zonder zichtbaar raam zijn direct via de kamerlijst bereikbaar. De kamer toont de grote illustratie, voorwerpen en beurten. Taakdetail, offline wachtrij, groeiboeking en plantplaatsing gebruiken de bestaande acties. Terug uit taakdetail bewaart het geselecteerde voorwerp en de focus. Ontbrekende illustraties laten de bediening beschikbaar. **Kamertaken** en de bestaande wereld blijven afzonderlijk bereikbaar.
+
+Het straatdecor is lokaal, in 440 en 840 px, en wordt pas bij het verkennen aangevraagd. De gevel, echte woonlagen, raambediening en reserveramen blijven samengesteld uit de bestaande woningcatalogus. Bij beperkte beweging staan de korte overgangen uit.
+
+Vervolg: teken en valideer afzonderlijke objecttoestanden op serverbevestiging. Deel daarna de fysieke gevel en vensteranker tussen de straat, kamer en vensterbank. Toets bestaande weer-, kat-, eigendoms- en plaatsingsfuncties langs beide routes vóór een renderer wordt vervangen.

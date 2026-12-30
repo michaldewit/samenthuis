@@ -135,6 +135,7 @@ export function Sheet({
   title,
   close,
   children,
+  fullscreen = false,
 }: {
   back?: () => void;
   backLabel?:string;
@@ -143,8 +144,10 @@ export function Sheet({
   title: string;
   close: () => void;
   children: ReactNode;
+  fullscreen?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     const d = ref.current!;
     const previous = document.activeElement;
@@ -155,9 +158,13 @@ export function Sheet({
         previous.focus({ preventScroll: true });
     };
   }, []);
+  useLayoutEffect(() => {
+    if (fullscreen) heading.current?.focus({ preventScroll: true });
+  }, [fullscreen, title]);
   return (
     <dialog
       ref={ref}
+      data-fullscreen={fullscreen || undefined}
       aria-label={title}
       onCancel={event => {
         event.preventDefault();
@@ -170,7 +177,7 @@ export function Sheet({
       <div className="sheet">
         <div className="sheetHead">
           {back && <button type="button" className="ico" aria-label={backLabel} onClick={back}><ArrowLeft/></button>}
-          <h2>{title}</h2>
+          <h2 ref={heading} tabIndex={fullscreen ? -1 : undefined}>{title}</h2>
           <button
             type="button"
             className="ico"

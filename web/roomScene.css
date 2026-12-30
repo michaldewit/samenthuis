@@ -136,3 +136,22 @@
 .roomFacadePicker[data-cloud="storm"] { background:linear-gradient(150deg,#777eab60,#c4d0df48); }
 .roomFacadePicker[data-cloud="zon"] { background:radial-gradient(circle at 24% 24%,#ffe1a785,transparent 58%),linear-gradient(145deg,#dcebf040,#f6d69040); }
 .roomFacadePicker[data-light="avond"], .roomFacadePicker[data-light="nacht"] { background:linear-gradient(150deg,#67789855,#b99a8a50); }
+
+.exploreLot {
+  position:relative;
+  isolation:isolate;
+  min-height:19rem;
+  display:grid;
+  place-items:end center;
+  padding:1.7rem 1.25rem 3.1rem;
+  overflow:hidden;
+  border-radius:.9rem;
+  background:linear-gradient(160deg,#cadde8,#f6e9d2);
+}
+.exploreLotArt { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 84%; z-index:-1; }
+.exploreLot .roomFacade { position:relative; margin:0; width:min(100%,calc(9rem + var(--columns) * 2rem)); }
+.exploreLot .roomFacadeFloor, .exploreLot .roomFacadeEntrance { background-size:5rem auto; }
+.roomFacadePicker[data-cloud="storm"] .exploreLotArt { filter:brightness(.78) saturate(.7) hue-rotate(12deg); }
+.roomFacadePicker[data-cloud="regen"] .exploreLotArt { filter:brightness(.9) saturate(.72); }
+.roomFacadePicker[data-light="avond"] .exploreLotArt { filter:brightness(.8) saturate(.87); }
+.roomFacadePicker[data-light="nacht"] .exploreLotArt { filter:brightness(.56) saturate(.73); }
