@@ -1531,7 +1531,7 @@ input[type="checkbox"] {
   vertical-align: middle;
   accent-color: var(--accent);
 }
-form:not(.addProduct) button {
+form:not(.addProduct) button:not(.roomMoveCancel) {
   min-height: 46px;
   color: white !important;
   background: var(--accent);

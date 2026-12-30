@@ -12,7 +12,7 @@ import { tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
 import { SceneTabby } from "./tabby";
 import { SceneWeather } from "./sceneWeather";
 import { DecorIcon } from "./decorArt";
-import type { HouseObject } from "./house";
+import type { House, HouseObject } from "./house";
 import { PaintedRoom, placementPoints, roomArt, RoomFinish } from "./paintedRoom";
 import { Cutaway, LivingFinish } from "./cutaway";
 import { canPlace } from "./placement";
@@ -50,7 +50,14 @@ function objectMaterial(item:{open:number; confirmedAt:number}, today: string) {
   return item.open===0 && item.confirmedAt>0 && localDay.format(item.confirmedAt)===today;
 }
 
-export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, placementWaiting, cloud, showCat, physicalFloors, paintedPilot, masterCamera, today}: {
+function roomDestinations(rooms: readonly PhysicalRoom[], house: House, item: HouseObject, floors: ReadonlySet<string>) {
+  return rooms.flatMap(room=>[
+    ...(item.Kind==="plant" && room.windowSlot ? [{id:room.windowSlot,label:"Plantplek"}] : []),
+    ...(room.places ?? []),
+  ].filter(place=>canPlace(house,item,place.id,floors)).map(place=>({...place,room:room.name})));
+}
+
+export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, placementWaiting, cloud, showCat, physicalFloors, physicalRooms, paintedPilot, masterCamera, today}: {
   room: PhysicalRoom;
   tasks: readonly Task[];
   selected?: string;
@@ -62,6 +69,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   cloud?: string;
   showCat?: boolean;
   physicalFloors: ReadonlySet<string>;
+  physicalRooms: readonly PhysicalRoom[];
   paintedPilot?: boolean;
   masterCamera?: boolean;
   today:string;
@@ -69,6 +77,8 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const [missing, setMissing] = useState(false);
   const [selectedPlaceId, selectPlace] = useState("");
   const [choice, setChoice] = useState("");
+  const [move, setMove] = useState<{item:HouseObject; revision:number; destination:string}>();
+  const moveButton = useRef<HTMLButtonElement>(null);
   const light = useLight();
   const {asset,scene} = roomArt(room.kind);
   const camera = masterCamera ? proefwoningCamera(room.kind) : undefined;
@@ -99,21 +109,34 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   }).slice(0,Math.min(4,5-picturePlaces.length));
   const selectedPlace = places.find(place => place.id === selectedPlaceId);
   const placed = house?.Objects.find(item => item.Slot === selectedPlaceId);
+  const destinations = house && move ? roomDestinations(physicalRooms,house,move.item,physicalFloors) : [];
+  const displaced = house?.Objects.find(item=>item.Slot===move?.destination);
+  const stale = move && (house?.Version!==move.revision || placed?.ID!==move.item.ID);
+  const finishMove = () => {
+    setMove(undefined);
+    requestAnimationFrame(()=>moveButton.current?.focus({preventScroll:true}));
+  };
   const starter = garden && starterFor(garden,placed);
   const stage = starter && garden && plantSnapshot(garden,starter);
   const options = house && selectedPlace ? house.Objects.filter(item =>
     (!selectedPlace.window || item.Kind === "plant") && (!item.Seat || item.Seat === garden?.Seat) &&
     canPlace(house,item,selectedPlace.id,physicalFloors)) : [];
   const togglePlace = (id: string) => {
+    if (move) {
+      if (!stale && destinations.some(place=>place.id===id)) setMove({...move,destination:id});
+      return;
+    }
     setChoice("");
     selectPlace(current=>current === id ? "" : id);
   };
   const placeButton = (place: typeof places[number], onImage: boolean) => {
     const occupant = house?.Objects.find(item=>item.Slot===place.id);
     const name = occupant?.Name || place.label;
+    const available = !move || (!stale && destinations.some(target=>target.id===place.id));
     return <button key={place.id} type="button" className={onImage ? "roomPlant" : undefined} data-placed={!!occupant}
-      style={onImage ? position(place.point!) : undefined} aria-label={name}
-      aria-description={occupant ? place.label : undefined} aria-expanded={selectedPlaceId===place.id} onClick={()=>togglePlace(place.id)}>
+      style={onImage ? position(place.point!) : undefined} aria-label={name} disabled={!available}
+      aria-description={occupant ? place.label : undefined}
+      aria-expanded={move ? undefined : selectedPlaceId===place.id} aria-pressed={move ? move.destination===place.id : undefined} onClick={()=>togglePlace(place.id)}>
       {onImage ? occupant && garden ? <PhysicalWindowObject garden={garden} object={occupant}/> :
         <i className="roomPlaceRing" aria-hidden="true"/> : name}
     </button>;
@@ -170,7 +193,26 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       <summary>Plaatsen</summary>
       {places.map(place=>placeButton(place,false))}
     </details>}
-    {house && selectedPlace && <form className="roomPlantMenu" onSubmit={event => {
+    {house && move && <form className="roomPlantMenu" onSubmit={event=>{
+      event.preventDefault();
+      if (stale || pending || !destinations.some(place=>place.id===move.destination)) return;
+      void tend("homeMove",move.item.ID,move.revision,{Title:move.destination}).then(finishMove);
+    }}>
+      <strong>{move.item.Name}</strong>
+      {stale ? <p role="status">De inrichting is gewijzigd. Open Verplaatsen opnieuw.</p> :
+        destinations.length ? <>
+          <label>Nieuwe plek
+            <select value={move.destination} onChange={event=>setMove({...move,destination:event.target.value})} required autoFocus>
+              <option value="">Kies een plek</option>
+              {destinations.map(place=><option key={place.id} value={place.id}>{place.room} · {place.label}</option>)}
+            </select>
+          </label>
+          {displaced && <small>Wisselt van plek met {displaced.Name}.</small>}
+          <button disabled={!move.destination || pending}>{displaced?"Wissel van plek":"Verplaats naar deze plek"}</button>
+        </> : <p>Er is geen passende andere plek.</p>}
+      <button type="button" className="roomMoveCancel" onClick={finishMove}>{stale?"Sluiten":"Terug naar deze plek"}</button>
+    </form>}
+    {house && selectedPlace && !move && <form className="roomPlantMenu" onSubmit={event => {
       event.preventDefault();
       if (options.some(item=>item.ID===choice) && !pending) void tend("homeMove", choice, house.Version, {Title:selectedPlace.id}).then(() => setChoice(""));
     }}>
@@ -186,8 +228,12 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
         </label>
         <button disabled={!choice || pending}>{placed ? selectedPlace.window ? "Wissel van plant" : "Wissel van voorwerp" : "Plaats in deze kamer"}</button>
       </>}
-      {placed && (!placed.Seat || placed.Seat === garden?.Seat) && <button type="button" disabled={pending}
-        onClick={() => void tend("homeMove", placed.ID, house.Version, {Title:"opslag"})}>Naar opslag</button>}
+      {placed && (!placed.Seat || placed.Seat === garden?.Seat) && <>
+        <button type="button" ref={moveButton} disabled={pending}
+          onClick={()=>setMove({item:placed,revision:house.Version,destination:""})}>Verplaatsen</button>
+        <button type="button" disabled={pending}
+          onClick={() => void tend("homeMove", placed.ID, house.Version, {Title:"opslag"})}>Naar opslag</button>
+      </>}
       {house.Undo && <button type="button" disabled={pending} onClick={() => void tend("homeUndo", house.Undo, house.Version, {})}>Verplaatsing ongedaan maken</button>}
     </form>}
   </section>;

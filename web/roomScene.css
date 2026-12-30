@@ -189,3 +189,5 @@
 .roomSceneArt:has([data-shared-camera]) .roomRing i {
   width:13px; height:13px; border-width:1px; outline-width:1px;
 }
+.roomSceneArt .roomPlant[aria-pressed=true] { outline:2px solid var(--blue); outline-offset:2px; }
+.roomPlantMenu .roomMoveCancel { color:var(--blue); background:transparent; border:1px solid var(--line); }
