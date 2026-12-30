@@ -1,0 +1,49 @@
+# Nederlands diorama
+
+## Beeldcontract
+
+De schilderstijl gebruikt fijn inktwerk met matte gouache en aquarel. Houd één verhoogd driekwartaanzicht, licht van linksboven op 35–45 graden, een rechthoekige bouwvoet en zachte contactschaduw. Gebruik kleinere natuurlijke metsel- en pannenschalen. De hoofdvorm wordt niet uitgerekt bij een andere kamerindeling. Omliggende gevels hebben een eigen silhouet. Buitenranden blijven scherp en vrij, ook aan de bovenkant van het beeld.
+
+| Materiaal | Kleur |
+|---|---|
+| Perkament | #F5EFE2 |
+| Terracotta | #C96E4B |
+| Verweerde baksteen | #9E5B47 |
+| Salie | #8DA382 |
+| Donker visgraat-PVC en beslag | #232325, #2B2A29 |
+
+Blauw blijft de bedieningskleur. Ringen en focus staan in DOM boven de kunst. Een rustige ruimte heeft nooit een strafkleur. Gebruik een enkel helder navigatiedoel per niveau en een volledige kamerlijst naast de ruimtelijke bediening.
+
+## Voorbeeld en lagen
+
+Het compacte jaren-dertig-rijtjeshuis met twee lagen gebruikt één gesloten en één open aanzicht met dezelfde buitenmaat en daklijn. Het open casco bevat twee echte woonlagen en geen inventaris. Het model legt kamernummers op de getekende vakken. Een echte kamer buiten de uitsnede blijft bereikbaar in de lijst. Eén afbeelding bevat geen bedieningspunten. De woonkamer heeft een afzonderlijk casco met een zwarte glazen deur. De moderne afwerking legt PVC, lichte wand, lattenwand, televisiepaneel en schakelaars als onafhankelijke lagen op hetzelfde casco. De houten vloer blijft in het oorspronkelijke interieur zichtbaar. Voorwerpen, inventaris, kat en taakstatus blijven afgeleid van de bestaande records.
+
+| Onderdeel | Bron in de app | Resolutie of functie |
+|---|---|---|
+| Gesloten en open casco | `web/public/scenes/proefwoning-{gesloten,open}-*.webp` | 480/880, dezelfde originele beeldplaat |
+| Lege woonkamer | `web/public/scenes/woonkamer-casco-*.webp` | 400/800 |
+| Afwerking en losse meubels | `web/cutaway.tsx`, `web/paintedRoom.css` | Schaalbare patronen, materialen, licht |
+| Actieve kamerankers | `web/houseProjection.ts`, `web/roomScene.tsx` | Fysieke ID, toestand, bezetting, focus |
+| Weer en kat | `web/sceneWeather.tsx`, `web/tabby.tsx` | Lokaal, korte beweging alleen waar ingesteld |
+
+De inspiratie bestaat uit de privé-referenties van Michal voor de drie open bouwlagen, het terracottadak, de hedendaagse woning, het eclectische interieur en de hout/halfblauwe mid-century-uitwerking, en de tekst van `@dutch_storybook_diorama`. Bewaar die originelen in de Library. De lokale beeldplaat is nieuw getekend. Bij deze uitvoering kon de Library de bestanden identificeren, maar de download van de beeldbytes gaf HTTP 403. De vergelijking gebruikt de aangeleverde omschrijvingen.
+
+Vóór verbreding heeft elk nieuw casco een uitgelijnd gesloten en open aanzicht nodig, bekende woonlagen en neutrale vakken, rustige handgetekende materialen en een echte mobiele proef vanuit Vandaag. Toon hetzelfde casco met minimaal twee afwerkingen. Controleer de koude route, focus, afgewezen illustratieladen, offline taak en verplaatsing. Verwijder de oude wereld pas wanneer de positie-, planteigendom-, winkel- en hoofdstukacties aantoonbaar gelijkwaardig terugkomen.
+
+## Privé-bronverwijzingen
+
+1. Vlak dak en open woonlagen · `libfile_5c5531df1a088191af7de2ca2446e74b`
+2. Terracotta zadeldak · `libfile_5b8159086b4481918fef8d815e51ea07`
+3. Hedendaags interieur in hetzelfde aanzicht · `libfile_c439dae0126c8191b03b93ed99722c06`
+4. Eclectische afwerking · `libfile_b86b123d4404819183e0c33bbaf496b0`
+5. Mid-century afwerking · `libfile_4f8d2cfec19c81919f4edfce283635de`
+
+```mermaid
+flowchart LR
+  W[Woningindeling en echte kamer-ID] --> P[Gevelprojectie]
+  P --> C[Gesloten casco en doorsnede]
+  A[Afwerking, inventaris, weer] --> C
+  C --> K[Kamer en voorwerp]
+  V[Vandaag] --> T[Taakdetail en wachtrij]
+  K --> T
+```

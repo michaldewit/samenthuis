@@ -5,6 +5,14 @@ const assets = readdirSync("dist/assets").map(file => "/assets/" + file);
 // The 3D renderer can be downloaded on first use. Its availability must not
 // determine whether the household can install or reopen the task app offline.
 const artwork = readdirSync("dist/scenes").sort().map(file => "/scenes/" + file);
+for (const [art, widths] of [["proefwoning-gesloten",[480,880]],["proefwoning-open",[480,880]],["woonkamer-casco",[400,800]]]) {
+  for (const width of widths) {
+    if (!artwork.includes(`/scenes/${art}-${width}.webp`)) throw new Error("Proefcasco ontbreekt: " + art);
+  }
+}
+for (const model of ["zitbank","bed","keukenblok","boekenkast"]) {
+  if (!artwork.includes(`/scenes/meubel-${model}.webp`)) throw new Error("Proefmeubel ontbreekt: " + model);
+}
 const scenes = JSON.parse(readFileSync("scenes.json", "utf8"));
 const objectCatalogue = JSON.parse(readFileSync("../data/taakobjecten.json", "utf8"));
 const roomCatalogue = JSON.parse(readFileSync("../data/ruimtes.json", "utf8"));
@@ -35,7 +43,7 @@ for (const anchor of roomCatalogue.physicalPlaces) {
   }
 }
 
-const optional = [...assets.filter(file => /^\/assets\/(miniature|roomScene|taakobjecten|woningvormen|scenes)-/.test(file)), ...artwork];
+const optional = [...assets.filter(file => /^\/assets\/(miniature|roomScene|taakobjecten|woningvormen|scenes|paintedRoom)-/.test(file)), ...artwork];
 const core = ["/", "/manifest.webmanifest", "/icon.svg", ...assets.filter(file => !optional.includes(file))];
 const shellHash = createHash("sha256")
   .update(JSON.stringify({core, optional}))

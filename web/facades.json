@@ -1,6 +1,7 @@
 {
   "version": 2,
   "interiors": {
+     "modernpvc":{"name":"Modern 2020","wall":"#f8f5ee","wood":"#a57653","floor":"#343235","frame":"#232325","fabric":"#8DA382","accent":"#C96E4B","deep":"#2B2A29"},
     "basis": {"name":"Origineel","wall":"#f5e8d6","wood":"#c28a5c","floor":"#e3bc94","frame":"#ffffff","fabric":"#72a999","accent":"#e6a16f","deep":"#376960"},
     "nord": {"name":"Scandinavisch","wall":"#eff4f3","wood":"#d9ae7c","floor":"#eed9b9","frame":"#ffffff","fabric":"#93b4c4","accent":"#e7b259","deep":"#47687d"},
     "flora": {"name":"Botanisch","wall":"#d6e5c7","wood":"#ac7148","floor":"#d0a57c","frame":"#fff6da","fabric":"#55937a","accent":"#eb945f","deep":"#204e43"},

@@ -126,7 +126,8 @@ try {
     assert.ok(await img.evaluate(el => el.decode().then(()=>el.naturalWidth>0)));
     assert.ok(await panel.locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
     if (images) await b.screenshot({path:images+"/werkruimte-"+art+"-"+width+".png"});
-    await panel.getByRole("button",{name:"Sluiten",exact:true}).click();
+    await panel.getByRole("button",{name:"Terug naar de woning",exact:true}).click();
+    await button(b,"Sluiten").click();
   }
   console.log("OK woningkeuzes, dubbele slaapkamers, offline replay/undo, herstel en geschilderde werkruimtes");
 } finally {

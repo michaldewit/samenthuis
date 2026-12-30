@@ -1,24 +1,22 @@
 import { useContext, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ChevronRight, Sprout } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { PlantArt } from "./botany";
 import { SpeciesArt } from "./collection";
 import { plantSnapshot, starterFor, type Garden, type Tend } from "./features/growth";
 import type { PhysicalRoom } from "./features/task-object";
 import type { Task } from "./features/task-detail";
 import catalogue from "../data/taakobjecten.json";
-import { houseProjection } from "./houseProjection";
+import { hasPaintedHouse, houseProjection } from "./houseProjection";
 import { Neighbourhood, useLight } from "./facade";
 import { tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
 import { SceneTabby } from "./tabby";
 import { SceneWeather } from "./sceneWeather";
-import { DecorIcon } from "./shop";
+import { DecorIcon } from "./decorArt";
 import type { HouseObject } from "./house";
-import scenes from "./scenes.json";
+import { PaintedRoom, placementPoints, roomArt, RoomFinish } from "./paintedRoom";
+import { Cutaway, LivingFinish } from "./cutaway";
 import { canPlace } from "./placement";
 import "./roomScene.css";
-
-const art: Readonly<Record<string, {glass?:string;plant:number[];points:Record<string,number[]>}>> = scenes.rooms;
-const artKey = (kind: string) => (scenes.aliases as Readonly<Record<string,string>>)[kind] ?? kind;
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
 const labelOf = (kind: string) => catalogue.objects.find(object => object.id === kind)?.label ?? "Voorwerp";
@@ -31,7 +29,7 @@ function PhysicalWindowObject({ garden, object }: { garden: Garden; object: Hous
   return <PlantArt seat={starter.Seat} level={stage.level} state={stage.condition?.State}/>;
 }
 
-export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, placementWaiting, cloud, showCat, physicalFloors}: {
+export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, placementWaiting, cloud, showCat, physicalFloors, paintedPilot}: {
   room: PhysicalRoom;
   tasks: readonly Task[];
   selected?: string;
@@ -43,13 +41,16 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   cloud?: string;
   showCat?: boolean;
   physicalFloors: ReadonlySet<string>;
+  paintedPilot?: boolean;
 }) {
   const [missing, setMissing] = useState(false);
   const [selectedPlaceId, selectPlace] = useState("");
   const [choice, setChoice] = useState("");
   const light = useLight();
-  const key = artKey(room.kind);
-  const source: {glass?:string;plant:number[];points:Record<string,number[]>} | undefined = art[key];
+  const {asset,scene} = roomArt(room.kind);
+  const livingShell = paintedPilot && room.kind==="woonkamer";
+  const source = livingShell ? {...scene,glass:"polygon(10% 32%,20% 37%,20% 66%,10% 70%)",plant:[18,69],
+    points:{zitbank:[47,80],salontafel:[56,83],eettafel:[65,78]}} : scene;
   const points: Record<string, number[]> = source?.points ?? {};
   const linked = new Map<string, {id:string; kind:string; label:string; open:number; confirmedAt:number}>();
   for (const task of tasks) {
@@ -65,18 +66,19 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   if (!source) return null;
   const confirmed = (item: typeof all[number]) => item.confirmedAt > 0 && item.confirmedAt > recentAfter;
   const isOpen = (task: Task) => task.status === "open" || task.status === "review";
+  const house = garden?.Visible ? garden.House : undefined;
+  const places = house ? [
+    ...(room.windowSlot ? [{ id:room.windowSlot, point:source.plant, label:"Plantplek", window:true, floor:false }] : []),
+    ...(room.places ?? []).map(place => ({id:place.id,point:livingShell ? (place.floor ? [74,84] : [72,67]) : placementPoints[place.anchor],label:place.label,window:false,floor:!!place.floor})),
+  ] : [];
+  const picturePlaces = places.filter(place=>place.point).slice(0,3);
   const uniqueAnchors = new Set<string>();
   const onPicture = all.filter(item => {
     const point = points[item.kind]?.join(",");
     if (!point || uniqueAnchors.has(point)) return false;
     uniqueAnchors.add(point);
     return true;
-  }).slice(0,4);
-  const house = garden?.Visible ? garden.House : undefined;
-  const places = house ? [
-    ...(room.windowSlot ? [{ id:room.windowSlot, point:source.plant, label:"Plantplek", window:true }] : []),
-    ...(room.places ?? []).map(place => ({id:place.id,point:(scenes.placement as Readonly<Record<string,number[]>>)[place.anchor],label:place.label,window:false})),
-  ] : [];
+  }).slice(0,Math.min(4,5-picturePlaces.length));
   const selectedPlace = places.find(place => place.id === selectedPlaceId);
   const placed = house?.Objects.find(item => item.Slot === selectedPlaceId);
   const starter = garden && starterFor(garden,placed);
@@ -91,20 +93,19 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const placeButton = (place: typeof places[number], onImage: boolean) => {
     const occupant = house?.Objects.find(item=>item.Slot===place.id);
     const name = occupant?.Name || place.label;
-    return <button key={place.id} type="button" className={onImage ? "roomPlant" : undefined}
+    return <button key={place.id} type="button" className={onImage ? "roomPlant" : undefined} data-placed={!!occupant}
       style={onImage ? position(place.point) : undefined} aria-label={name}
       aria-description={occupant ? place.label : undefined} aria-expanded={selectedPlaceId===place.id} onClick={()=>togglePlace(place.id)}>
-      {onImage ? occupant && garden ? <PhysicalWindowObject garden={garden} object={occupant}/> : <Sprout aria-hidden="true"/> : name}
+      {onImage ? occupant && garden ? <PhysicalWindowObject garden={garden} object={occupant}/> :
+        <i className="roomPlaceRing" aria-hidden="true"/> : name}
     </button>;
   };
   const selectedItem = selected ? linked.get(selected) : undefined;
-  const route = "/scenes/" + key;
   const showLight = all.some(confirmed) && !tasksInPhysicalRoom(tasks, room.id, room.legacyId).some(isOpen);
   return <section className="roomScene" aria-label={"Kamerbeeld " + room.name}>
     {!missing && <div className="roomSceneArt" data-confirmed={showLight} data-light={light} data-cloud={cloud}>
-      <img src={route+"-400.webp"} srcSet={route+"-400.webp 400w, "+route+"-800.webp 800w"}
-        sizes="(max-width: 520px) 96vw, 400px" width="400" height="400" alt=""
-        onError={() => setMissing(true)} />
+      <PaintedRoom asset={livingShell?"woonkamer-casco":asset} onError={() => setMissing(true)}/>
+      {livingShell ? <LivingFinish/> : <RoomFinish clip={source.finish}/>}
       <SceneWeather cloud={cloud} clip={source.glass}/>
       {garden?.Visible && showCat &&
         <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>}
@@ -116,7 +117,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       {onPicture.map(item => <button key={item.id} type="button" className="roomRing" style={position(points[item.kind])}
         aria-label={item.label + ", " + item.open + " open beurten"} aria-pressed={selected === item.id}
         data-confirmed={confirmed(item)} onClick={() => pick(item.id)}><i aria-hidden="true"/></button>)}
-      {places.filter(place=>place.point).map(place=>placeButton(place,true))}
+      {picturePlaces.map(place=>placeButton(place,true))}
     </div>}
     {all.length > 0 && <details className="roomObjectList">
       <summary>Voorwerpen{all.length > onPicture.length && !missing ? " · +" + (all.length - onPicture.length) : ""}</summary>
@@ -127,7 +128,10 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
     {selectedItem && <div className="roomObjectHeading"><strong>{selectedItem.label}</strong>
       <button type="button" onClick={() => pick(undefined)}>Alle kamertaken</button>
     </div>}
-    {places.filter(place=>missing || !place.point).map(place=>placeButton(place,false))}
+    {places.length>0 && <details className="roomPlacementList" open={missing || undefined}>
+      <summary>Plaatsen</summary>
+      {places.map(place=>placeButton(place,false))}
+    </details>}
     {house && selectedPlace && <form className="roomPlantMenu" onSubmit={event => {
       event.preventDefault();
       if (options.some(item=>item.ID===choice) && !pending) void tend("homeMove", choice, house.Version, {Title:selectedPlace.id}).then(() => setChoice(""));
@@ -153,27 +157,54 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
 
 // The pilot floor selector uses a shape/grid projection. Painted façade skins
 // can replace these layers without changing the room instances or buttons.
-export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, showAll = false}: {
+export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, showAll = false, cutaway, onOpenCutaway}: {
   layout: import("./features/household-layout").HouseholdLayout;
   openRoom:(id:string)=>void;
   cloud?: string;
   focusRoom?: string;
   garden?: Garden;
+  tasks?: readonly Task[];
+  cutaway?:boolean;
+  onOpenCutaway?:()=>void;
   showAll?: boolean;
 }) {
   const light = useLight();
   const season = useContext(Neighbourhood)?.season;
-  const { form, skin, roof, side, rooms: active, visible, floors } = houseProjection(layout);
+  const model = houseProjection(layout);
+  const { form, skin, roof, side, rooms: active, visible, floors } = model;
+  const [missingHouse,setMissingHouse] = useState(false);
+  const pilot = showAll && !!onOpenCutaway && hasPaintedHouse(model) && !missingHouse;
+  const isAlternate = (id:string) => !visible.has(id) || pilot;
   const inside = active.filter(room => !visible.has(room.id));
+  const progress = tasks ? new Map(active.map(room => {
+    const related = tasksInPhysicalRoom(tasks,room.id,room.legacyId);
+    const open = related.filter(task=>task.status==="open" || task.status==="review").length;
+    const confirmedAt = related.reduce((at,task)=> task.status==="done" ? Math.max(at,task.confirmedAt ?? 0) : at,0);
+    return [room.id,{open,confirmedAt}] as const;
+  })) : undefined;
+  const recentAfter = useRoomConfirmationTime(progress ? [...progress.values()].map(item=>item.confirmedAt) : []);
+  const roomProgress = (id:string) => {
+    const work = progress?.get(id);
+    return work?.open ? "open" : work?.confirmedAt && work.confirmedAt > recentAfter ? "confirmed" : "quiet";
+  };
+
   const windowItems = new Map(garden?.Visible ? garden.House?.Objects.filter(item=>item.Slot.startsWith("v:")).map(item=>[item.Slot, item]) : []);
   const focusTarget = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!focusRoom) return;
     const frame = requestAnimationFrame(() => focusTarget.current?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
-  }, [focusRoom]);
+  }, [focusRoom,cutaway]);
   return <div className="roomFacadePicker" data-cloud={cloud} data-light={light}>
-    <div className={showAll ? "exploreLot" : undefined}>
+    {pilot ? <Cutaway model={model} open={!!cutaway} onOpen={onOpenCutaway!} onRoom={openRoom}
+      failed={()=>setMissingHouse(true)} sky={cloud} cat={garden?.Visible} progress={roomProgress} plant={room=>{
+        if (!garden) return null;
+        const placements = [room.windowSlot,...(room.places ?? []).map(place=>place.id)];
+        return <span className="dollhouseProps" aria-hidden="true">{placements.map(id=>{
+          const item = id && windowItems.get(id);
+          return item ? <PhysicalWindowObject key={item.ID} garden={garden} object={item}/> : null;
+        })}</span>;
+      }}/> : <div className={showAll ? "exploreLot" : undefined}>
       {showAll && <img className="exploreLotArt" src="/scenes/straatwerf-440.webp"
         srcSet="/scenes/straatwerf-440.webp 440w, /scenes/straatwerf-840.webp 840w"
         sizes="(max-width: 620px) 100vw, 610px" alt="" decoding="async"
@@ -192,8 +223,13 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, showAll 
             {windows.map((room,index) => {
               if (!room) return <span key={"leeg-"+index} className="roomFacadeSpare" aria-hidden="true"/>;
               const item = windowItems.get(room.windowSlot ?? "");
+              const work = progress?.get(room.id);
+              const status = roomProgress(room.id);
+              const description = [item && item.Name + " in het raam",
+                work?.open ? work.open + (work.open===1 ? " open beurt" : " open beurten") :
+                status==="confirmed" ? "Beurt afgerond" : ""].filter(Boolean).join(" · ");
               return <button key={room.id} type="button" ref={room.id === focusRoom ? focusTarget : undefined}
-                aria-label={room.name} aria-description={item ? item.Name + " in het raam" : undefined}
+                aria-label={room.name} aria-description={description || undefined} data-room-progress={showAll ? status : undefined}
                 title={room.name} onClick={() => openRoom(room.id)}>
                 <span className="roomFacadeGlazing" aria-hidden="true"/>
                 {garden && item && <span className="roomFacadeObject" aria-hidden="true">
@@ -206,10 +242,10 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, showAll 
         <div className="roomFacadeEntrance" aria-hidden="true"><span/></div>
         <div className="roomFacadeBase" aria-hidden="true"/>
       </div>
-    </div>
+    </div>}
     {showAll ? <div className="exploreRoomList" aria-label="Kamers">
       {active.map(room => <button key={room.id} type="button" className="option"
-        ref={room.id === focusRoom && !visible.has(room.id) ? focusTarget : undefined}
+        ref={room.id === focusRoom && isAlternate(room.id) ? focusTarget : undefined}
         onClick={() => openRoom(room.id)}>{room.name}</button>)}
     </div> : inside.length > 0 && <details><summary>Overige ruimtes</summary>
       {inside.map(room => <button key={room.id} type="button" onClick={() => openRoom(room.id)}>{room.name}</button>)}

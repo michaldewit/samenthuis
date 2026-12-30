@@ -179,17 +179,18 @@ export function Sheet({
         <div className="sheetHead">
           {back && <button type="button" className="ico" aria-label={backLabel} onClick={back}><ArrowLeft/></button>}
           <h2 ref={heading} tabIndex={fullscreen ? -1 : undefined}>{title}</h2>
-          <button
+          {(!fullscreen || !back) && <button
             type="button"
             className="ico"
             aria-label="Sluiten"
             onClick={close}
           >
             <X />
-          </button>
+          </button>}
         </div>
+        {fullscreen && <div className="immersiveNotice" role="status">{message}</div>}
         <div className="sheetBody">
-          {message && (
+          {!fullscreen && message && (
             <p className="notice" role="status">
               {message}
             </p>

@@ -77,7 +77,8 @@ try {
    await page.locator(".roomSceneArt").locator(projected).waitFor();
    assert.equal(await page.locator(".roomSceneArt").locator(projected).evaluate(el=>el.getAnimations().length),0);
    if (id==="storm" || id==="zon") await shot("kamer-"+id+"-"+width);
-   await page.getByRole("dialog",{name:"Keuken",exact:true}).getByRole("button",{name:"Sluiten",exact:true}).tap();
+   await page.getByRole("button",{name:"Terug naar de woning",exact:true}).tap();
+   await page.getByRole("dialog",{name:"Je woning",exact:true}).getByRole("button",{name:"Sluiten",exact:true}).tap();
    await page.getByRole("button",{name:/^Onze vensterbank/}).tap();
    await page.locator(".sillView").locator(projected).waitFor();
    if (id==="storm" || id==="zon") await shot("raam-"+id+"-"+width);

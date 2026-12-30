@@ -1,6 +1,8 @@
-import { seasonalArt, SeasonArt } from "./seasonArt";
 import { useState } from "react";
-import { Armchair, Flower2, Lamp, PanelTop, ShowerHead, Sprout } from "lucide-react";
+import { DecorIcon } from "./decorArt";
+import { RoomFinish, PaintedRoom, roomArt, placementPoints } from "./paintedRoom";
+import type { PhysicalRoom } from "./features/task-object";
+export { DecorIcon } from "./decorArt";
 import type { Tend } from "./features/growth";
 
 type Reward = {ID:string; Scope:string; Name:string; State:string; Cost:number; Version:number};
@@ -13,21 +15,44 @@ export type Shop = {
   Real:Real[]; Catalogue:{ID:string;Name:string;Fit:string;Cost:number}[];
 };
 const states: Record<string,string> = {pending:"Wacht op akkoord",accepted:"Akkoord",declined:"Afgewezen",cancelled:"Geannuleerd · zaden terug",fulfilled:"Uitgevoerd",active:"Beschikbaar",disabled:"Uitgeschakeld",archived:"Gearchiveerd"};
-export function DecorIcon({ item }: { item: string }) {
-  if (seasonalArt.includes(item)) return <SeasonArt item={item}/>;
-  if (["clay","blue","hanger"].includes(item)) return <svg viewBox="0 0 60 60" aria-hidden="true">
-    {item==="hanger" && <path d="M9 31L30 3l21 28" fill="none" stroke="#a57a50" strokeWidth="3"/>}
-    <path d="M10 27h40l-5 25q-14 6-30 0Z" fill={item==="blue"?"#5287ad":"#c97450"}/>
-    <rect x="7" y="23" width="46" height="9" rx="4" fill={item==="blue"?"#84b7ce":"#e8a17b"}/>
-    <path d="M14 37q8 9 16 0 8 9 16 0" stroke="#fff1dc" strokeWidth="3" fill="none"/>
-  </svg>;
-  const Icon = item==="can" ? ShowerHead : item==="chair" ? Armchair : item==="lantern" ? Lamp : item==="shelf" ? PanelTop : item==="garland" ? Flower2 : Sprout;
-  return <Icon aria-hidden="true"/>;
+const outdoorFit: Readonly<Record<string,string[]>> = {
+  Balkon:["balkon","terras","tuin"],
+  Terras:["terras","balkon","tuin"],
+  Bloemenbed:["tuin","terras","balkon"],
+  Bloemenvaas:["woonkamer","keuken"],
+};
+
+function decorPreview(roomList: readonly PhysicalRoom[], offer: Shop["Catalogue"][number]) {
+  const order = outdoorFit[offer.Fit] ?? (offer.Fit==="Keuken" ? ["keuken"] : ["woonkamer","keuken","slaapkamer"]);
+  const room = order.map(kind=>roomList.find(item=>item.kind===kind)).find(item=>item!==undefined);
+  if (!room || offer.Fit==="Dakrand") return undefined;
+  const {asset,scene} = roomArt(room.kind);
+  if (!scene) return undefined;
+  const floor = ["chair","zomerstoel"].includes(offer.ID);
+  const window = offer.Fit==="Raam" || offer.Fit==="Vensterbank";
+  const place = window ? undefined : room.places?.find(item=>!!item.floor===floor);
+  if (!place && (floor || !room.windowSlot)) return undefined;
+  const point = place ? placementPoints[place.anchor] : scene.plant;
+  if (!point) return undefined;
+  return { label:room.name, asset, scene, point };
 }
-export function GardenShop({ shop, seat, tend }: {shop:Shop;seat:number;tend:Tend}){
+
+function DecorPreview({ item, target }: { item:string; target:NonNullable<ReturnType<typeof decorPreview>> }) {
+  const [missing, setMissing] = useState(false);
+  if (missing) return <p>Voorvertoning niet beschikbaar.</p>;
+  return <div className="paintingPreview" role="img" aria-label={"Voorvertoning in " + target.label}>
+    <PaintedRoom asset={target.asset} onError={()=>setMissing(true)}/>
+    <RoomFinish clip={target.scene.finish}/>
+    <span className="paintingPreviewObject" style={{left:target.point[0]+"%",top:target.point[1]+"%"}} aria-hidden="true"><DecorIcon item={item}/></span>
+  </div>;
+}
+
+export function GardenShop({ shop, seat, tend, rooms }: {shop:Shop;seat:number;tend:Tend;rooms:readonly PhysicalRoom[]}){
   const [item,select] = useState("");
   const [confirming,confirm] = useState("");
+  const [preview,setPreview] = useState("");
   const offer = shop.Catalogue.find(d=>d.ID===item);
+  const target = offer && decorPreview(rooms,offer);
   const owned = shop.Owned.some(d=>d.Item===item&&d.Seat===seat);
   function editor(reward?:Reward){
     return <form key={reward?.Version} onSubmit={e=>{
@@ -55,6 +80,7 @@ export function GardenShop({ shop, seat, tend }: {shop:Shop;seat:number;tend:Ten
       const purchased=shop.Owned.some(x=>x.Item===d.ID&&x.Seat===seat);
       return <div key={d.ID}>
         <button className="decorRow" aria-expanded={chosen} onClick={e=>{
+          setPreview("");
           select(chosen?"":d.ID);
           const row=e.currentTarget;
           if(!chosen) requestAnimationFrame(()=>row.parentElement?.scrollIntoView({block:"nearest"}));
@@ -64,6 +90,9 @@ export function GardenShop({ shop, seat, tend }: {shop:Shop;seat:number;tend:Ten
         </button>
         {chosen && <div id="decorOffer">
           <DecorIcon item={d.ID}/><p>Past bij {d.Fit.toLowerCase()}.</p>
+          {target && <button type="button" className="option" aria-expanded={preview===d.ID}
+            onClick={()=>setPreview(preview===d.ID ? "" : d.ID)}>Bekijk in {target.label}</button>}
+          {target && preview===d.ID && <DecorPreview key={d.ID} item={d.ID} target={target}/>}
           {owned ? <p>Deze decoratie staat in je verzameling.</p> :
             <button className="option" disabled={shop.Personal.Available<d.Cost} onClick={()=>void tend("decor",d.ID,1,{})}>
               {shop.Personal.Available<d.Cost ? "Nog onvoldoende zaden" : `Bevestig · ${shop.Personal.Available-d.Cost} zaden over`}

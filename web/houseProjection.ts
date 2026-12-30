@@ -35,3 +35,8 @@ export function houseProjection(layout: HouseholdLayout) {
 }
 
 export type HouseProjection = ReturnType<typeof houseProjection>;
+
+
+export function hasPaintedHouse(model: HouseProjection) {
+  return model.form.id==="rij-compact" && model.skin.id==="jaren30" && model.floors.length===2;
+}

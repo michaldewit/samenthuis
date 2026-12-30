@@ -1,0 +1,98 @@
+import { useContext, useId, type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { interiorID, interiors, Neighbourhood } from "./facade";
+import { SceneWeather } from "./sceneWeather";
+import { SceneTabby } from "./tabby";
+import type { HouseProjection } from "./houseProjection";
+import type { LayoutRoom } from "./features/household-layout";
+
+const furnishings: Readonly<Record<string,string>> = {
+  woonkamer:"zitbank",keuken:"keukenblok",slaapkamer:"bed",kinderkamer:"bed",
+};
+
+function Furnishing({kind}: {kind:string}) {
+  const asset = furnishings[kind];
+  return asset ? <image href={`/scenes/meubel-${asset}.webp`} x="0" y="0" width="100" height="100"/> : null;
+}
+
+function FloorPattern({id}:{id:string}) {
+  return <defs><pattern id={id} width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="matrix(1 -.24 .48 .72 0 0)">
+    <path d="M0 0h12v12H0Z" fill="#343234"/>
+    <path d="M-3 3 3 9 9 3 15 9M-3 0 3 6 9 0 15 6M-3 6 3 12 9 6 15 12" fill="none" stroke="#746860" strokeWidth=".65"/>
+  </pattern></defs>;
+}
+
+export function LivingFinish() {
+  const floor = useId();
+  const style = interiorID(useContext(Neighbourhood)?.facade);
+  const modern = style==="modernpvc";
+  const paint = interiors[style];
+  return <svg className="livingFinish" viewBox="0 0 100 100" aria-hidden="true" data-room-interior={style}>
+    {style!=="basis" && <path d="M23 34 66.6 34 66.6 67.3 23 70Z" fill={paint.wall} opacity={modern?".78":".52"}/>}
+    {modern && <>
+      <FloorPattern id={floor}/>
+      <path d="M6.9 81 22.6 70 66.8 67.4 93.6 78 47.6 93.5Z" fill={`url(#${floor})`} opacity=".94"/>
+      <path d="M47 35.5h19v31.7L47 68.5Z" fill="#594938"/>
+      {Array.from({length:16},(_,n)=><path key={n} d={`M${47+n*1.18} 35.5v32`} stroke={n%3 ? "#a07c57":"#715238"} strokeWidth=".66"/>)}
+      <path d="M49.5 44.3h13.9v8.3H49.5Z" fill="#242325" stroke="#171617" strokeWidth=".4"/>
+      <path d="M50 45h12.8l-11.5 6.6H50Z" fill="#393c3d"/>
+      <path d="M70.6 54.2l1.6.4v1.6l-1.6-.3Zm-27.7 9.4 1.8-.1v1.1l-1.8.2Z" fill="#232325"/>
+    </>}
+    <g transform="translate(24 48) scale(.51)"><Furnishing kind="woonkamer"/></g>
+    <image href="/scenes/meubel-boekenkast.webp" x="71" y="43" width="22" height="35"/>
+  </svg>;
+}
+
+const indoor = new Set(["woonkamer","keuken","slaapkamer","kinderkamer","badkamer","hal","werkplek","toilet"]);
+export function Cutaway({model, open, onOpen, onRoom, failed, sky, cat, plant, progress}: {
+  model:HouseProjection; open:boolean; onOpen:()=>void; onRoom:(id:string)=>void; failed:()=>void;
+  sky?:string; cat?:boolean;
+  progress:(id:string)=>"quiet"|"open"|"confirmed";
+  plant:(room:LayoutRoom)=>ReactNode;
+}) {
+  const style = interiorID(useContext(Neighbourhood)?.facade);
+  const modern = style==="modernpvc";
+  const paint = interiors[style];
+  const floor = useId();
+  const state = open ? "open" : "gesloten";
+  const sources = `/scenes/proefwoning-${state}`;
+  const section = model.floors.flatMap(({windows}, level)=>windows.flatMap((room,column)=>
+    room && indoor.has(room.kind) ? [{room,column,level}] : []));
+  const catRoom = cat && section.find(({room})=>room.kind==="woonkamer");
+  return <div className="dollhouse" data-cutaway={state} data-room-interior={style}>
+    <img key={state} className="dollhouseImage" src={sources+"-480.webp"}
+      srcSet={sources+"-480.webp 480w, "+sources+"-880.webp 880w"}
+      sizes="(max-width: 540px) 100vw, 600px" width="480" height="480" alt="" onError={failed}/>
+    {!open && <SceneWeather cloud={sky}/>}
+    {open ? <>
+      <svg className="dollhouseLayers" viewBox="0 0 100 100" aria-hidden="true">
+        {modern && <FloorPattern id={floor}/>}
+        {section.map(({room,column,level})=>{
+          const x = column===0 ? 21 : 48;
+          const y = level===0 ? 31 : 57;
+          return <g key={room.id} transform={`translate(${x} ${y})`}>
+            {style!=="basis" &&
+              <path d="M0 6l10 3h13v14H10L0 26Z" fill={paint.wall} opacity={modern?".63":".46"}/>}
+            {modern && <>
+              <path d="M0 25l9-3h14v4H0Z" fill={`url(#${floor})`}/>
+              {room.kind==="woonkamer" && <path d="M13 10h10v11H13Z" fill="#866748" stroke="#594738" strokeWidth=".2"/>}
+              {room.kind==="woonkamer" && <path d="M14.5 13h6.6v4.7h-6.6Z" fill="#242325"/>}
+            </>}
+            <g transform="translate(1 7) scale(.21)"><Furnishing kind={room.kind}/></g>
+          </g>;
+        })}
+      </svg>
+      {catRoom && <div className="dollhouseCat" style={{left:catRoom.column===0?"28%":"55%",top:catRoom.level===0?"53%":"79%"}}>
+        <SceneTabby/>
+      </div>}
+      {section.map(({room,column,level})=><div key={room.id} className="dollhouseAnchor"
+        style={{left:column===0?"34%":"59%",top:level===0?"48%":"73%"}}>
+        {plant(room)}
+        <button className="dollhouseTarget" data-room-progress={progress(room.id)}
+          type="button" aria-label={room.name} aria-description={progress(room.id)==="confirmed"?"Beurt afgerond":undefined} onClick={()=>onRoom(room.id)}><span aria-hidden="true"/></button>
+      </div>)}
+    </> : <button type="button" className="dollhouseEnter" onClick={onOpen}>
+      <span><ArrowUpRight aria-hidden="true"/>Bekijk binnen</span>
+    </button>}
+  </div>;
+}

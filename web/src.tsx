@@ -1,6 +1,6 @@
 import { roomIDs, rooms } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
-import { houseProjection } from "./houseProjection";
+import { hasPaintedHouse, houseProjection } from "./houseProjection";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
 import type { HouseholdLayout } from "./features/household-layout";
@@ -13,7 +13,7 @@ import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./fea
 import { AccountAccess } from "./features/account";
 import { Now, levels, available, type Budget } from "./now";
 import {
-  BookOpen, Droplet, Store, House, Flower2, CalendarDays, HardDrive,
+  BookOpen, Droplet, Store, House, Flower2, CalendarDays, HardDrive, Compass,
   LogOut,
   History,
   Plus,
@@ -197,6 +197,7 @@ function App() {
   const roomEntry = useRef<HTMLButtonElement>(null);
   const exploreEntry = useRef<HTMLButtonElement>(null);
   const [exploreRoom, setExploreRoom] = useState("");
+  const [exploreCutaway, setExploreCutaway] = useState(false);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
     setTaskRoute(undefined);
@@ -861,7 +862,7 @@ function App() {
                 setSceneSelection({room:chosen.id,object:value});
                 expandRoomTasks(!!value);
               }}
-              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} physicalFloors={physicalFloors} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} paintedPilot={!!physicalHouse && hasPaintedHouse(physicalHouse)} physicalFloors={physicalFloors} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
           </Suspense>
         </SceneBoundary>}
       <div className="exploreTasks">
@@ -1209,9 +1210,10 @@ function App() {
               </Sheet>
             )}
             {(sheet === "explore" || exploringRoom) && state.layout && (
-              <Sheet fullscreen title={currentExploreRoom?.name ?? "Je woning"} message={message}
-                close={closeExplore} back={currentExploreRoom ? () => open("explore") : undefined}
-                backLabel="Terug naar de woning" cancel={currentExploreRoom ? () => open("explore") : closeExplore}>
+              <Sheet fullscreen title={currentExploreRoom?.name ?? (exploreCutaway ? "Binnen in je woning" : "Je woning")} message={message}
+                close={closeExplore} back={currentExploreRoom ? () => open("explore") : exploreCutaway ? () => setExploreCutaway(false) : undefined}
+                backLabel={currentExploreRoom ? "Terug naar de woning" : "Terug naar buiten"}
+                cancel={currentExploreRoom ? () => open("explore") : exploreCutaway ? () => setExploreCutaway(false) : closeExplore}>
                 <div className="exploreStage" key={currentExploreRoom?.id ?? "woning"}>
                   {currentExploreRoom ? roomContent(state, currentExploreRoom, "explore-room") : (() => {
                     const enter = (id: string) => {
@@ -1224,8 +1226,8 @@ function App() {
                     </div>;
                     return <SceneBoundary fallback={roomList}>
                       <Suspense fallback={roomList}>
-                        <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} garden={state.garden} openRoom={enter}
-                          focusRoom={exploreRoom} showAll/>
+                        <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} garden={state.garden} tasks={state.tasks} openRoom={enter}
+                          focusRoom={exploreRoom} cutaway={exploreCutaway} onOpenCutaway={()=>setExploreCutaway(true)} showAll/>
                       </Suspense>
                     </SceneBoundary>;
                   })()}
@@ -1280,7 +1282,7 @@ function App() {
               </Suspense></Sheet>
             )}
             {sheet === "shop" && state.garden?.Visible && state.garden.Shop && (
-              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><Suspense fallback={<p role="status">Tuincentrum openen…</p>}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Suspense></Sheet>
+              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><Suspense fallback={<p role="status">Tuincentrum openen…</p>}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend} rooms={taskRooms}/></Suspense></Sheet>
             )}
             {sheet === "realPlants" && state.garden?.Visible && state.garden.Shop && (
               <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Echte planten" close={close} message={message}><Suspense fallback={<p role="status">Planten openen…</p>}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Suspense></Sheet>
@@ -1695,8 +1697,9 @@ function App() {
                     }}><House aria-hidden="true"/>Kamertaken</button>
                     {state.layout && <button ref={exploreEntry} type="button" className="option" aria-haspopup="dialog" onClick={() => {
                       setExploreRoom("");
+                      setExploreCutaway(false);
                       open("explore");
-                    }}>Verken je huis</button>}
+                    }}><Compass aria-hidden="true"/>Verken je huis</button>}
                   </div>
                 )}
                 {view === "Vandaag" && !history && state.garden?.Visible && (

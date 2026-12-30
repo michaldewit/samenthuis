@@ -109,6 +109,26 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await dwelling.getByRole("button",{name:"Sluiten",exact:true}).tap();
   await expect(explore).toBeFocused();
 
+  await page.getByLabel("Beheer, Ada", {exact:true}).tap();
+  await page.getByRole("button",{name:"Woning indelen",exact:true}).tap();
+  await page.getByText("Uiterlijk van de gevel",{exact:true}).tap();
+  await page.getByLabel("Gevelstijl",{exact:true}).selectOption("jaren30");
+  await page.getByRole("button",{name:"Woning opslaan",exact:true}).tap();
+  await expect(page.locator('form[data-layout-revision="2"]')).toBeVisible();
+  await page.getByRole("dialog").getByRole("button",{name:"Sluiten",exact:true}).tap();
+  await explore.tap();
+  await page.getByRole("button",{name:"Bekijk binnen",exact:true}).tap();
+  const cutaway = page.locator('[data-cutaway="open"]');
+  await expect(cutaway).toBeVisible();
+  await expect(cutaway.locator("img")).toBeVisible();
+  await cutaway.getByRole("button",{name:"Woonkamer",exact:true}).tap();
+  const living = page.getByRole("dialog",{name:"Woonkamer",exact:true});
+  await expect(living.locator('.roomSceneArt img[src*="woonkamer-casco"]')).toBeVisible();
+  await living.getByRole("button",{name:"Terug naar de woning",exact:true}).tap();
+  await page.getByRole("button",{name:"Terug naar buiten",exact:true}).tap();
+  await page.getByRole("dialog",{name:"Je woning",exact:true}).getByRole("button",{name:"Sluiten",exact:true}).tap();
+  await expect(explore).toBeFocused();
+
   const growthSettings = async (tab, name) => {
     await tab.getByLabel("Beheer, " + name).tap();
     await tab.getByText("Plantconditie en de kat", { exact: true }).tap();
