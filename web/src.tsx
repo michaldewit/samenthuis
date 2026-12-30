@@ -788,6 +788,10 @@ function App() {
   const layout = state?.layout;
   const physicalHouse = layout?.skins?.[layout.dwelling] ? houseProjection(layout) : undefined;
   const illustratedHouse = physicalHouse && paintedHouse(physicalHouse);
+  const masterRooms = new Set(illustratedHouse?.id==="proefwoning" ? ["woonkamer","keuken"].flatMap(kind=>{
+    const room = physicalHouse?.rooms.find(item=>item.kind===kind && item.level===0);
+    return room ? [room.id] : [];
+  }) : []);
   const streetHome = household && {
     physical:physicalHouse,
     planted:new Set(household.Objects.filter(item=>item.Kind==="plant" && item.Slot.startsWith("v:")).map(item=>item.Slot)),
@@ -874,7 +878,7 @@ function App() {
                 setSceneSelection({room:chosen.id,object:value});
                 expandRoomTasks(!!value);
               }}
-              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={illustratedHouse?.id==="proefwoning" && physicalHouse?.rooms.find(room=>room.kind===chosen.kind && room.level===0)?.id===chosen.id} physicalFloors={physicalFloors} physicalRooms={taskRooms} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={masterRooms.has(chosen.id)} physicalFloors={physicalFloors} physicalRooms={taskRooms} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
           </Suspense>
         </SceneBoundary>}
       <div className="exploreTasks">
@@ -1294,7 +1298,7 @@ function App() {
               </Suspense></Sheet>
             )}
             {sheet === "shop" && state.garden?.Visible && state.garden.Shop && (
-              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><Suspense fallback={<p role="status">Tuincentrum openen…</p>}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend} rooms={taskRooms}/></Suspense></Sheet>
+              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><Suspense fallback={<p role="status">Tuincentrum openen…</p>}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend} rooms={taskRooms} masterRooms={masterRooms}/></Suspense></Sheet>
             )}
             {sheet === "realPlants" && state.garden?.Visible && state.garden.Shop && (
               <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Echte planten" close={close} message={message}><Suspense fallback={<p role="status">Planten openen…</p>}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Suspense></Sheet>

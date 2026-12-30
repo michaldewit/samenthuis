@@ -64,3 +64,5 @@ Het hoofdbeeld legt de meetruimte vast, met x naar rechts en y naar beneden. De 
 - Controleer het casco dicht en open, originele afwerking en Modern 2020, en beide kameruitsneden naast elkaar. Gebruik 360, 400 en een breed scherm. Loop het pad van Vandaag naar echte beurt, terug en opnieuw naar kamer. Controleer ongebruikte vakken, offline taak en plant in overzicht en detail.
 
 De beeldgenerator in deze omgeving biedt geen expliciete modelkeuze. Gebruik voor perspectiefgevoelige hoofdplaten de beschikbare beeldgeneratie met één gezamenlijk ontwerp. Eenvoudige materiaalcorrecties en ankers blijven lokaal herbruikbaar. Neem geen door de maker onbevestigde modelnaam op.
+
+Voor het gedeelde camerabeeld hebben de blauwe keramiekpot, kleipot en gieter een transparant geschilderd object met zichtbare bovenkant en een eigen contactschaduw. De canvasvoet ligt op het fysieke anker. Beide renderers gebruiken hetzelfde bestand, en de winkel zet de voorvertoning op het gekozen kameranker. De beelden veranderen eigendom en aankoopregels niet. De bestaande illustratie blijft beschikbaar bij een ontbrekend bestand.
