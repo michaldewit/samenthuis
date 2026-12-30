@@ -24,7 +24,28 @@ export function tasksInRoom<Task extends RoomTask>(tasks: readonly Task[], room:
     : !!task.template && roomTemplates[room].includes(task.template));
 }
 
+export function tasksInPhysicalRoom<Task extends RoomTask>(tasks: readonly Task[], physicalId: string, legacyId?: string) {
+  const legacy = Object.keys(roomIDs).find(room => roomIDs[room] === legacyId);
+  const fallback = new Set(legacy ? tasksInRoom(tasks, legacy) : []);
+  return tasks.filter(task => task.binding ? task.binding.roomId === physicalId : fallback.has(task));
+}
+
 const glowDuration = 90_000;
+
+export function useRoomConfirmationTime(confirmed: readonly number[]) {
+  const [, tick] = useState(0);
+  const now = Date.now();
+  const next = confirmed.reduce((earliest, at) => {
+    const expiry = at + glowDuration;
+    return at > 0 && expiry > now ? Math.min(earliest, expiry) : earliest;
+  }, Infinity);
+  useEffect(() => {
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => tick(value => value + 1), next - Date.now());
+    return () => clearTimeout(timer);
+  }, [next]);
+  return now - glowDuration;
+}
 
 export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiting, openTask, expanded, plain = false }: {
   tasks: readonly RoomTask[];
@@ -38,7 +59,7 @@ export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiti
   plain?: boolean;
 }) {
   const relevant = unassigned ?? (physicalId
-    ? tasks.filter(task => task.binding ? task.binding.roomId === physicalId : tasksInRoom([task], room).length > 0)
+    ? tasksInPhysicalRoom(tasks, physicalId, roomIDs[room])
     : tasksInRoom(tasks, room));
   const summary = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -48,18 +69,11 @@ export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiti
   open.sort((a, b) => a.due - b.due);
   const confirmed = relevant.reduce((latest, task) =>
     task.status === "done" ? Math.max(latest, task.confirmedAt ?? 0) : latest, 0);
-  const expires = confirmed + glowDuration;
-  const [, tick] = useState(0);
-  const remaining = expires - Date.now();
-  useEffect(() => {
-    if (!confirmed || remaining <= 0) return;
-    const timer = window.setTimeout(() => tick(value => value + 1), remaining);
-    return () => clearTimeout(timer);
-  }, [confirmed, remaining]);
+  const recentAfter = useRoomConfirmationTime([confirmed]);
 
   return <div className="roomWork">
     <div role="status" className="roomWorkStatus">
-      {confirmed > 0 && remaining > 0 && <span className={plain ? undefined : "roomGlow"}>
+      {confirmed > 0 && confirmed > recentAfter && <span className={plain ? undefined : "roomGlow"}>
         {!plain && <Sparkles aria-hidden="true" />}
         <span className={plain ? undefined : "roomStatusText"}>Taak afgerond in deze ruimte</span>
       </span>}

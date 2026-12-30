@@ -86,6 +86,9 @@ try {
   await a.getByRole("dialog",{name:roomLabel,exact:true}).waitFor();
   await showRoom(a,"keuken");
   await showRoom(b,"keuken");
+  const prop = page => page.locator('.roomPropConfirmation[data-kind="vaatwasser"]');
+  assert.equal(await prop(a).count(), 0);
+  assert.equal(await prop(b).count(), 0);
   const ring = a.locator(".roomRing").first();
   await ring.waitFor();
   assert.ok(await ring.evaluate(el=>el.getBoundingClientRect().width>=44 && el.getBoundingClientRect().height>=44));
@@ -102,11 +105,25 @@ try {
   await button(a,"Afronden").click();
   await a.locator(".roomWork").getByText("Wacht op synchronisatie",{exact:true}).waitFor();
   assert.notEqual((await snapshot(b)).tasks.find(t=>t.id===turn.id).status,"done");
+  assert.equal(await prop(a).count(), 0);
+  assert.equal(await prop(b).count(), 0);
   if (images) await a.screenshot({path:images+"/verken-keuken-offline-360.png"});
   await offline.setOffline(false);
   await a.locator(".roomCompletion").getByText(/druppels voor je plant/).waitFor();
   await b.getByRole("button", {name:"Vaatwasser, 1 open beurten", exact:true}).waitFor();
   assert.equal((await snapshot(b)).tasks.find(t=>t.id===turn.id).status,"done");
+  await prop(a).waitFor();
+  await prop(b).waitFor();
+  assert.equal(await prop(b).evaluate(el=>el.getAnimations().length),0);
+  assert.equal(await b.locator(".roomSceneArt").getAttribute("data-confirmed"), "false");
+  if (images) await b.screenshot({path:images+"/verken-voorwerp-bevestigd-400.png"});
+  await a.locator(".roomCompletion").getByRole("button",{name:"Ongedaan maken",exact:true}).click();
+  await prop(a).waitFor({state:"detached"});
+  await prop(b).waitFor({state:"detached"});
+  await b.getByRole("button",{name:"Vaatwasser, 2 open beurten",exact:true}).waitFor();
+  await turnButton.click();
+  await button(a,"Afronden").click();
+  await prop(b).waitFor();
   const confirmed = await snapshot(a);
   const personal = confirmed.garden.Book.Plants.find(p=>p.Source==="starter" && p.Seat===confirmed.garden.Seat);
   const plant = confirmed.garden.House.Objects.find(p=>p.ID===personal.ID);
@@ -151,9 +168,10 @@ try {
   const times = execFileSync("python3", ["-c", `
 import sqlite3,sys
 db=sqlite3.connect(sys.argv[1])
-print(db.execute("select count(*) from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id=?", (sys.argv[2],)).fetchone()[0])
+print(db.execute("select count(*) from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id=? and c.undone_at is null", (sys.argv[2],)).fetchone()[0])
 `, process.env.ST_DB,turn.id], {encoding:"utf8"}).trim();
   assert.equal(times,"1");
+
   console.log("OK twee kamers, echte offline taak, eenmaal groei, plantplaatsing/undo, SSE en koude asset-terugval");
 } finally {
   await browser.close();
