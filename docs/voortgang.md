@@ -160,3 +160,29 @@ Baseline `242391f7e296288cbb9cebc73fad287ad981cc2c`. #39 en #40 zijn samengevoeg
 - **Fysieke proefweek.** Bewijs buiten CI blijft nodig voor gebruik door twee bewoners, plaatselijke wifi/HTTPS, installeren en heropenen via het beginscherm, feitelijke Web Push-rechten en -levering, processluiting en batterijbesparing, opslagverlies en of de taakverdeling in de praktijk werkt. De fysieke proef toetst de pilot voor gebruik.
 
 [Woningontwerp](huis-2-5d.md), [bouw- en kunstmatrix](huis-scènes.md) en [objectcatalogus](huis-objectcatalogus.md) zijn de ontwerpcheckpoint. Eerstvolgende implementatie is een afzonderlijke keuken-/woonkamerpilot met twee echte kamerinstanties en één taak→druppels→groei→plaatsing-reis, corrupt-asset-terugval en de migratieregressie voor twee slaapkamers. Productie van de bredere kunstmatrix volgt pas na bruikbare pilot.
+
+### Pilotcheckpoint — eigen identiteit voor kamers
+
+Schema 20 is de eerste pilotstap. Het bewaart woonlagen en kamerinstanties, inclusief een aparte alias voor bestaande kamertaken. Kamertaken is nog steeds dezelfde ingang en gebruikt de actieve instantie-ID voor selectie en terugkeer. De oorspronkelijke semantische koppeling blijft bij de oude instantie volgens de alias. Een tweede kamer met hetzelfde type erft die taken niet. Het terugzetten van schema 19 legt de layout additief aan naast bestaande geschiedenis, opdrachten, planten en bezit.
+
+Volgende stap in deze pilot is een bevestigde objectkoppeling en één eerste keuken-/woonkamerrenderer langs dezelfde taakdetails. De configurator, plaatsingsaliassen voor nieuwe fysieke slots, online bewerken/archiveren via de app, volledige offline archiveringsproef en de complete taak→druppels→groei→plaatsing-reis zijn nog open. De huidige wereld en de #38-taakroute blijven beschikbaar.
+
+### Pilotcheckpoint — bevestigde taak-voorwerpkoppeling
+
+Schema 21 bewaart per taaksjabloon een expliciet gekozen fysieke kamer en optioneel een stabiel voorwerp-ID. De versie van het sjabloon en het bestaande ontvangstbewijs beschermen gelijktijdig opslaan en herhalen. Taaksjablonen toont lokale Nederlandse woordvoorstellen uit `data/taakobjecten.json` voor de eerste pilotscope. Een voorstel wordt pas bewaard na expliciete ruimte-/voorwerpkeuze en opslaan. Een eigen voorwerp kan, evenals een keuze voor alleen de ruimte. De query van gewone beurten bewaart de bevestigde link op het planmoment. Oude snapshots behouden hun eerdere betekenis. T47 blijft één beurt en één beloningsbron, met één fysieke locatie voor nieuw geproduceerde beurten wanneer een primaire link is bevestigd.
+
+Volgende stap: bouw de minimale keuken- en woonkamerscène met dezelfde fysieke kamer- en voorwerp-ID's als Kamertaken. Toon gekoppelde open beurten in een toegankelijk contextpaneel, bevestig via bestaand taakdetail en volg serverbevestiging tot echte plantplaatsing. Voeg daarna herconfiguratie, expliciet herkoppelen van open beurten en de volledige offline archiveringstest toe. De contractproef gebruikt synthetische kamers en de eerste objectsoorten, dus de volledige runtimecatalogus en art-atlas volgen na de geïntegreerde pilot.
+
+### Pilotcheckpoint — woning indelen en ruimtes archiveren
+
+Via **Beheer → Woning indelen** staan woningtype, aantal woonlagen en ruime-aantallen in één bevestigde, versiegebonden wijziging (schema 22). Dit verandert geen taakplanning of beloning. Om een bestaande fysieke kamer te archiveren moet de bewoner de kamers expliciet bevestigen. Open beurten zonder andere actieve koppeling staan in **Kamertaken → Niet toegewezen**. Herstellen maakt hetzelfde ID weer actief. De 360/400px-proef controleert echte offline afronding nadat de andere bewoner de keuken heeft gearchiveerd, één afronding en groeibron, undo en herstel van dezelfde ruimte. De objectsuggestieproef controleert expliciete bewaring en een ongewijzigde oude taakmomentopname.
+
+De oorspronkelijke objectcheckpoint miste een expliciete bronkopie in de Docker-browserlaag en had een te strenge locator bij het voorwerpveld. De buildcontext en locator zijn gecorrigeerd. Volgende stap is de kleine geïllustreerde kamer en directe plantplaatsing.
+
+### Pilotcheckpoint — taakroute en plantplaatsing in de kamer
+
+**Vandaag → Kamertaken** opent keuken en woonkamer met optionele, lokale WebP-illustraties. Gekoppelde voorwerpen hebben eigen hotspots én dezelfde bediening in de toegankelijke lijst. Het taakdetail gebruikt de bestaande wachtrij, ontvangstbewijzen en groeiboeking. Daarom verandert de afgeleide toestand pas na bevestiging. **Beheer → Woning indelen → Bekijk je woning** toont de actieve kamers per woonlaag. Ongebruikte gevelvakken zijn decoratief en hebben geen focus of klikactie.
+
+In beide kamers is een betrouwbare plantplek gekoppeld aan de fysieke kamer-ID. Plaatsen, wisselen, bewaren en undo lopen via de huisrevisie en bestaande eigendomsregels. Bij archivering wordt een plaatsing als opgeslagen getoond, terwijl de relatie met de oorspronkelijke fysieke kamer bewaard blijft. Herstellen toont weer dezelfde plant op dezelfde plek. De huidige 3D-route en de taakroute blijven toegankelijk.
+
+De lokale Chromium-proef op 360/400 px toont een offline taak via de vaatwasser, één groeibron bij synchronisatie, de plant direct in de woonkamer bij beide bewoners en verplaatsing ongedaan maken. Een koude browser haalt geen scènebeelden op bij starten en offline heropenen. Bij HTTP 503 op de scène blijft de volledige takenroute beschikbaar. De twee 800px-afbeeldingen zijn elk minder dan 94 kB. De appschil laadt de kamerchunk en illustraties op aanvraag. Artwork voor de overige ruimtes, volledige stijlen/weer/kat, een bredere objectcatalogus en vergelijking met de bestaande renderer volgen als aparte incrementen. Verwijderen van oude 3D-code blijft geblokkeerd tot bewezen parity.

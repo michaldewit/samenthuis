@@ -3,6 +3,7 @@ import { CloudChip, type Cloud } from "../clouds";
 import { date, Sheet, Tile } from "../ui";
 
 export type Task = {
+  binding?: { roomId: string; objectId?: string | null; kind: string; label?: string } | null;
   confirmedAt?: number | null;
   dropsMax?: number;
   dropsEarned?: number | null;

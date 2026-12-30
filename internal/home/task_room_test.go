@@ -74,7 +74,7 @@ func TestTaskRoomPreservesExistingOccurrences(t *testing.T) {
 func TestTaskRoomRestoresSchema17(t *testing.T) {
 	h := household(t)
 	h.act(h.a, Action{Kind: "extra", Target: "T01"})
-	if _, err := h.d.Exec("alter table task drop column room; pragma user_version=17"); err != nil {
+	if _, err := h.d.Exec(dropLayoutForUpgradeFixture + "alter table task drop column room; pragma user_version=17"); err != nil {
 		t.Fatal(err)
 	}
 	backup := filepath.Join(t.TempDir(), "schema17.db")

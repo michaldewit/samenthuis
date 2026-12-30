@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/michaldewit/samenthuis/data"
@@ -42,6 +43,7 @@ func readRoomSlots() []Slot {
 
 type HouseObject struct {
 	ID, Name, Kind, Model, Slot string
+	ArchivedSlot                string `json:",omitempty"`
 	Seat                        int
 	FloorFurniture              bool
 }
@@ -83,10 +85,11 @@ func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) 
 	}
 	anniversary := time.UnixMilli(since).In(zone).AddDate(1, 0, 0)
 	h.Anniversary = !now.Before(anniversary) && now.In(zone).Month() == anniversary.Month() && now.In(zone).Day() == anniversary.Day()
-	rows, err := d.Query(`select i.id,i.name,i.kind,i.model,i.seat,coalesce(p.slot,'')
+	rows, err := d.Query(`select i.id,i.name,i.kind,i.model,i.seat,coalesce(p.slot,''),coalesce(r.archived,0)
  from (select s.id,case when s.source='starter' then g.name else s.name end as name,
  'plant' as kind,s.species as model,s.seat from specimen s join plant g using(seat) where not s.archived
  union all select d.id,coalesce((select title from garden_project p where 'project-'||p.id=d.item),''),'decor',d.item,d.seat from decoration d) i left join house_placement p on p.item=i.id
+ left join household_room r on p.slot='v:'||r.id
  where i.kind='plant' or i.seat in (0,?) or p.slot is not null order by i.kind desc,i.id`, seat)
 	if err != nil {
 		return nil, err
@@ -94,7 +97,8 @@ func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) 
 	defer rows.Close()
 	for rows.Next() {
 		var o HouseObject
-		if err = rows.Scan(&o.ID, &o.Name, &o.Kind, &o.Model, &o.Seat, &o.Slot); err != nil {
+		var archived bool
+		if err = rows.Scan(&o.ID, &o.Name, &o.Kind, &o.Model, &o.Seat, &o.Slot, &archived); err != nil {
 			return nil, err
 		}
 		if o.Name == "" {
@@ -108,6 +112,9 @@ func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) 
 			} else {
 				o.Name = decorNames[o.Model]
 			}
+		}
+		if archived {
+			o.ArchivedSlot, o.Slot = o.Slot, ""
 		}
 		o.FloorFurniture = o.Kind == "decor" && slices.Contains(gardenCatalogue.FloorFurniture, o.Model)
 		h.Objects = append(h.Objects, o)
@@ -194,18 +201,27 @@ func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
 			return 403
 		}
 		if a.Title != "opslag" {
-			pos := slices.IndexFunc(slots, func(s Slot) bool { return s.ID == a.Title })
-			if pos >= 0 {
-				if slots[pos].Gate > mature {
-					return 409
-				}
-			} else {
-				chapters, err := worldProgress(tx, mature)
-				if err != nil {
+			if room, window := strings.CutPrefix(a.Title, "v:"); window {
+				if err := tx.QueryRow("select 1 from household_room where id=? and archived=0 and kind in ('keuken','woonkamer')", room).Scan(new(int)); err != nil {
+					if err == sql.ErrNoRows {
+						return 409
+					}
 					return 503
 				}
-				if _, allowed := chapterSlot(chapters, a.Title); !allowed {
-					return 409
+			} else {
+				pos := slices.IndexFunc(slots, func(s Slot) bool { return s.ID == a.Title })
+				if pos >= 0 {
+					if slots[pos].Gate > mature {
+						return 409
+					}
+				} else {
+					chapters, err := worldProgress(tx, mature)
+					if err != nil {
+						return 503
+					}
+					if _, allowed := chapterSlot(chapters, a.Title); !allowed {
+						return 409
+					}
 				}
 			}
 			destination = sql.NullString{String: a.Title, Valid: true}

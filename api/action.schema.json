@@ -222,6 +222,51 @@
     },
     {
       "properties": {
+        "Kind": { "const": "layoutSave" },
+        "Version": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "Layout": {
+          "type": "object",
+          "properties": {
+            "dwelling": { "type": "string", "maxLength": 32 },
+            "levels": { "type": "integer", "minimum": 1, "maximum": 3 },
+            "counts": {
+              "type": "object", "maxProperties": 6,
+              "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 6 }
+            },
+            "confirmArchive": { "type": "boolean" }
+          },
+          "required": ["dwelling", "levels", "counts"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["Kind", "Version", "Layout"]
+    },
+    {
+      "properties": {
+        "Kind": { "const": "layoutRestore" },
+        "Version": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+      },
+      "required": ["Kind", "Version"]
+    },
+    {
+      "properties": {
+        "Kind": { "const": "bindObject" },
+        "Version": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "Binding": {
+          "type": "object",
+          "properties": {
+            "roomId": { "type": "string", "maxLength": 80 },
+            "kind": { "type": "string", "maxLength": 40 },
+            "label": { "type": "string", "maxLength": 80 }
+          },
+          "required": ["roomId", "kind"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["Kind", "Version", "Binding"]
+    },
+    {
+      "properties": {
         "Kind": {
           "enum": [
             "edit"

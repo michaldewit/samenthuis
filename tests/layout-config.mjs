@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { chromium } from "../web/node_modules/playwright/index.mjs";
+import { signInFixture } from "./fixture-login.mjs";
+
+const origin = process.env.ST_ORIGIN;
+assert.equal(origin, "http://127.0.0.1:18080");
+assert.match(process.env.ST_DB, /\/tmp\.[A-Za-z0-9]+\/live\.db$/);
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const snapshot = async page => await (await page.request.get(origin + "/api/v1/snapshot")).json();
+const start = page => page.locator("article").filter({hasText:"Vaatwasser uitruimen"}).first();
+const refresh = async (page, predicate) => {
+  for (let i=0; i<40; i++) {
+    const state = await snapshot(page);
+    if (predicate(state)) return state;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.fail("De server heeft de verwachte toestand niet bevestigd");
+};
+
+try {
+  const residents = [];
+  for (const [name, width] of [["Ada",360],["Bo",400]]) {
+    const page = await browser.newPage({ viewport:{width,height:850}, reducedMotion:"reduce" });
+    await page.goto(origin);
+    await signInFixture(page,name);
+    await button(page,"Kamertaken").waitFor();
+    residents.push(page);
+  }
+  const [a,b] = residents;
+  await a.context().setOffline(true);
+  await start(a).locator("button.check").click();
+  await a.getByText(/Lokaal opgeslagen.*1 wachtend/).waitFor();
+  await button(b,"Beheer, Bo").click();
+  await button(b,"Woning indelen").click();
+  await b.getByLabel("Woningtype",{exact:true}).selectOption("hoekwoning");
+  await b.getByLabel("Aantal woonlagen",{exact:true}).selectOption("3");
+  await b.getByLabel("Aantal keuken",{exact:true}).selectOption("0");
+  await b.getByLabel("Aantal slaapkamer",{exact:true}).selectOption("2");
+  await b.getByRole("checkbox",{name:/Archiveer Keuken/}).check();
+  await button(b,"Woning opslaan").click();
+  const updated = await refresh(b,s => s.layout.revision === 2);
+  const bedrooms = updated.physicalRooms.filter(o => o.kind === "slaapkamer");
+  assert.equal(new Set(bedrooms.map(o=>o.id)).size,2);
+  assert.equal(updated.layout.levels,3);
+  assert.equal(updated.layout.dwelling,"hoekwoning");
+  assert.equal(updated.physicalRooms.some(o=>o.id==="legacy-keuken"),false);
+  await button(b,"Bekijk je woning").click();
+  const facade = b.locator(".roomFacade");
+  await facade.waitFor();
+  assert.equal(await facade.getByRole("group").count(),3);
+  assert.ok(await facade.locator(".roomFacadeSpare[aria-hidden=true]").count());
+  assert.equal(await facade.locator(".roomFacadeSpare[tabindex], button.roomFacadeSpare").count(),0);
+  await facade.getByRole("button",{name:"Slaapkamer 2",exact:true}).click();
+  assert.equal(await b.getByRole("combobox",{name:"Ruimte"}).inputValue(),bedrooms.find(room=>room.name==="Slaapkamer 2").id);
+  await button(b,"Sluiten").click();
+  await button(b,"Kamertaken").click();
+  await b.getByRole("combobox",{name:"Ruimte"}).selectOption("niet-toegewezen");
+  await b.locator(".roomWork summary").click();
+  await button(b,"Vaatwasser uitruimen").waitFor();
+  await a.context().setOffline(false);
+  await refresh(b,s => s.tasks.find(t=>t.id==="start")?.status === "done");
+  const count = query => execFileSync("python3",["-c",`import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute(sys.argv[2]).fetchone()[0])`,process.env.ST_DB,query],{encoding:"utf8"}).trim();
+  assert.equal(count("select count(*) from completion where occurrence_id='start'"),"1");
+  assert.equal(count("select count(*) from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id='start'"),"1");
+  await button(a,"Ongedaan maken").click();
+  await refresh(b,s => s.tasks.find(t=>t.id==="start")?.status === "open");
+  await button(b,"Sluiten").click();
+  await button(b,"Beheer, Bo").click();
+  await button(b,"Woning indelen").click();
+  await b.getByText("Gearchiveerde ruimtes (1)",{exact:true}).click();
+  await button(b,"Herstel Keuken").click();
+  await refresh(b,s => s.physicalRooms.some(o=>o.id==="legacy-keuken"));
+  console.log("OK woningkeuzes, dubbele slaapkamers, offline replay/undo en herstel van dezelfde keuken");
+} finally {
+  await browser.close();
+}

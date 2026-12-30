@@ -38,7 +38,7 @@ func TestCloudReplayAndCarry(t *testing.T) {
 		t.Fatal(got)
 	}
 	// Exercise an actual schema-14 backup through restoration and startup.
-	if _, err := h.d.Exec("alter table house_state drop column facade; alter table house_state drop column facade_version; alter table growth_source drop column boost; alter table growth_source drop column percent; alter table task drop column room; pragma user_version=13"); err != nil {
+	if _, err := h.d.Exec(dropLayoutForUpgradeFixture + "alter table house_state drop column facade; alter table house_state drop column facade_version; alter table growth_source drop column boost; alter table growth_source drop column percent; alter table task drop column room; pragma user_version=13"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := h.d.Exec(db.Clouds); err != nil {
@@ -53,6 +53,13 @@ func TestCloudReplayAndCarry(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := h.d.Exec(db.Sun + db.Facade + db.TaskRoom); err != nil {
+		t.Fatal(err)
+	}
+	// The rest of this test also replays against the original database.
+	if err := migrateLayout(h.d); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.d.Exec(db.TaskObject + db.LayoutLevels); err != nil {
 		t.Fatal(err)
 	}
 	if err := Copy(backup, target, true); err != nil {

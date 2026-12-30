@@ -9,10 +9,12 @@ import (
 )
 
 type Action struct {
-	Targets                           []string `json:",omitempty"`
-	Room                              *string  `json:",omitempty"`
-	Physical                          string   `json:",omitempty"`
-	Rule                              *Rule    `json:",omitempty"`
+	Layout                            *layoutChange  `json:",omitempty"`
+	Binding                           *objectBinding `json:",omitempty"`
+	Targets                           []string       `json:",omitempty"`
+	Room                              *string        `json:",omitempty"`
+	Physical                          string         `json:",omitempty"`
+	Rule                              *Rule          `json:",omitempty"`
 	At                                int64
 	Title, Load, From, Through        string
 	Minutes, Other                    *int
@@ -139,6 +141,10 @@ func growthEffects(kind string) growthEffect {
 
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	switch a.Kind {
+	case "layoutSave", "layoutRestore":
+		return changeLayout(tx, a)
+	case "bindObject":
+		return bindTaskObject(tx, a)
 	case "growthPreference":
 		return changeGrowthPreference(tx, actor, a, now)
 	case "memoryStar":

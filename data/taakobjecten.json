@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "objects": [
+    {"id":"vaatwasser","label":"Vaatwasser","rooms":["keuken"],"words":["vaatwasser","afwasmachine"]},
+    {"id":"aanrecht","label":"Aanrecht","rooms":["keuken"],"words":["aanrecht","werkblad","keukenblad"]},
+    {"id":"eettafel","label":"Eettafel","rooms":["keuken","woonkamer"],"words":["eettafel","tafel dekken","tafel"]},
+    {"id":"gootsteen","label":"Gootsteen","rooms":["keuken"],"words":["gootsteen","spoelbak","afvoerputje","wasbak"]},
+    {"id":"zitbank","label":"Zitbank","rooms":["woonkamer"],"words":["sofa","zitbank","bank"]},
+    {"id":"salontafel","label":"Salontafel","rooms":["woonkamer"],"words":["salontafel","bijzettafel","tafel"]},
+    {"id":"bed","label":"Bed","rooms":["slaapkamer"],"words":["bed","beddengoed","lakens","dekbed"]},
+    {"id":"wastafel","label":"Wastafel","rooms":["badkamer"],"words":["wastafel","wasbak"]},
+    {"id":"buitenruimte","label":"Buitenruimte","rooms":["balkon","tuin"],"words":["buitenruimte","balkon","tuin"]},
+    {"id":"tuinmeubels","label":"Tuinmeubels","rooms":["balkon","tuin"],"words":["tuinbank","tuinmeubels","bank"]}
+  ]
+}

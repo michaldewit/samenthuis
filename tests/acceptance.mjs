@@ -403,20 +403,30 @@ try {
   await dock.getByRole("button", { name: "Vandaag" }).click();
   await p.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
+    window.fixtureAborts = 0;
     IDBObjectStore.prototype.put = function (value, key) {
       const result = put.apply(this, arguments);
-      if (String(key).startsWith("queue:")) this.transaction.abort();
+      if (String(key).startsWith("queue:")) {
+        this.transaction.abort();
+        window.fixtureAborts++;
+      }
       return result;
     };
   });
   await dock.getByRole("button", {name:"Boodschappen"}).click();
-  await p.getByLabel("Product",{exact:true}).fill("Bewaar dit concept");
-  await p.getByLabel("Hoeveelheid").fill("3");
-  const addDraft = p.getByRole("button", { name: "Toevoegen", exact: true });
   await p.bringToFront();
-  await addDraft.focus();
-  await addDraft.press("Enter");
+  // Use native form submission so WebKit focus cannot swallow the abort fixture's Enter key.
+  const submitted = await p.locator(".addProduct").evaluate(form => {
+    form.elements.label.value = "Bewaar dit concept";
+    form.elements.qty.value = "3";
+    let submitted = false;
+    form.addEventListener("submit", () => { submitted = true; }, {once:true});
+    form.requestSubmit(form.querySelector("button"));
+    return submitted;
+  });
+  assert.equal(submitted,true,"Abortfixture verzond het geldige formulier");
   await text("Online opnieuw proberen").waitFor();
+  assert.equal(await p.evaluate(() => window.fixtureAborts), 1);
   assert.equal(await p.getByLabel("Product",{exact:true}).inputValue(),"Bewaar dit concept");
   assert.equal(await p.getByLabel("Hoeveelheid").inputValue(),"3");
   assert.equal(await p.getByText(/wachtend/).count(),0);

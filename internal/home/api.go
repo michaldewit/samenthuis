@@ -253,7 +253,7 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 		gardenVisible := gardenErr == nil && garden.Visible
 		var templates string
 		totals, err := balance(tx, time.Now())
-		if err != nil || tx.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'physical',physical,'room',room,'enabled',enabled,'care',category='Katten','by',(select m.name from completion c join occurrence o on o.id=c.occurrence_id join member m on m.id=c.performer join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null order by c.done_at desc limit 1),'last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
+		if err != nil || tx.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'physical',physical,'room',room,'binding',json(`+taskBindingSQL+`),'enabled',enabled,'care',category='Katten','by',(select m.name from completion c join occurrence o on o.id=c.occurrence_id join member m on m.id=c.performer join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null order by c.done_at desc limit 1),'last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
 			w.WriteHeader(503)
 			return
 		}
@@ -301,6 +301,11 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 				gardenVisible = false
 			}
 		}
+		layout, _ := householdLayout(tx) // The legacy picker remains usable if this projection fails.
+		var rooms []physicalRoom
+		if layout != nil {
+			rooms = layout.activeRooms()
+		}
 		var gardenView *Garden
 		if gardenErr == nil {
 			gardenView = &garden
@@ -308,6 +313,6 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 		w.Header().Set("Cache-Control", "private, no-store")
 		w.Header().Add("Vary", "X-SamenThuis-Snapshot")
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"historyBefore": historyBefore, "olderHistory": olderHistory, "garden": gardenView, "growthUnavailable": gardenErr != nil, "cloud": visibleCloud(now, gardenVisible), "absences": json.RawMessage(absences), "today": day(now), "plans": plans, "push": publicKey(), "templates": templateRows, "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": taskRows})
+		json.NewEncoder(w).Encode(map[string]any{"historyBefore": historyBefore, "olderHistory": olderHistory, "physicalRooms": rooms, "layout": layout, "garden": gardenView, "growthUnavailable": gardenErr != nil, "cloud": visibleCloud(now, gardenVisible), "absences": json.RawMessage(absences), "today": day(now), "plans": plans, "push": publicKey(), "templates": templateRows, "balance": json.RawMessage(totals), "items": json.RawMessage(items), "session": s, "tasks": taskRows})
 	}
 }

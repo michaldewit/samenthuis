@@ -2,6 +2,8 @@ import { roomIDs, rooms } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
+import { LayoutForm, type HouseholdLayout } from "./features/household-layout";
+import { TaskObjectForm, type ObjectBinding, type PhysicalRoom } from "./features/task-object";
 import { RoomTasks, tasksInRoom } from "./roomTasks";
 import { Neighbourhood } from "./facade";
 import { CloudChip, cloudNames, type Cloud } from "./clouds";
@@ -86,6 +88,7 @@ function careHint(t?: Template) {
     : "Nog geen bevestiging";
 }
 type Template = {
+  binding?: ObjectBinding | null;
   dropsMax?: number;
   by: string | null;
   id: string;
@@ -138,6 +141,8 @@ type State = {
     CSRF: string;
   };
   tasks: Task[];
+  physicalRooms?: PhysicalRoom[] | null;
+  layout?: HouseholdLayout | null;
 };
 const groups: [string, RegExp][] = [
   ["Groente en fruit", /appel|banaan|tomaat|wortel|sla|peer|komkommer|fruit/i],
@@ -146,6 +151,8 @@ const groups: [string, RegExp][] = [
   ["Overig", /.*/],
 ];
 const api = "/api/v1/";
+const RoomScene = lazy(() => import("./roomScene"));
+const RoomFacade = lazy(() => import("./roomScene").then(module => ({default: module.RoomFacade})));
 const Miniature = lazy(() => import("./miniature"));
 const HousePanel = lazy(() => import("./house"));
 const OutsidePanel = lazy(() => import("./outside"));
@@ -181,7 +188,9 @@ function App() {
   const [miniatureRoom,setMiniatureRoom]=useState("");
   const [taskRoute, setTaskRoute] = useState<{ id: string; origin: TaskOrigin }>();
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
-  const [taskRoom, chooseTaskRoom] = useState(rooms[0]);
+  const [taskRoom, chooseTaskRoom] = useState("");
+  const [sceneSelection, setSceneSelection] = useState<{ room: string; object?: string }>();
+  const [templateDraft, previewTemplate] = useState<{ id: string; title: string }>();
   const roomEntry = useRef<HTMLButtonElement>(null);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
@@ -812,8 +821,18 @@ function App() {
         void act(task,kind);
       }}/>
   );
-  const completionNotice = (inRoom: boolean, visibleRoom?:string) => (
-    last && (!inRoom || (visibleRoom && tasksInRoom([last],visibleRoom).length>0)) && (!last.child || !!earned) && !history && (
+  const taskRooms = state?.physicalRooms ?? rooms.map(name => ({ id: name, name, kind: roomIDs[name], legacyId: roomIDs[name] }));
+  const archivedIDs = new Set(state?.layout?.rooms.filter(room => room.archived).map(room => room.id));
+  const retiredAliases = new Set(state?.layout?.rooms.filter(room => room.archived).map(room => room.legacyId));
+  const currentAliases = new Set(taskRooms.map(room => room.legacyId));
+  const orphaned = archivedIDs.size ? state?.tasks.filter(task => task.status !== "done" &&
+    (task.binding ? archivedIDs.has(task.binding.roomId) :
+      !!task.roomIds?.some(id => retiredAliases.has(id)) && !task.roomIds.some(id => currentAliases.has(id)))) ?? [] : [];
+  const showOrphans = (taskRoom === "niet-toegewezen" || archivedIDs.has(taskRoom)) && orphaned.length > 0;
+  const activeTaskRoom = taskRooms.find(item => item.id === taskRoom) ?? taskRooms[0];
+  const legacyTaskRoom = rooms.find(name => roomIDs[name] === activeTaskRoom?.legacyId) ?? "";
+  const completionNotice = (inRoom: boolean, visibleRoom?:string, physicalId?:string) => (
+    last && (!inRoom || (last.binding && physicalId ? last.binding.roomId === physicalId : visibleRoom && tasksInRoom([last],visibleRoom).length>0)) && (!last.child || !!earned) && !history && (
       <div role="status" className={inRoom ? "roomCompletion" : "toast"}>
         <span>{last.title} afgerond
         {!!earned && <small className="growthNotice"> · +{dropText(earned)} voor je plant{last.earnedBoost && cloudNames[last.earnedBoost] && " · "+cloudNames[last.earnedBoost]}</small>}</span>
@@ -1135,17 +1154,31 @@ function App() {
               <Sheet title="Kamertaken" close={closeRooms} message={message}>
                 <label className="roomPicker">
                   Ruimte
-                  <select aria-label="Ruimte" value={taskRoom} onChange={e => {
+                  <select aria-label="Ruimte" value={showOrphans ? "niet-toegewezen" : activeTaskRoom?.id ?? ""} onChange={e => {
                     chooseTaskRoom(e.target.value);
                     expandRoomTasks(false);
                   }}>
-                    {rooms.map(name => <option key={roomIDs[name]}>{name}</option>)}
+                    {taskRooms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                    {orphaned.length > 0 && <option value="niet-toegewezen">Niet toegewezen</option>}
                   </select>
                 </label>
-                <RoomTasks room={taskRoom} tasks={state.tasks} waiting={blocked}
-                  openTask={id => openTask(id, { kind: "rooms", room: taskRoom })} plain
+                {!showOrphans && activeTaskRoom && ["keuken", "woonkamer"].includes(activeTaskRoom.kind) &&
+                  <SceneBoundary key={"scene:" + activeTaskRoom.id} fallback={null}>
+                    <Suspense fallback={null}>
+                      <RoomScene room={activeTaskRoom} tasks={state.tasks}
+                        selected={sceneSelection?.room === activeTaskRoom.id ? sceneSelection.object : undefined}
+                        pick={object => {
+                          setSceneSelection({room:activeTaskRoom.id,object});
+                          expandRoomTasks(!!object);
+                        }}
+                        garden={state.garden} tend={tend} pending={queue.length > 0 || !!saving || !!failed}/>
+                    </Suspense>
+                  </SceneBoundary>}
+                <RoomTasks key={"room-tasks:" + (showOrphans ? "niet-toegewezen" : activeTaskRoom?.id ?? "")} unassigned={showOrphans ? orphaned : undefined}
+                  objectId={!showOrphans && sceneSelection?.room === activeTaskRoom?.id ? sceneSelection?.object : undefined} physicalId={activeTaskRoom?.id} room={legacyTaskRoom} tasks={state.tasks} waiting={blocked}
+                  openTask={id => openTask(id, { kind: "rooms", room: showOrphans ? "niet-toegewezen" : activeTaskRoom?.id ?? "" })} plain
                   expanded={roomTasksExpanded}/>
-                {completionNotice(true, taskRoom)}
+                {completionNotice(true, legacyTaskRoom, activeTaskRoom?.id)}
               </Sheet>
             )}
             {detailTask && taskDetails(detailTask, state)}
@@ -1202,9 +1235,31 @@ function App() {
                 <Suspense fallback={<p role="status">Weekoverzicht openen…</p>}><Recap model={state.garden.Together} tend={tend} today={state.today} loadWeek={loadWeek}/></Suspense>
               </Sheet>
             )}
+            {sheet === "floorplan" && state.layout && (
+              <Sheet message={message} title="Bekijk je woning" close={close} back={() => open("layout")}>
+                <SceneBoundary fallback={<button onClick={() => open("rooms")}>Kamertaken</button>}>
+                  <Suspense fallback={<p role="status">Woning openen…</p>}>
+                    <RoomFacade layout={state.layout} openRoom={id => {
+                      chooseTaskRoom(id);
+                      expandRoomTasks(false);
+                      open("rooms");
+                    }}/>
+                  </Suspense>
+                </SceneBoundary>
+              </Sheet>
+            )}
+            {sheet === "layout" && state.layout && (
+              <Sheet message={message} title="Woning indelen" close={close} back={() => open("profile")}>
+                <button className="option" onClick={() => open("floorplan")}>Bekijk je woning</button>
+                <LayoutForm key={state.layout.revision} current={state.layout}
+                  save={Layout => void manage("layoutSave", { id: "home", version: state.layout!.revision }, { Layout })}
+                  restore={id => void manage("layoutRestore", { id, version: state.layout!.revision })}/>
+              </Sheet>
+            )}
             {sheet === "profile" && (
               <Sheet message={message} title="Beheer" close={close}>
                 <p>Je bekijkt het huishouden als {state.session.Name}.</p>
+                {state.layout && <button className="option" onClick={() => open("layout")}><House aria-hidden="true" />Woning indelen</button>}
                 {state.garden && <SillToggle garden={state.garden} tend={tend}/>}
                 <button className="option" onClick={() => open("absence")}>
                   <CalendarOff />
@@ -1377,7 +1432,7 @@ function App() {
                     >
                       <label>
                         Naam
-                        <input name="title" defaultValue={t.title} required />
+                        <input name="title" defaultValue={t.title} required onChange={event => previewTemplate({ id: t.id, title: event.target.value })} />
                       </label>
                       <label>
                         Minuten
@@ -1411,7 +1466,7 @@ function App() {
                       </label>
                       <label>
                         Ruimte voor volgende beurten
-                        <select name="room" defaultValue={t.room ?? "standaard"}>
+                        <select name="room" defaultValue={t.room ?? "standaard"} disabled={!!t.binding}>
                           <option value="standaard">Standaardruimte</option>
                           <option value="">Algemeen</option>
                           {Object.entries(roomIDs).map(([label, id]) => (
@@ -1429,6 +1484,12 @@ function App() {
                       </label>
                       <button>Opslaan voor volgende beurten</button>
                     </form>
+                    {!!state.physicalRooms?.length && <details>
+                      <summary>Ruimte en voorwerp</summary>
+                      <TaskObjectForm rooms={state.physicalRooms} title={templateDraft?.id === t.id ? templateDraft.title : t.title} saved={t.binding}
+                        save={Binding => void manage("bindObject", t, {Binding})}/>
+                    </details>}
+
                     {!["T09", "T35", "T36"].includes(t.id) &&
                       state.plans?.some((p) => p.Task === t.id) && (
                         <Editor

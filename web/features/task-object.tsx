@@ -1,0 +1,46 @@
+import { useState } from "react";
+import catalogue from "../../data/taakobjecten.json";
+
+export type ObjectBinding = { roomId: string; kind: string; label?: string; objectId?: string | null };
+export type PhysicalRoom = { id: string; kind: string; name: string; legacyId?: string };
+
+const normal = (text: string) => text.slice(0, 160).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("nl").replace(/[^a-z0-9]+/g, " ").trim();
+
+export function TaskObjectForm({ rooms, title, saved, save }: {
+  rooms: readonly PhysicalRoom[];
+  title: string;
+  saved?: ObjectBinding | null;
+  save: (value: ObjectBinding) => void;
+}) {
+  const [roomId, setRoom] = useState(saved?.roomId ?? "");
+  const [kind, setKind] = useState(saved?.kind ?? "");
+  const selected = rooms.find(room => room.id === roomId);
+  const objects = catalogue.objects.filter(object => !selected || object.rooms.includes(selected.kind));
+  const titleWords = " " + normal(title) + " ";
+  const suggestions = objects.filter(object => object.words.some(word => titleWords.includes(" " + normal(word) + " ")));
+  return <form onSubmit={event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    save({roomId, kind, ...(kind === "custom" ? {label: String(data.get("label")).trim()} : {})});
+  }}>
+    <label>Kies een fysieke kamer
+      <select value={roomId} onChange={event => { setRoom(event.target.value); setKind(""); }}>
+        <option value="">Bestaande ruimtekeuze gebruiken</option>
+        {roomId && !selected && <option value={roomId} disabled>Gearchiveerde ruimte</option>}
+        {rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
+      </select>
+    </label>
+    {suggestions.length > 0 && <small>Voorstel op basis van de taaknaam: {suggestions.map(object => object.label).join(", ")}.</small>}
+    {selected && <label>Voorwerp
+      <select aria-label="Voorwerp" value={kind} onChange={event => setKind(event.target.value)}>
+        <option value="">Alleen aan de ruimte koppelen</option>
+        {objects.map(object => <option key={object.id} value={object.id}>{object.label}</option>)}
+        <option value="custom">Eigen voorwerp</option>
+      </select>
+    </label>}
+    {kind === "custom" && <label>Naam voorwerp
+      <input name="label" maxLength={80} defaultValue={saved?.label} required />
+    </label>}
+    <button>Ruimte en voorwerp opslaan</button>
+  </form>;
+}
