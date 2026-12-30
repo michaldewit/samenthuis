@@ -1764,3 +1764,16 @@ dialog[data-fullscreen] .sheetBody {
 @media (prefers-color-scheme:dark) {
   .immersiveNotice {color:#ffbf80;}
 }
+
+@media (prefers-color-scheme:dark) {
+  dialog[data-fullscreen] > .sheet {
+    --panel:#192229;
+    --blue:#a5c9ff;
+    --muted:#c0c9d3;
+    --line:#40505c;
+    color:#f4eee4;
+    color-scheme:dark;
+  }
+  dialog[data-fullscreen] .roomWork summary { color:var(--blue); }
+  dialog[data-fullscreen] .roomFacadePicker { background:#28323b; }
+}

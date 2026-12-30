@@ -262,6 +262,19 @@ with sqlite3.connect(sys.argv[1]) as db:
   await a.locator('[data-cutaway="open"] img').evaluate(img=>img.decode());
   assert.ok(await a.getByRole("dialog").locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
   if (images) await a.screenshot({path:images+"/casco-open-modern-400.png"});
+  await a.emulateMedia({colorScheme:"dark"});
+  const panel = a.getByRole("dialog").locator(".sheet");
+  assert.equal(await panel.evaluate(element=>getComputedStyle(element).backgroundColor),"rgb(25, 34, 41)");
+  assert.equal(await a.locator(".dollhouse").evaluate(el=>el.getAnimations({subtree:true}).length),0);
+  if (images) await a.screenshot({path:images+"/casco-open-donker-400.png"});
+  await button(failing.page,"Terug naar de woning").click();
+  await button(failing.page,"Sluiten").click();
+  await failing.page.reload();
+  await button(failing.page,"Verken je huis").click();
+  await failing.page.locator(".roomFacade").waitFor();
+  await failing.page.locator(".exploreRoomList").getByRole("button",{name:"Woonkamer",exact:true}).click();
+  await failing.page.getByRole("dialog",{name:"Woonkamer",exact:true}).waitFor();
+  await failing.page.getByText("Geen open taken in deze ruimte.",{exact:true}).or(failing.page.locator(".roomWork summary")).first().waitFor();
   console.log("OK twee kamers, echte offline taak, eenmaal groei, plantplaatsing/undo, SSE en koude asset-terugval");
 } finally {
   await browser.close();
