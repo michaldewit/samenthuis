@@ -206,3 +206,7 @@ Originele, lokaal opgeslagen materiaallagen voor baksteen, kalkpleister, hout, p
 Het straatdecor is lokaal, in 440 en 840 px, en wordt pas bij het verkennen aangevraagd. De gevel, echte woonlagen, raambediening en reserveramen blijven samengesteld uit de bestaande woningcatalogus. Bij beperkte beweging staan de korte overgangen uit.
 
 Vervolg: teken en valideer afzonderlijke objecttoestanden op serverbevestiging. Deel daarna de fysieke gevel en vensteranker tussen de straat, kamer en vensterbank. Toets bestaande weer-, kat-, eigendoms- en plaatsingsfuncties langs beide routes vóór een renderer wordt vervangen.
+
+### Bevestigde voorwerpstaat
+
+Het voorwerp zelf licht kort op na een bevestigde afronding. De ring blijft bedienbaar als er nog andere beurten voor hetzelfde voorwerp openstaan. Het warme kamerlicht verschijnt alleen als de ruimte geen open beurten heeft. Bevestiging, afloop en ongedaan maken zijn afgeleid van de normale taakgegevens. Het beeld betekent alleen dat een beurt is geregistreerd. Er ontstaat geen nieuwe taak, beoordeling of beloning.

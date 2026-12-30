@@ -8,6 +8,7 @@ import type { Task } from "./features/task-detail";
 import catalogue from "../data/taakobjecten.json";
 import forms from "../data/woningvormen.json";
 import { Neighbourhood, useLight } from "./facade";
+import { tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
 import "./roomScene.css";
 
 const art = {
@@ -40,18 +41,21 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const light = useLight();
   const key = artKey(room.kind);
   const source = art[key as keyof typeof art];
-  if (!source) return null;
-  const points: Record<string, number[]> = source.points;
-  const linked = new Map<string, {id:string; kind:string; label:string; open:number; done:boolean}>();
+  const points: Record<string, number[]> = source?.points ?? {};
+  const linked = new Map<string, {id:string; kind:string; label:string; open:number; confirmedAt:number}>();
   for (const task of tasks) {
     const link = task.binding;
     if (link?.roomId !== room.id || !link.objectId || task.status === "cancelled" || task.status === "skipped") continue;
-    const item = linked.get(link.objectId) ?? {id:link.objectId, kind:link.kind, label:link.label || labelOf(link.kind),open:0,done:false};
+    const item = linked.get(link.objectId) ?? {id:link.objectId, kind:link.kind, label:link.label || labelOf(link.kind),open:0,confirmedAt:0};
     if (task.status === "open" || task.status === "review") item.open++;
-    if (task.status === "done") item.done = true;
+    if (task.status === "done") item.confirmedAt = Math.max(item.confirmedAt, task.confirmedAt ?? 0);
     linked.set(item.id, item);
   }
   const all = [...linked.values()];
+  const recentAfter = useRoomConfirmationTime(all.map(item => item.confirmedAt));
+  if (!source) return null;
+  const confirmed = (item: typeof all[number]) => item.confirmedAt > 0 && item.confirmedAt > recentAfter;
+  const isOpen = (task: Task) => task.status === "open" || task.status === "review";
   const uniqueAnchors = new Set<string>();
   const onPicture = all.filter(item => {
     const point = points[item.kind]?.join(",");
@@ -67,7 +71,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const plants = house?.Objects.filter(item => item.Kind === "plant" && item.Slot !== slot && (!item.Seat || item.Seat === garden?.Seat)) ?? [];
   const selectedItem = selected ? linked.get(selected) : undefined;
   const route = "/scenes/" + key;
-  const showLight = all.some(item => item.done && !item.open);
+  const showLight = all.some(confirmed) && !tasksInPhysicalRoom(tasks, room.id, room.legacyId).some(isOpen);
   return <section className="roomScene" aria-label={"Kamerbeeld " + room.name}>
     {!missing && <div className="roomSceneArt" data-confirmed={showLight} data-light={light} data-cloud={cloud}>
       <img src={route+"-400.webp"} srcSet={route+"-400.webp 400w, "+route+"-800.webp 800w"}
@@ -81,9 +85,14 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
         <path d="M30 30q4 6 9 0" fill="none" stroke="#dcd0af" strokeWidth="4" strokeLinecap="round"/>
         <path d="M29 25l3 2m5 0l3-2M48 11l3 8m6-7l4 8m4-5l4 6" fill="none" stroke="#453b32" strokeWidth="2.5" strokeLinecap="round"/>
       </svg>}
+      {onPicture.filter(confirmed).map(item => <svg key={item.id} className="roomPropConfirmation"
+        style={position(points[item.kind])} viewBox="0 0 74 74" aria-hidden="true" data-kind={item.kind}>
+        <path className="roomPropTrace" d="M7 55q24 7 59-10"/>
+        <path d="M55 16l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z M64 11l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5Z"/>
+      </svg>)}
       {onPicture.map(item => <button key={item.id} type="button" className="roomRing" style={position(points[item.kind])}
         aria-label={item.label + ", " + item.open + " open beurten"} aria-pressed={selected === item.id}
-        data-confirmed={item.done && !item.open} onClick={() => pick(item.id)}><i aria-hidden="true"/></button>)}
+        data-confirmed={confirmed(item)} onClick={() => pick(item.id)}><i aria-hidden="true"/></button>)}
       {house && <button type="button" className="roomPlant" style={position(source.plant)} aria-label={placed?.Name || "Plantplek"}
         aria-expanded={plantOpen} onClick={() => openPlant(!plantOpen)}>
         {placed ? stage && starter ? <PlantArt seat={starter.Seat} level={stage.level} state={stage.condition?.State}/>

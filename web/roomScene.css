@@ -155,3 +155,29 @@
 .roomFacadePicker[data-cloud="regen"] .exploreLotArt { filter:brightness(.9) saturate(.72); }
 .roomFacadePicker[data-light="avond"] .exploreLotArt { filter:brightness(.8) saturate(.87); }
 .roomFacadePicker[data-light="nacht"] .exploreLotArt { filter:brightness(.56) saturate(.73); }
+
+.roomPropConfirmation {
+  position:absolute;
+  width:20%;
+  height:auto;
+  translate:-50% -50%;
+  overflow:visible;
+  pointer-events:none;
+  z-index:1;
+  fill:#fff0bf;
+  filter:drop-shadow(0 0 3px #bc793e88);
+}
+.roomPropTrace {
+  fill:none;
+  stroke:#f5da98;
+  stroke-width:2.1;
+  stroke-linecap:round;
+  opacity:.7;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .roomPropConfirmation { animation: room-prop-in .3s ease-out; }
+}
+@keyframes room-prop-in {
+  from { opacity:0; scale:.85; }
+  to { opacity:1; scale:1; }
+}
