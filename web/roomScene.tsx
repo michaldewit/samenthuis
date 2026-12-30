@@ -103,8 +103,8 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const showLight = all.some(confirmed) && !tasksInPhysicalRoom(tasks, room.id, room.legacyId).some(isOpen);
   return <section className="roomScene" aria-label={"Kamerbeeld " + room.name}>
     {!missing && <div className="roomSceneArt" data-confirmed={showLight} data-light={light} data-cloud={cloud}>
-      <PaintedRoom asset={asset} onError={() => setMissing(true)}/>
-      <RoomFinish clip={source.finish}/>
+      <PaintedRoom asset={livingShell?"woonkamer-casco":asset} onError={() => setMissing(true)}/>
+      {livingShell ? <LivingFinish/> : <RoomFinish clip={source.finish}/>}
       <SceneWeather cloud={cloud} clip={source.glass}/>
       {garden?.Visible && showCat &&
         <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>}
