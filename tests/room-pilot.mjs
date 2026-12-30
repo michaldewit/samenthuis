@@ -142,7 +142,7 @@ try {
   await button(b,"Terug naar de woning").click();
   const livingWindow = b.locator(".roomFacadeFloor").getByRole("button",{name:"Woonkamer",exact:true});
   await livingWindow.locator(".roomFacadeObject").waitFor();
-  assert.equal(await livingWindow.getAttribute("aria-description"), plant.Name + " in het raam");
+  assert.equal((await livingWindow.getAttribute("aria-description")).split(" · ")[0],plant.Name + " in het raam");
   if (images) await b.screenshot({path:images+"/verken-woning-plant-400.png"});
   await button(a,"Verplaatsing ongedaan maken").click();
   await livingWindow.locator(".roomFacadeObject").waitFor({state:"detached"});
@@ -216,6 +216,11 @@ with sqlite3.connect(sys.argv[1]) as db:
     print(db.execute("select count(*) from growth_source g join completion c on c.id=g.completion_id where c.occurrence_id=? and c.undone_at is null", (sys.argv[2],)).fetchone()[0])
 `, process.env.ST_DB,outdoors[0].id], {encoding:"utf8"}).trim();
   assert.equal(outdoorSources,"1");
+  await button(a,"Terug naar de woning").click();
+  const balconyWindow = a.locator(".roomFacadeFloor").getByRole("button",{name:"Balkon",exact:true});
+  await balconyWindow.waitFor();
+  assert.equal(await balconyWindow.getAttribute("data-room-progress"),"confirmed");
+  assert.equal(await balconyWindow.getAttribute("aria-description"),"Beurt afgerond");
   await showRoom(a,"tuin");
   await a.locator('.roomSceneArt img[src$="tuin-400.webp"]').waitFor();
   assert.equal(await a.locator(".roomWork").getByRole("button",{name:/^Buitenruimte onderhouden/}).count(),0);

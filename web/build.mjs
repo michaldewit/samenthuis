@@ -35,7 +35,7 @@ for (const anchor of roomCatalogue.physicalPlaces) {
   }
 }
 
-const optional = [...assets.filter(file => /^\/assets\/(miniature|roomScene|taakobjecten|woningvormen|scenes)-/.test(file)), ...artwork];
+const optional = [...assets.filter(file => /^\/assets\/(miniature|roomScene|taakobjecten|woningvormen|scenes|paintedRoom)-/.test(file)), ...artwork];
 const core = ["/", "/manifest.webmanifest", "/icon.svg", ...assets.filter(file => !optional.includes(file))];
 const shellHash = createHash("sha256")
   .update(JSON.stringify({core, optional}))

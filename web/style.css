@@ -1698,8 +1698,14 @@ h1:focus {
   color: var(--blue);
 }
 
-.roomEntryActions { display:flex; flex-wrap:wrap; gap:.5rem 1rem; }
-.roomEntryActions > .option { min-height:44px; }
+.roomEntryActions {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%, 8.5rem),1fr));
+  gap:.4rem;
+  max-width:30rem;
+}
+.roomEntryActions > .option { min-height:44px; margin:0; text-align:left; }
+.roomEntryActions > .option svg { color:var(--blue); flex:none; }
 
 dialog[data-fullscreen] > .sheet {
   inset:0;

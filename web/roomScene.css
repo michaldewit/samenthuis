@@ -160,3 +160,21 @@
 
 .roomFacadeObject { position:absolute; bottom:0; right:10%; display:block; width:min(33%, 30px); pointer-events:none; }
 .roomFacadeObject svg { display:block; width:100%; height:auto; }
+
+.roomSceneArt .roomPlant[data-placed="true"] { background:transparent; border-color:transparent; }
+.roomPlant[data-placed="true"] svg { width:43px; height:46px; filter:drop-shadow(1px 2px 2px #5e402745); }
+.roomPlant[data-placed="true"]:hover, .roomPlant[data-placed="true"][aria-expanded="true"] {
+  background:#faeddb69;
+  border-color:#a7896880;
+}
+
+
+.roomFacadeFloor button[data-room-progress="quiet"]::after {
+  background:#e7e1d5;
+  box-shadow:0 0 0 2px #70777370;
+}
+.roomFacadeFloor button[data-room-progress="confirmed"]::after {
+  background:#cc9950;
+  border-color:#fff1c6;
+  box-shadow:0 0 0 2px #a4784066;
+}

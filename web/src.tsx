@@ -13,7 +13,7 @@ import { SillEntry, SillToggle, Windowsill, type Garden, type Tend } from "./fea
 import { AccountAccess } from "./features/account";
 import { Now, levels, available, type Budget } from "./now";
 import {
-  BookOpen, Droplet, Store, House, Flower2, CalendarDays, HardDrive,
+  BookOpen, Droplet, Store, House, Flower2, CalendarDays, HardDrive, Compass,
   LogOut,
   History,
   Plus,
@@ -1224,7 +1224,7 @@ function App() {
                     </div>;
                     return <SceneBoundary fallback={roomList}>
                       <Suspense fallback={roomList}>
-                        <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} garden={state.garden} openRoom={enter}
+                        <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} garden={state.garden} tasks={state.tasks} openRoom={enter}
                           focusRoom={exploreRoom} showAll/>
                       </Suspense>
                     </SceneBoundary>;
@@ -1280,7 +1280,7 @@ function App() {
               </Suspense></Sheet>
             )}
             {sheet === "shop" && state.garden?.Visible && state.garden.Shop && (
-              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><Suspense fallback={<p role="status">Tuincentrum openen…</p>}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend}/></Suspense></Sheet>
+              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><Suspense fallback={<p role="status">Tuincentrum openen…</p>}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend} rooms={taskRooms}/></Suspense></Sheet>
             )}
             {sheet === "realPlants" && state.garden?.Visible && state.garden.Shop && (
               <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Echte planten" close={close} message={message}><Suspense fallback={<p role="status">Planten openen…</p>}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Suspense></Sheet>
@@ -1696,7 +1696,7 @@ function App() {
                     {state.layout && <button ref={exploreEntry} type="button" className="option" aria-haspopup="dialog" onClick={() => {
                       setExploreRoom("");
                       open("explore");
-                    }}>Verken je huis</button>}
+                    }}><Compass aria-hidden="true"/>Verken je huis</button>}
                   </div>
                 )}
                 {view === "Vandaag" && !history && state.garden?.Visible && (

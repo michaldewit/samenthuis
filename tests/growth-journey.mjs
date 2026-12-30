@@ -168,6 +168,16 @@ try {
   await entry(a);
   await a.getByRole("button",{name:"Tuincentrum",exact:true}).tap();
   await a.getByRole("button",{name:/Keramieken pot/}).tap();
+  const beforePreview = (await get(a)).garden;
+  await a.getByRole("button",{name:"Bekijk in Woonkamer",exact:true}).tap();
+  const preview = a.getByRole("img",{name:"Voorvertoning in Woonkamer",exact:true});
+  await preview.waitFor();
+  assert.ok(await preview.locator("img").evaluate(img=>img.decode().then(()=>img.naturalWidth>0)));
+  const afterPreview = (await get(a)).garden;
+  assert.equal(afterPreview.House.Version,beforePreview.House.Version);
+  assert.deepEqual(afterPreview.Shop,beforePreview.Shop);
+  await preview.scrollIntoViewIfNeeded();
+  await screenshot("tuincentrum-voorvertoning");
   await a.getByRole("button",{name:/Bevestig ·/}).tap();
   await a.getByText("Deze decoratie staat in je verzameling.").waitFor();
   await act(a,{Kind:"rewardSave",Target:"new",Version:1,Title:"Samen thee kiezen",Minutes:1,Quantity:"shared"});
@@ -259,5 +269,18 @@ try {
   assert.equal(final.garden.Plants[1].Total,100);
   assert.equal(final.garden.Plants[1].Pots.length,1);
   assert.ok(final.garden.House.Objects.some(o=>o.Model==="blue"&&o.Slot==="raam-1"));
+  const firstExterior = final.garden.House.Facade.split(".").slice(0,5).join(".");
+  for (const [style,width] of [["retro",360],["nord",400],["flora",900],["hoeve",1280]]) {
+    await a.setViewportSize({width,height:850});
+    if (style!=="retro") {
+      const {garden:{House}} = await get(a);
+      await act(a,{Kind:"facade",Target:"home",Version:House.FacadeVersion,Quantity:firstExterior+"."+style});
+    }
+    await a.getByRole("button",{name:"Verken je huis",exact:true}).tap();
+    await a.locator(".exploreRoomList").getByRole("button",{name:"Keuken",exact:true}).tap();
+    await a.locator(`.roomSceneArt [data-room-interior="${style}"]`).waitFor();
+    await screenshot("geschilderd-"+style);
+    await close(a);
+  }
   console.log("OK offline, drie wasstappen, zes plantstadia, bloem, stekje, winkel, kamer, tuin en jaaroverzicht");
 }finally{ await browser.close(); }
