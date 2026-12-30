@@ -14,7 +14,7 @@ import sqlite3, sys
 with sqlite3.connect(sys.argv[1]) as db:
     db.execute("delete from occurrence")
     db.execute("update schedule set starts='2099-01-01'")
-    db.execute("update task set enabled=id in ('T01','T21','T33','T47')")
+    db.execute("update task set enabled=id in ('T01','T07','T21','T33','T47')")
     db.execute("insert into decoration values('chair-fixture','chair',0,0)")
 `, process.env.ST_DB]);
 
@@ -61,7 +61,7 @@ async function showRoom(page, name) {
 }
 try {
   const {page:a,context:offline} = await visit("Ada",360);
-  for (const [id, kind, room] of [["T01","vaatwasser","keuken"],["T21","vaatwasser","keuken"],["T33","zitbank","woonkamer"],["T47","buitenruimte","balkon"]]) {
+  for (const [id, kind, room] of [["T01","vaatwasser","keuken"],["T07","aanrecht","keuken"],["T21","vaatwasser","keuken"],["T33","zitbank","woonkamer"],["T47","buitenruimte","balkon"]]) {
     const model = (await snapshot(a)).templates.find(task=>task.id===id);
     await apply(a,{Kind:"bindObject",Target:id,Version:model.version,Binding:{roomId:role[room],kind}});
     await apply(a,{Kind:"extra",Target:id,Version:model.version+1});
@@ -298,6 +298,12 @@ with sqlite3.connect(sys.argv[1]) as db:
   await apply(a,{Kind:"facade",Target:"home",Version:House.FacadeVersion,Quantity:House.Facade.split(".").slice(0,5).join(".")+".modernpvc"});
   await a.locator('[data-cutaway="open"][data-room-interior="modernpvc"]').waitFor();
   if (images) await a.screenshot({path:images+"/casco-open-modern-360.png"});
+  assert.equal(await a.locator(".dollhouse").getByRole("button",{name:"Hal",exact:true}).count(),0);
+  const bedroom = a.locator(".dollhouse").getByRole("button",{name:"Slaapkamer",exact:true});
+  await bedroom.press("Enter");
+  await a.locator('.roomSceneArt [data-shared-camera] img').evaluate(img=>img.decode());
+  if (images) await a.screenshot({path:images+"/casco-slaapkamer-360.png"});
+  await a.keyboard.press("Escape");
   const living = a.locator(".dollhouse").getByRole("button",{name:"Woonkamer",exact:true});
   assert.ok(await living.evaluate(el=>el.offsetWidth>=44 && el.offsetHeight>=44));
   await living.press("Enter");
@@ -321,6 +327,18 @@ with sqlite3.connect(sys.argv[1]) as db:
   const kitchenRing = a.locator(".roomSceneArt").getByRole("button",{name:/^Vaatwasser, 1 open/});
   assert.ok(await kitchenRing.evaluate(el=>el.offsetWidth>=44 && el.offsetHeight>=44));
   if (images) await a.screenshot({path:images+"/casco-keuken-modern-360.png"});
+  const cameraTargets = a.locator(".roomSceneArt button");
+  assert.equal(await a.locator(".roomSceneArt").getByRole("button",{name:/^Aanrecht, /}).count(),0);
+  assert.ok(await cameraTargets.evaluateAll(elements=>{
+    const shapes = elements.map(element=>element.getBoundingClientRect());
+    return shapes.every((first,index)=>shapes.slice(index+1).every(second=>
+      Math.min(first.right,second.right)<=Math.max(first.left,second.left)+1 ||
+      Math.min(first.bottom,second.bottom)<=Math.max(first.top,second.top)+1));
+  }));
+  await a.locator(".roomObjectList summary").click();
+  await button(a,"Aanrecht").click();
+  await a.locator(".roomWork").getByRole("button",{name:/^Aanrecht en tafel afnemen/}).waitFor();
+  await button(a,"Alle kamertaken").click();
   await masterTurn.click();
   await button(a,"Afronden").click();
   const detailFinish = a.locator('.masterFinish [data-kind="vaatwasser"] path').first();
