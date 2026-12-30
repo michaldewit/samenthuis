@@ -32,7 +32,7 @@ export function TaskObjectForm({ rooms, title, saved, save }: {
     </label>
     {suggestions.length > 0 && <small>Voorstel op basis van de taaknaam: {suggestions.map(object => object.label).join(", ")}.</small>}
     {selected && <label>Voorwerp
-      <select value={kind} onChange={event => setKind(event.target.value)}>
+      <select aria-label="Voorwerp" value={kind} onChange={event => setKind(event.target.value)}>
         <option value="">Alleen aan de ruimte koppelen</option>
         {objects.map(object => <option key={object.id} value={object.id}>{object.label}</option>)}
         <option value="custom">Eigen voorwerp</option>

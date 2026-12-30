@@ -25,18 +25,19 @@ export function tasksInRoom<Task extends RoomTask>(tasks: readonly Task[], room:
 
 const glowDuration = 90_000;
 
-export function RoomTasks({ tasks, room, physicalId, waiting, openTask, expanded, plain = false }: {
+export function RoomTasks({ tasks, room, physicalId, unassigned, waiting, openTask, expanded, plain = false }: {
   tasks: readonly RoomTask[];
   room: string;
   physicalId?: string;
+  unassigned?: readonly RoomTask[];
   waiting: ReadonlySet<string>;
   openTask: (id: string) => void;
   expanded: boolean;
   plain?: boolean;
 }) {
-  const relevant = physicalId
+  const relevant = unassigned ?? (physicalId
     ? tasks.filter(task => task.binding ? task.binding.roomId === physicalId : tasksInRoom([task], room).length > 0)
-    : tasksInRoom(tasks, room);
+    : tasksInRoom(tasks, room));
   const summary = useRef<HTMLElement>(null);
   useEffect(() => {
     if (expanded) summary.current?.focus({ preventScroll: true });

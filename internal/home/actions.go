@@ -9,6 +9,7 @@ import (
 )
 
 type Action struct {
+	Layout                            *layoutChange  `json:",omitempty"`
 	Binding                           *objectBinding `json:",omitempty"`
 	Targets                           []string       `json:",omitempty"`
 	Room                              *string        `json:",omitempty"`
@@ -140,6 +141,8 @@ func growthEffects(kind string) growthEffect {
 
 func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	switch a.Kind {
+	case "layoutSave", "layoutRestore":
+		return changeLayout(tx, a)
 	case "bindObject":
 		return bindTaskObject(tx, a)
 	case "growthPreference":

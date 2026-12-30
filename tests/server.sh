@@ -37,6 +37,8 @@ elif [[ ${1:-} == miniature ]]; then
   node tests/miniature.mjs
 elif [[ ${1:-} == facade ]]; then
   node tests/facade.mjs
+elif [[ ${1:-} == layout-config ]]; then
+  node tests/layout-config.mjs
 elif [[ ${1:-} == layout-room ]]; then
   node tests/layout-room.mjs
 elif [[ ${1:-} == room-tasks ]]; then

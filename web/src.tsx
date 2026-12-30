@@ -2,6 +2,7 @@ import { roomIDs, rooms } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
+import { LayoutForm, type HouseholdLayout } from "./features/household-layout";
 import { TaskObjectForm, type ObjectBinding, type PhysicalRoom } from "./features/task-object";
 import { RoomTasks, tasksInRoom } from "./roomTasks";
 import { Neighbourhood } from "./facade";
@@ -141,6 +142,7 @@ type State = {
   };
   tasks: Task[];
   physicalRooms?: PhysicalRoom[] | null;
+  layout?: HouseholdLayout | null;
 };
 const groups: [string, RegExp][] = [
   ["Groente en fruit", /appel|banaan|tomaat|wortel|sla|peer|komkommer|fruit/i],
@@ -817,6 +819,13 @@ function App() {
       }}/>
   );
   const taskRooms = state?.physicalRooms ?? rooms.map(name => ({ id: name, name, legacyId: roomIDs[name] }));
+  const archivedIDs = new Set(state?.layout?.rooms.filter(room => room.archived).map(room => room.id));
+  const retiredAliases = new Set(state?.layout?.rooms.filter(room => room.archived).map(room => room.legacyId));
+  const currentAliases = new Set(taskRooms.map(room => room.legacyId));
+  const orphaned = archivedIDs.size ? state?.tasks.filter(task => task.status !== "done" &&
+    (task.binding ? archivedIDs.has(task.binding.roomId) :
+      !!task.roomIds?.some(id => retiredAliases.has(id)) && !task.roomIds.some(id => currentAliases.has(id)))) ?? [] : [];
+  const showOrphans = (taskRoom === "niet-toegewezen" || archivedIDs.has(taskRoom)) && orphaned.length > 0;
   const activeTaskRoom = taskRooms.find(item => item.id === taskRoom) ?? taskRooms[0];
   const legacyTaskRoom = rooms.find(name => roomIDs[name] === activeTaskRoom?.legacyId) ?? "";
   const completionNotice = (inRoom: boolean, visibleRoom?:string) => (
@@ -1142,15 +1151,16 @@ function App() {
               <Sheet title="Kamertaken" close={closeRooms} message={message}>
                 <label className="roomPicker">
                   Ruimte
-                  <select aria-label="Ruimte" value={activeTaskRoom?.id ?? ""} onChange={e => {
+                  <select aria-label="Ruimte" value={showOrphans ? "niet-toegewezen" : activeTaskRoom?.id ?? ""} onChange={e => {
                     chooseTaskRoom(e.target.value);
                     expandRoomTasks(false);
                   }}>
                     {taskRooms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                    {orphaned.length > 0 && <option value="niet-toegewezen">Niet toegewezen</option>}
                   </select>
                 </label>
-                <RoomTasks key={activeTaskRoom?.id} physicalId={activeTaskRoom?.id} room={legacyTaskRoom} tasks={state.tasks} waiting={blocked}
-                  openTask={id => openTask(id, { kind: "rooms", room: activeTaskRoom?.id ?? "" })} plain
+                <RoomTasks key={showOrphans ? "niet-toegewezen" : activeTaskRoom?.id} unassigned={showOrphans ? orphaned : undefined} physicalId={activeTaskRoom?.id} room={legacyTaskRoom} tasks={state.tasks} waiting={blocked}
+                  openTask={id => openTask(id, { kind: "rooms", room: showOrphans ? "niet-toegewezen" : activeTaskRoom?.id ?? "" })} plain
                   expanded={roomTasksExpanded}/>
                 {completionNotice(true, legacyTaskRoom)}
               </Sheet>
@@ -1209,9 +1219,17 @@ function App() {
                 <Suspense fallback={<p role="status">Weekoverzicht openen…</p>}><Recap model={state.garden.Together} tend={tend} today={state.today} loadWeek={loadWeek}/></Suspense>
               </Sheet>
             )}
+            {sheet === "layout" && state.layout && (
+              <Sheet message={message} title="Woning indelen" close={close} back={() => open("profile")}>
+                <LayoutForm key={state.layout.revision} current={state.layout}
+                  save={Layout => void manage("layoutSave", { id: "home", version: state.layout!.revision }, { Layout })}
+                  restore={id => void manage("layoutRestore", { id, version: state.layout!.revision })}/>
+              </Sheet>
+            )}
             {sheet === "profile" && (
               <Sheet message={message} title="Beheer" close={close}>
                 <p>Je bekijkt het huishouden als {state.session.Name}.</p>
+                {state.layout && <button className="option" onClick={() => open("layout")}><House aria-hidden="true" />Woning indelen</button>}
                 {state.garden && <SillToggle garden={state.garden} tend={tend}/>}
                 <button className="option" onClick={() => open("absence")}>
                   <CalendarOff />
