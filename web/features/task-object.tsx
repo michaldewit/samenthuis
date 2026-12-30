@@ -2,7 +2,8 @@ import { useState } from "react";
 import catalogue from "../../data/taakobjecten.json";
 
 export type ObjectBinding = { roomId: string; kind: string; label?: string; objectId?: string | null };
-export type PhysicalRoom = { id: string; kind: string; name: string; legacyId?: string; windowSlot?: string };
+export type PhysicalPlace = { id: string; anchor: string; label: string; floor?: boolean };
+export type PhysicalRoom = { places?: readonly PhysicalPlace[]; id: string; kind: string; name: string; legacyId?: string; windowSlot?: string };
 
 const normal = (text: string) => text.slice(0, 160).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("nl").replace(/[^a-z0-9]+/g, " ").trim();
 

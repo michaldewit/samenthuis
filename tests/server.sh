@@ -89,3 +89,16 @@ assert bonuses(sys.argv[2]) == original
 PYTHON
 fi
 echo 'OK CLI backup/restore'
+if [[ ${1:-} == room-pilot ]]; then
+  python3 - "$tmp/restore.db" <<'PYTHON'
+import sqlite3
+import sys
+
+with sqlite3.connect(sys.argv[1]) as db:
+    restored = dict(db.execute("select item,slot from house_placement where item in ('starter-1','chair-fixture')"))
+    assert restored == {
+        "starter-1": "v:legacy-woonkamer:kamerplank",
+        "chair-fixture": "v:legacy-woonkamer:boekenkasthoek",
+    }, restored
+PYTHON
+fi

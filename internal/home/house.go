@@ -17,13 +17,20 @@ type Slot struct {
 	Floor           bool
 }
 
-var slots = readRoomSlots()
+type physicalPlaceKind struct {
+	ID, Label string
+	Kinds     []string
+	Floor     bool
+}
 
-func readRoomSlots() []Slot {
+var slots, physicalPlaces = readRoomSlots()
+
+func readRoomSlots() ([]Slot, []physicalPlaceKind) {
 	var catalogue struct {
-		Version int
-		Rooms   []struct{ Label string }
-		Slots   []Slot
+		Version        int
+		Rooms          []struct{ Label string }
+		Slots          []Slot
+		PhysicalPlaces []physicalPlaceKind
 	}
 	if err := json.Unmarshal([]byte(data.Rooms), &catalogue); err != nil || catalogue.Version != 1 {
 		panic("ongeldige ruimtecatalogus")
@@ -38,7 +45,13 @@ func readRoomSlots() []Slot {
 		}
 		ids[slot.ID] = true
 	}
-	return catalogue.Slots
+	for _, place := range catalogue.PhysicalPlaces {
+		if place.ID == "" || strings.Contains(place.ID, ":") || ids[place.ID] || place.Label == "" || len(place.Kinds) == 0 {
+			panic("ongeldige fysieke plek in ruimtecatalogus")
+		}
+		ids[place.ID] = true
+	}
+	return catalogue.Slots, catalogue.PhysicalPlaces
 }
 
 type HouseObject struct {
@@ -89,7 +102,9 @@ func readHouse(d reader, seat int, actor string, now time.Time) (*House, error) 
  from (select s.id,case when s.source='starter' then g.name else s.name end as name,
  'plant' as kind,s.species as model,s.seat from specimen s join plant g using(seat) where not s.archived
  union all select d.id,coalesce((select title from garden_project p where 'project-'||p.id=d.item),''),'decor',d.item,d.seat from decoration d) i left join house_placement p on p.item=i.id
- left join household_room r on p.slot='v:'||r.id
+ left join household_room r on r.id=case when substr(p.slot,1,2)='v:' then
+   case instr(substr(p.slot,3),':') when 0 then substr(p.slot,3)
+    else substr(p.slot,3,instr(substr(p.slot,3),':')-1) end end
  where i.kind='plant' or i.seat in (0,?) or p.slot is not null order by i.kind desc,i.id`, seat)
 	if err != nil {
 		return nil, err
@@ -149,6 +164,10 @@ func furnitureFits(tx *sql.Tx, item string, destination sql.NullString) (bool, e
 	if !slices.Contains(gardenCatalogue.FloorFurniture, model) {
 		return true, nil
 	}
+	if strings.HasPrefix(destination.String, "v:") {
+		floor, _, err := physicalPlaceAt(tx, destination.String, true)
+		return floor, err
+	}
 	for _, slot := range slots {
 		if slot.ID == destination.String {
 			return slot.Floor, nil
@@ -201,15 +220,12 @@ func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
 			return 403
 		}
 		if a.Title != "opslag" {
-			if room, window := strings.CutPrefix(a.Title, "v:"); window {
-				var kind string
-				if err := tx.QueryRow("select kind from household_room where id=? and archived=0", room).Scan(&kind); err != nil {
-					if err == sql.ErrNoRows {
-						return 409
-					}
+			if _, physical := strings.CutPrefix(a.Title, "v:"); physical {
+				_, valid, err := physicalPlaceAt(tx, a.Title, false)
+				if err != nil {
 					return 503
 				}
-				if !roomHasWindow(kind) {
+				if !valid {
 					return 409
 				}
 			} else {
@@ -239,6 +255,16 @@ func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
 		if destination.Valid {
 			if err := tx.QueryRow("select item from house_placement where slot=?", destination.String).Scan(&displaced); err != nil && err != sql.ErrNoRows {
 				return 503
+			}
+		}
+		if displaced != "" && old.Valid && strings.HasPrefix(old.String, "v:") {
+			roomID, _, _ := strings.Cut(strings.TrimPrefix(old.String, "v:"), ":")
+			var archived bool
+			if err := tx.QueryRow("select coalesce((select archived from household_room where id=?),0)", roomID).Scan(&archived); err != nil {
+				return 503
+			}
+			if archived {
+				return 409
 			}
 		}
 		fits, err := furnitureFits(tx, item, destination)
@@ -276,6 +302,29 @@ func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
 		return 503
 	}
 	return 200
+}
+
+// Existing window keys end at the room ID. Named anchors are additional
+// places within that same room instance, never within its type or artwork.
+func physicalPlaceAt(d reader, slot string, includeArchived bool) (floor, valid bool, err error) {
+	roomID, name, named := strings.Cut(strings.TrimPrefix(slot, "v:"), ":")
+	var kind string
+	err = d.QueryRow("select kind from household_room where id=? and (not archived or ?)", roomID, includeArchived).Scan(&kind)
+	if err == sql.ErrNoRows {
+		return false, false, nil
+	}
+	if err != nil {
+		return false, false, err
+	}
+	if !named {
+		return false, roomHasWindow(kind), nil
+	}
+	for _, place := range physicalPlaces {
+		if place.ID == name && slices.Contains(place.Kinds, kind) {
+			return place.Floor, true, nil
+		}
+	}
+	return false, false, nil
 }
 
 func roomHasWindow(kind string) bool {

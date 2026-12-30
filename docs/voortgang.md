@@ -230,3 +230,9 @@ De lokale browserproef configureert en toont alle tien woningtypen, zes stijlen 
 Balkon, tuin, wasruimte en toilet hebben originele lokale diorama's, met aparte 400/800px-bestanden. Terras en bijkeuken hergebruiken hun verwante scène. Een fysieke ruimte zonder plantplek toont wel het beeld en de bevestigde taakvoorwerpen. De voorraad en plantbediening volgen de bestaande toegestane plekken. De lokale proeven openen de nieuwe ruimtes op 360/400 px, configureren wasruimte en toilet en bewijzen dat T47 via het balkon één echte beurt en één groeibron heeft. In de tuin verschijnt dezelfde beurt niet opnieuw. Ook offline afronding, correctie, plantplaatsing, archiefherstel en CLI backup/restore zijn gecontroleerd.
 
 Volgende stap naar gelijkwaardigheid: voeg benoemde fysieke plaatsen naast het raam toe, met behoud van de oude sleutels en beide kanten van een ruil. Behoud daarna de bestaande wereld en winkel als afzonderlijke ingangen tot de geschilderde route ook de opslag-, meubel- en decoratiereizen volledig dekt.
+
+### Fysieke plaatsingsankers
+
+De geschilderde woonkamer heeft een kamerplank en een vloerplek, de keuken een rek en de buitenruimtes een vrijstaande plek. Elk anker behoort aan één kamerinstantie. De bestaande sleutel van de vensterbank blijft werken. Een vloermeubel past alleen op de vloer. Bij een wissel controleert dezelfde serveractie beide bestemmingen. Een item uit een gearchiveerde kamer kan naar een lege plek. Een wissel die een ander item ongemerkt naar een gearchiveerde plek zou sturen wordt geweigerd. Opslag en undo blijven onderdeel van de bestaande huisrevisie.
+
+De inrichting toont de bevestigde positie en meldt afzonderlijk een offline verplaatsing. Herstel bewaart de nieuwe sleutels. De SQLite-tabellen en het schema blijven gelijk. Oudere clients kennen de nieuwe ankers niet en zien die voorwerpen pas weer op hun eigen plattegrond nadat ze naar een bekende plek zijn verplaatst.

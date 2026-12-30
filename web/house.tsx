@@ -14,7 +14,7 @@ import type { ComponentProps } from "react";
 import "./house.css";
 
 type Slot = { ID:string; Room:string; Label:string; Gate:number; Floor?:boolean };
-export type HouseObject = {ID:string;Name:string;Kind:string;Model:string;Slot:string;Seat:number;FloorFurniture?:boolean};
+export type HouseObject = {ID:string;Name:string;Kind:string;Model:string;Slot:string;Seat:number;ArchivedSlot?:string;FloorFurniture?:boolean};
 export type House = {
   Facade:string; FacadeVersion:number;
   Version:number; Mature:number; Everyday:boolean; FirstContribution:boolean; Anniversary:boolean;

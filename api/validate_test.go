@@ -21,3 +21,20 @@ func TestActionContract(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeMoveAcceptsNamedPhysicalPlace(t *testing.T) {
+	for _, value := range []struct {
+		place string
+		valid bool
+	}{
+		{"v:legacy-woonkamer:boekenkasthoek", true},
+		{"v:" + strings.Repeat("R", 26) + ":boekenkasthoek", true},
+		{strings.Repeat("x", 65), false},
+	} {
+		var obj map[string]any
+		payload := `{"ID":"a","Epoch":"e","Target":"chair","Version":1,"Kind":"homeMove","Title":"` + value.place + `"}`
+		if got := Decode(strings.NewReader(payload), &obj); got != value.valid {
+			t.Errorf("place %q valid = %t, want %t", value.place, got, value.valid)
+		}
+	}
+}
