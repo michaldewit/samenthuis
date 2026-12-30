@@ -67,6 +67,7 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
     return projected.flatMap((room,column)=>room && indoor.has(room.kind) ? [{room,column,level}] : []);
   });
   const catRoom = cat && section.find(({room})=>room.kind==="woonkamer");
+  const catPoint = catRoom && master ? proefwoningCamera(catRoom.room.kind)?.cat : undefined;
   return <div className="dollhouse" data-cutaway={state} data-diorama-light={light} data-shell={shell.id} data-cutaway-levels={shell.levels} data-room-interior={style}>
     <img key={state} className="dollhouseImage" src={sources+"-480.webp"}
       srcSet={sources+"-480.webp 480w, "+sources+"-880.webp 880w"}
@@ -96,7 +97,7 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
           </g>;
         })}
       </svg>}
-      {catRoom && <div className="dollhouseCat" style={{left:(master ? 27 : shell.left[catRoom.column]+7)+"%",top:(master ? 90 : shell.top[catRoom.level]+22)+"%"}}>
+      {catRoom && <div className="dollhouseCat" style={{left:(catPoint?.[0] ?? shell.left[catRoom.column]+7)+"%",top:(catPoint?.[1] ?? shell.top[catRoom.level]+22)+"%"}}>
         <SceneTabby/>
       </div>}
       {section.map(({room,column,level})=>{

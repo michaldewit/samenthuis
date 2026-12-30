@@ -51,8 +51,17 @@ if (master.version!==1) throw new Error("Onbekende versie van de woningcamera");
 for (const [kind,camera] of Object.entries(master.rooms)) {
   const [x,y,width,height] = camera.frame;
   const inside = value => point(value) && value[0]>x && value[0]<x+width && value[1]>y && value[1]<y+height;
+  const detail = camera.detail;
+  if (detail && (detail.asset!==`proefwoning-${kind}` ||
+      !Number.isInteger(detail.width) || detail.width<640 ||
+      !Number.isInteger(detail.height) || detail.height<=0 ||
+      Math.abs(detail.width/detail.height-width/height)>.005 ||
+      [480,detail.width].some(size=>!artwork.includes(`/scenes/${detail.asset}-${size}.webp`)))) {
+    throw new Error("Ongeldige kameruitsnede: "+kind);
+  }
   if (camera.frame.length!==4 || camera.frame.some(value=>!Number.isFinite(value) || value<=0) ||
       x+width>100 || y+height>100 ||
+      (camera.cat && !inside(camera.cat)) ||
       ![camera.target,camera.plant,...camera.glass,...Object.values(camera.objects),...Object.values(camera.places)].every(inside) ||
       Object.keys(camera.places).some(id=>!roomCatalogue.physicalPlaces.some(place=>place.id===id && place.kinds.includes(kind))) ||
       Object.entries(camera.materials ?? {}).some(([id,layer])=>!Object.hasOwn(camera.objects,id) ||

@@ -70,3 +70,9 @@ Voor het gedeelde camerabeeld hebben de blauwe keramiekpot, kleipot en gieter ee
 ### Geprojecteerde meetpunten voor het brede proefcasco
 
 Meet op de vierkante open beeldplaat van 0 tot 100. De voorste balk loopt bij benadering van (7, 61) naar (84, 61). De zijkant loopt vanaf de voorste rechterhoek rond (84, 94) naar (97, 69). De statische bank, kast, trap en werkbladen zijn in diezelfde plaat getekend, met zichtbare bovenoppervlakken en eigen contactschaduw. `web/proefwoning-camera.json` bewaart de uitsneden, glasopening, zichtbare vloercontouren en de bruikbare objectpunten. De donkere vloer wordt afgekapt om bed en kleed heen. Een geprojecteerde overlap wordt niet opgelost door een bedieningspunt op een willekeurige andere plek te tekenen. Het voorwerp blijft dan in de volledige lijst bereikbaar.
+
+### Begane grond op eigen bronresolutie
+
+De begane grond heeft één oorspronkelijk geschilderde bron van 2022 × 778 px. De hele laag wordt uniform teruggebracht naar 678 × 261 px op (68, 565) in het overzicht van 880 px. Het bestaande tuingroen ligt vóór die laag. De woonkamer en keuken gebruiken respectievelijk de bronuitsneden `1082x707+54+47` en `790x707+1187+47`. De 480px-varianten gebruiken dezelfde uitsneden. De bank, lamp, kast, keukenkastjes en vloer blijven daardoor bij inzoomen op hun plek. Voor positie, materiaal en glas zet de camera dezelfde bronpunten om naar overzichtscoördinaten. De kat deelt één vloeranker.
+
+De app vraagt een scherpe uitsnede aan bij het openen van de kamer of de gerichte winkelvoorvertoning. Als dat bestand faalt, gebruikt de kamer de overeenkomstige uitsnede uit het overzicht. Bij een onbereikbaar overzicht blijft de taak- en plaatsingslijst bruikbaar. De bronplaat zelf is geen onderdeel van het app-pakket. Slaapkamer en hal houden hun bestaande uitsneden.
