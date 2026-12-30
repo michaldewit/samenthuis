@@ -210,3 +210,11 @@ Vervolg: teken en valideer afzonderlijke objecttoestanden op serverbevestiging. 
 ### Bevestigde voorwerpstaat
 
 Het voorwerp zelf licht kort op na een bevestigde afronding. De ring blijft bedienbaar als er nog andere beurten voor hetzelfde voorwerp openstaan. Het warme kamerlicht verschijnt alleen als de ruimte geen open beurten heeft. Bevestiging, afloop en ongedaan maken zijn afgeleid van de normale taakgegevens. Het beeld betekent alleen dat een beurt is geregistreerd. Er ontstaat geen nieuwe taak, beoordeling of beloning.
+
+### Klimaat, cyperse kat en fysieke vensters
+
+De verkenner, kamer en vensterbank gebruiken dezelfde virtuele weersstatus. Zon, stapelwolk, sluierwolk, regen en storm krijgen een statische laag. In de kamer blijft de laag op het geschilderde glas. Voor nacht en schemer blijft de bestaande Amsterdamse klok verantwoordelijk. De straat, vensterbank, oude kamerweergave en nieuwe woonkamer delen één cyperse kat met de zeven bestaande houdingen. De geschilderde woonkamer gebruikt hoogstens één fysieke kamerinstantie. De straatkat wordt weggelaten wanneer de straat van achter het raam zichtbaar is.
+
+Een bevestigd geplaatst voorwerp verschijnt in hetzelfde fysieke raam op de samengestelde gevel en in de kamer. De raamminiatuur gebruikt dezelfde soort, groeifase en conditie. De knop houdt zijn kamernaam en kondigt het voorwerp afzonderlijk aan. De proef controleert plaatsing via de kamer, verschijnen aan de gevel van de tweede bewoner en verdwijnen na undo. Het oude vensterbankoverzicht behoudt zijn eigen bestaande slots. Er is geen gegevensmigratie.
+
+Open voor visuele gelijkwaardigheid: de bestaande Vandaag-banner en het oude vensterbankoverzicht gebruiken nog de eerdere straatcompositie. Ontwerp de gedeelde miniatuurprojectie op basis van dezelfde woningvorm, woonlagen en ramen, behoud de bestaande wereldingangen en meet de koude route. Breid daarna de losse meubels/plaatsingsankers en representatieve woningvarianten uit.

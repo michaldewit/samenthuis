@@ -134,10 +134,18 @@ try {
   await button(a,"Plaats in deze kamer").click();
   await button(a,plant.Name).waitFor();
   await showRoom(b,"woonkamer");
+  assert.equal(await b.locator('.roomScene [data-cat="cyperse"]').count(),1);
   await button(b,plant.Name).waitFor();
   assert.equal((await snapshot(b)).garden.House.Objects.find(p=>p.ID===plant.ID).Slot,"v:legacy-woonkamer");
   if (images) await b.screenshot({path:images+"/verken-woonkamer-plaatsing-400.png"});
+  await button(b,"Terug naar de woning").click();
+  const livingWindow = b.locator(".roomFacadeFloor").getByRole("button",{name:"Woonkamer",exact:true});
+  await livingWindow.locator(".roomFacadeObject").waitFor();
+  assert.equal(await livingWindow.getAttribute("aria-description"), plant.Name + " in het raam");
+  if (images) await b.screenshot({path:images+"/verken-woning-plant-400.png"});
   await button(a,"Verplaatsing ongedaan maken").click();
+  await livingWindow.locator(".roomFacadeObject").waitFor({state:"detached"});
+  await livingWindow.click();
   await button(b,"Plantplek").waitFor();
   for (const width of [900,1280]) {
     await b.setViewportSize({width,height:850});

@@ -69,6 +69,19 @@ try {
    await shot("uitleg-"+id);
    await page.keyboard.press("Escape");
    await page.waitForFunction(()=>document.activeElement?.matches(".heroCloud"));
+   await page.getByRole("button",{name:"Verken je huis",exact:true}).tap();
+   const projected = page.locator(`[data-scene-weather="${id}"]`);
+   await page.locator(".exploreLot").locator(projected).waitFor();
+   const kitchen = page.locator(".exploreRoomList").getByRole("button",{name:"Keuken",exact:true});
+   await kitchen.tap();
+   await page.locator(".roomSceneArt").locator(projected).waitFor();
+   assert.equal(await page.locator(".roomSceneArt").locator(projected).evaluate(el=>el.getAnimations().length),0);
+   if (id==="storm" || id==="zon") await shot("kamer-"+id+"-"+width);
+   await page.getByRole("dialog",{name:"Keuken",exact:true}).getByRole("button",{name:"Sluiten",exact:true}).tap();
+   await page.getByRole("button",{name:/^Onze vensterbank/}).tap();
+   await page.locator(".sillView").locator(projected).waitFor();
+   if (id==="storm" || id==="zon") await shot("raam-"+id+"-"+width);
+   await page.keyboard.press("Escape");
 
    const button=page.getByRole("button",{name:new RegExp("^Proef "+id)});
    assert.match(await button.textContent(),new RegExp("Tot "+max+" druppels"));
@@ -113,6 +126,6 @@ try {
  await page.getByText("Samen Groeien verbergen").tap();
  await page.getByText("Samen Groeien tonen").waitFor();
  await page.keyboard.press("Escape");
- assert.equal(await page.locator(".cloudChip,[data-weather-cloud],.heroCloud,[data-sky]").count(),0);
+ assert.equal(await page.locator(".cloudChip,[data-weather-cloud],[data-scene-weather],.heroCloud,[data-sky]").count(),0);
  console.log("OK vijf weersbeelden, voorvertoning, toetsenbord, echte bonus en verbergen");
 } finally { await browser.close(); }

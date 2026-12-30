@@ -10,7 +10,7 @@ const fabric:Record<string,string> = catalogue.fabric;
 
 export type StreetHome = {
   windows:Record<string,string>; facade:string; season:string; winter?:boolean;
-  anniversary?:boolean; roof?:boolean; balcony?:boolean; garden?:boolean;
+  anniversary?:boolean; roof?:boolean; balcony?:boolean; garden?:boolean; cloud?:string;
 };
 export const Neighbourhood = createContext<StreetHome|undefined>(undefined);
 

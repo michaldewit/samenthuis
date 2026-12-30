@@ -1,3 +1,4 @@
+import {SceneTabby} from "./tabby";
 import {Cottage} from "./Cottage";
 import {useContext} from "react";
 import {Architecture,Door,facadePaint,Neighbourhood,useLight,type StreetHome,type Paint} from "./facade";
@@ -198,22 +199,11 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
         />
       </g>
       <path d="M423 240h357v-12H423Z" fill="#537bba" />
-      <g className="streetCat" transform={home?cat:"translate(550 228)"} fill="#223759">
-        <path d="M-15 0q-10-12 5-45l25-3Q37-25 29 0Z" />
-        <path d="M-21-78l13 11q8-2 17 0l14-10-2 21C24-29-25-30-22-55Z" />
-        <path
-          d="M18-7C50 6 68-9 61-28"
-          stroke="#223759"
-          strokeWidth="9"
-          strokeLinecap="round"
-          fill="none"
-        />
-        <path d="M-12-38q10 6 19-1Q-5-23-3-3H-14Q-21-9-12-38" fill="#fff6e3" />
-        <g fill="#ffd563">
-          <ellipse cx="-11" cy="-55" rx="2" ry="3" />
-          <ellipse cx="4" cy="-55" rx="2" ry="3" />
+      {!interior && <g className="streetCat" transform={home?cat:"translate(550 228)"}>
+        <g transform="translate(-26 -43) scale(.52)">
+          <SceneTabby pose={night ? "sleeping" : "curious"}/>
         </g>
-      </g>
+      </g>}
       <g fill="#144967">
         <path d="M711 255Q627 232 659 208Q672 202 696 223Q657 155 690 164Q706 168 714 207Q715 114 744 146Q757 155 735 208Q759 158 785 181V260Z" />
       </g>
