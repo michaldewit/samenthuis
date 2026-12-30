@@ -1,3 +1,5 @@
+import {FacadeMiniature} from "./facadeMiniature";
+import type { HouseProjection } from "./houseProjection";
 import {SceneTabby} from "./tabby";
 import {Cottage} from "./Cottage";
 import {useContext} from "react";
@@ -111,10 +113,11 @@ function Tree({
     </g>
   );
 }
-export function Street({growing=false, interior=false, home:override, onHouse, cloud, preview}: {growing?:boolean; interior?:boolean; preview?:boolean; home?:StreetHome; cloud?:string; onHouse?:()=>void} = {}) {
+export function Street({growing=false, interior=false, home:override, onHouse, cloud, preview, physical}: {growing?:boolean; interior?:boolean; preview?:boolean; home?:StreetHome; cloud?:string; onHouse?:()=>void; physical?:HouseProjection} = {}) {
   const street=useContext(Neighbourhood);
   const home=override ?? street;
   const paint=home ? facadePaint(home.facade) : undefined;
+  const model = preview ? undefined : physical ?? home?.physical;
   const light=useLight();
   const night=light==="nacht" || light==="avond";
   const cat=light==="ochtend" ? "translate(310 233) scale(.72)" :
@@ -148,7 +151,7 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
         roof="#37548e"
         kind={1}
       />
-      {!(home && onHouse) && <House growing={growing && !home} windows={home?.windows} x={426} y={86} paint={paint} c={paint?.front ?? "#5c8ef5"} shade={paint?.side ?? "#3967d6"} roof="#244881" />}
+      {!model && !(home && onHouse) && <House growing={growing && !home} windows={home?.windows} x={426} y={86} paint={paint} c={paint?.front ?? "#5c8ef5"} shade={paint?.side ?? "#3967d6"} roof="#244881" />}
       <House
         x={533}
         y={115}
@@ -157,15 +160,16 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
         roof="#ed7758"
         kind={2}
       />
+      {model && <FacadeMiniature model={model} night={night} planted={home?.planted}/>}
       {home && paint && onHouse && <>
-        <Cottage home={home} paint={paint} night={night}/>
+        {!model && <Cottage home={home} paint={paint} night={night}/>}
         {[308,362,587,650].map((x,i)=><g key={x} transform={`translate(${x} ${i%2?179:137})`}>
           <path d="M0 0V78" stroke="#744731" strokeWidth="10"/>
           {[[-14,12,23],[16,4,28],[0,-14,25],[-8,-19,16],[19,-9,14]].map(([cx,cy,r],j)=>
             <circle key={j} cx={cx} cy={cy} r={r} fill={(home.season==="herfst"?["#9b6331","#b77633","#ed9a39","#ffbf54","#df913b"]:["#286459","#4c8049","#7ca546","#b1c957","#96b643"])[j]}/>)}
         </g>)}
       </>}
-      {home?.winter && paint?.shape==="gracht" && <path d="M425 86l46-44 50 1-5 5h-44l-40 40Z" fill="#f7fbff"/>}
+      {!model && home?.winter && paint?.shape==="gracht" && <path d="M425 86l46-44 50 1-5 5h-44l-40 40Z" fill="#f7fbff"/>}
       {home?.anniversary && <path d="M429 88q52 37 91 0m-78 10 2 10 9-5m11 3 4 10 8-6m12-1 6 8 5-11" stroke="#fbcc75" strokeWidth="3" fill="none"/>}
       {home?.roof && <path transform={paint?.shape==="rij"?"translate(0 6)":paint?.shape==="land"?"translate(-19 1)":undefined} d="M478 49q-5-19 6-16 7-13 11 0 13-4 11 16h-27Z" fill="#63b17e"/>}
       {home?.balcony && <path d="M424 166h94v4h-94zm4-4q5-15 12-13 8 0 10 13zm67 0q7-17 16 0z" fill="#78bea1"/>}

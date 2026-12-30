@@ -1,5 +1,6 @@
 import { createContext, useEffect, useState } from "react";
 import catalogue from "./facades.json";
+import type { HouseProjection } from "./houseProjection";
 
 export const fields = catalogue.fields;
 export const defaults = "gracht.blauw.inkt.open.groen";
@@ -11,6 +12,7 @@ const fabric:Record<string,string> = catalogue.fabric;
 export type StreetHome = {
   windows:Record<string,string>; facade:string; season:string; winter?:boolean;
   anniversary?:boolean; roof?:boolean; balcony?:boolean; garden?:boolean; cloud?:string;
+  physical?:HouseProjection; planted?:ReadonlySet<string>;
 };
 export const Neighbourhood = createContext<StreetHome|undefined>(undefined);
 

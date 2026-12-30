@@ -32,33 +32,12 @@
 }
 .roomFacadeRoof {
   background: #76615a var(--roof-texture) repeat center / 8rem;
-  height: 3.9rem;
-  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+  height: var(--roof-height);
+  clip-path: var(--roof-outline);
   filter: brightness(.83);
 }
-.roomFacade[data-style="trap"] .roomFacadeRoof {
+.roomFacade:is([data-style="trap"],[data-style="klok"]) .roomFacadeRoof {
   background: #b28469 var(--wall-texture) repeat center / 8rem;
-  clip-path: polygon(6% 100%,6% 78%,19% 78%,19% 54%,32% 54%,32% 31%,43% 31%,43% 11%,57% 11%,57% 31%,68% 31%,68% 54%,81% 54%,81% 78%,94% 78%,94% 100%);
-}
-.roomFacade[data-style="klok"] .roomFacadeRoof {
-  background: #b28469 var(--wall-texture) repeat center / 9rem;
-  clip-path: polygon(4% 100%,10% 81%,23% 77%,30% 58%,35% 51%,36% 36%,42% 22%,50% 12%,58% 22%,64% 36%,65% 51%,70% 58%,77% 77%,90% 81%,96% 100%);
-}
-.roomFacade[data-style="modern"] .roomFacadeRoof,
-.roomFacade[data-shape="segment"]:not([data-style="trap"],[data-style="klok"]) .roomFacadeRoof {
-  height:.8rem;
-  clip-path:none;
-}
-.roomFacade[data-shape="laag"]:not([data-style="modern"]) .roomFacadeRoof {
-  height:2rem;
-  clip-path:polygon(0 100%,23% 9%,75% 9%,100% 100%);
-}
-.roomFacade[data-shape="lang"]:not([data-style="modern"]) .roomFacadeRoof {
-  height:3.1rem;
-  clip-path:polygon(0 100%,19% 12%,72% 12%,100% 100%);
-}
-.roomFacade[data-shape="dubbel"]:not([data-style="modern"]) .roomFacadeRoof {
-  clip-path:polygon(0 100%,26% 10%,50% 62%,73% 10%,100% 100%);
 }
 .roomFacadeFloor, .roomFacadeEntrance {
   position:relative;
@@ -75,17 +54,14 @@
 .roomFacadeFloor::after, .roomFacadeEntrance::after {
   content:""; pointer-events:none;
   position:absolute;
-  inset:0 -9.5% 0 auto;
-  width:10%;
+  inset:0 calc(.5% - var(--facade-side)) 0 auto;
+  width:var(--facade-side);
   background:inherit;
   filter:brightness(.69);
   transform:skewY(-27deg);
   transform-origin:left top;
   z-index:-1;
 }
-.roomFacade[data-shape="hoek"] .roomFacadeFloor::after,
-.roomFacade[data-shape="vrij"] .roomFacadeFloor::after,
-.roomFacade[data-shape="lang"] .roomFacadeFloor::after { width:16%; inset-inline-end:-15%; }
 .roomFacadeFloor button, .roomFacadeSpare {
   position:relative;
   min-height:46px;
