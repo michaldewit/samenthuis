@@ -851,7 +851,7 @@ function App() {
     const legacy = rooms.find(name => roomIDs[name] === chosen?.legacyId) ?? "";
     const object = !unassigned && sceneSelection?.room === chosen?.id ? sceneSelection?.object : undefined;
     return <div className={origin === "explore-room" ? "exploreRoom" : undefined}>
-      {!unassigned && chosen?.windowSlot &&
+      {!unassigned && chosen &&
         <SceneBoundary key={"scene:" + chosen.id} fallback={null}>
           <Suspense fallback={null}>
             <RoomScene room={chosen} tasks={model.tasks} selected={object}
