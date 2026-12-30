@@ -202,3 +202,58 @@ func TestPhysicalWindowArchivePreservesObjectPlacement(t *testing.T) {
 		t.Fatal(plant)
 	}
 }
+
+func TestNamedPhysicalPlacesPreserveCompatibilityAndPositionalHistory(t *testing.T) {
+	h := household(t)
+	if _, err := h.d.Exec("insert into decoration values('chair-fixture','chair',0,0)"); err != nil {
+		t.Fatal(err)
+	}
+	shelf := "v:legacy-woonkamer:kamerplank"
+	floor := "v:legacy-woonkamer:boekenkasthoek"
+	act := func(actor, target, slot string, version, want int) Action {
+		t.Helper()
+		a := Action{Kind: "homeMove", Target: target, Title: slot, Version: version, ID: token(), Epoch: h.epoch}
+		if got := Apply(h.d, actor, a); got != want {
+			t.Fatalf("%s to %s version %d: %d, want %d", target, slot, version, got, want)
+		}
+		return a
+	}
+	act(h.a, "starter-1", "v:legacy-keuken:kamerplank", 1, 409)
+	act(h.a, "chair-fixture", shelf, 1, 409)
+	act(h.a, "starter-1", shelf, 1, 200)
+	act(h.b, "chair-fixture", floor, 1, 409)
+	a := act(h.b, "chair-fixture", floor, 2, 200)
+	if got := Apply(h.d, h.b, a); got != 200 {
+		t.Fatalf("replay: %d", got)
+	}
+	act(h.a, "starter-1", floor, 3, 409)
+	h.act(h.b, Action{Kind: "homeUndo", Target: a.ID, Version: 3})
+	act(h.b, "chair-fixture", floor, 4, 200)
+	h.act(h.b, Action{Kind: "layoutSave", Target: "home", Version: 1, Layout: &layoutChange{
+		Dwelling: "rij-compact", Levels: 2, ConfirmArchive: true,
+		Counts: map[string]int{"keuken": 1, "badkamer": 1, "slaapkamer": 1, "balkon": 1, "tuin": 1},
+	}})
+	check := func(archived bool) {
+		t.Helper()
+		garden := h.garden(h.a)
+		expected := map[string]string{"starter-1": shelf, "chair-fixture": floor}
+		for _, item := range garden.House.Objects {
+			value, ok := expected[item.ID]
+			if ok {
+				if archived && (item.ArchivedSlot != value || item.Slot != "") ||
+					!archived && (item.Slot != value || item.ArchivedSlot != "") {
+					t.Fatal(item)
+				}
+				delete(expected, item.ID)
+			}
+		}
+		if len(expected) != 0 {
+			t.Fatalf("missing placement: %v", expected)
+		}
+	}
+	check(true)
+	act(h.a, "starter-1", "raam-2", 5, 409)
+	act(h.b, "starter-2", floor, 5, 409)
+	h.act(h.b, Action{Kind: "layoutRestore", Target: "legacy-woonkamer", Version: 2})
+	check(false)
+}

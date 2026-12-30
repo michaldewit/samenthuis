@@ -65,6 +65,12 @@
       ]
     }
   ],
+  "physicalPlaces": [
+    {"id":"kamerplank","label":"Kamerplank","kinds":["woonkamer"]},
+    {"id":"boekenkasthoek","label":"Plek naast de boekenkast","kinds":["woonkamer"],"floor":true},
+    {"id":"keukenrek","label":"Keukenrek","kinds":["keuken"]},
+    {"id":"buitenhoek","label":"Plek naast de planten","kinds":["balkon","terras","tuin"],"floor":true}
+  ],
   "slots": [
     {
       "ID": "raam-0",

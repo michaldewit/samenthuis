@@ -846,6 +846,8 @@ function App() {
   const activeTaskRoom = taskRooms.find(item => item.id === taskRoom) ?? taskRooms[0];
   const exploringRoom = sheet === "explore-room" || (sheet === "task-detail" && taskRoute?.origin.kind === "explore-room");
   const currentExploreRoom = exploringRoom ? taskRooms.find(item => item.id === exploreRoom) : undefined;
+  const placementWaiting = queue.some(action => action.Kind === "homeMove" || action.Kind === "homeUndo");
+  const physicalFloors = new Set(taskRooms.flatMap(room => room.places?.filter(place=>place.floor).map(place=>place.id) ?? []));
   const catRoom = taskRooms.find(item => item.kind === "woonkamer");
   const roomContent = (model: State, chosen: PhysicalRoom | undefined, origin: "rooms" | "explore-room", unassigned = false) => {
     const legacy = rooms.find(name => roomIDs[name] === chosen?.legacyId) ?? "";
@@ -859,7 +861,7 @@ function App() {
                 setSceneSelection({room:chosen.id,object:value});
                 expandRoomTasks(!!value);
               }}
-              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} pending={queue.length > 0 || !!saving || !!failed}/>
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} physicalFloors={physicalFloors} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
           </Suspense>
         </SceneBoundary>}
       <div className="exploreTasks">

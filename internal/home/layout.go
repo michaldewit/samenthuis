@@ -2,21 +2,30 @@ package home
 
 import (
 	"database/sql"
+	"slices"
 
 	"github.com/michaldewit/samenthuis/data"
 	"github.com/michaldewit/samenthuis/db"
 )
 
+type physicalPlace struct {
+	ID     string `json:"id"`
+	Anchor string `json:"anchor"`
+	Label  string `json:"label"`
+	Floor  bool   `json:"floor,omitempty"`
+}
+
 type physicalRoom struct {
-	ID         string `json:"id"`
-	FloorID    string `json:"floorId"`
-	Kind       string `json:"kind"`
-	Name       string `json:"name"`
-	LegacyID   string `json:"legacyId,omitempty"`
-	Archived   bool   `json:"archived,omitempty"`
-	Level      int    `json:"level"`
-	Position   int    `json:"position"`
-	WindowSlot string `json:"windowSlot,omitempty"`
+	ID         string          `json:"id"`
+	FloorID    string          `json:"floorId"`
+	Kind       string          `json:"kind"`
+	Name       string          `json:"name"`
+	LegacyID   string          `json:"legacyId,omitempty"`
+	Archived   bool            `json:"archived,omitempty"`
+	Level      int             `json:"level"`
+	Position   int             `json:"position"`
+	WindowSlot string          `json:"windowSlot,omitempty"`
+	Places     []physicalPlace `json:"places,omitempty"`
 }
 
 // Carry the old fixed rooms forward without rewriting plans, historical
@@ -65,8 +74,15 @@ func readPhysicalRooms(d reader) ([]physicalRoom, error) {
 		if err := rows.Scan(&room.ID, &room.FloorID, &room.Kind, &room.Name, &room.LegacyID, &room.Archived, &room.Level, &room.Position); err != nil {
 			return nil, err
 		}
-		if !room.Archived && roomHasWindow(room.Kind) {
-			room.WindowSlot = "v:" + room.ID
+		if !room.Archived {
+			if roomHasWindow(room.Kind) {
+				room.WindowSlot = "v:" + room.ID
+			}
+			for _, place := range physicalPlaces {
+				if slices.Contains(place.Kinds, room.Kind) {
+					room.Places = append(room.Places, physicalPlace{ID: "v:" + room.ID + ":" + place.ID, Anchor: place.ID, Label: place.Label, Floor: place.Floor})
+				}
+			}
 		}
 		rooms = append(rooms, room)
 	}

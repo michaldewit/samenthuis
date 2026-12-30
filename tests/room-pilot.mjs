@@ -15,6 +15,7 @@ with sqlite3.connect(sys.argv[1]) as db:
     db.execute("delete from occurrence")
     db.execute("update schedule set starts='2099-01-01'")
     db.execute("update task set enabled=id in ('T01','T21','T33','T47')")
+    db.execute("insert into decoration values('chair-fixture','chair',0,0)")
 `, process.env.ST_DB]);
 
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
@@ -147,6 +148,25 @@ try {
   await livingWindow.locator(".roomFacadeObject").waitFor({state:"detached"});
   await livingWindow.click();
   await button(b,"Plantplek").waitFor();
+  await button(a,"Plek naast de boekenkast").click();
+  await a.getByLabel("Voorwerp kiezen").selectOption("chair-fixture");
+  await offline.setOffline(true);
+  await button(a,"Plaats in deze kamer").click();
+  await a.locator(".roomPlantMenu").getByText("Verplaatsing wacht op synchronisatie.",{exact:true}).waitFor();
+  assert.equal((await snapshot(b)).garden.House.Objects.find(item=>item.ID==="chair-fixture").Slot,"");
+  await offline.setOffline(false);
+  await button(b,"Tuinbankje").waitFor();
+  assert.equal((await snapshot(b)).garden.House.Objects.find(item=>item.ID==="chair-fixture").Slot,"v:legacy-woonkamer:boekenkasthoek");
+  await button(a,"Kamerplank").click();
+  const itemSelect = a.getByLabel("Voorwerp kiezen");
+  assert.equal(await itemSelect.locator('option[value="chair-fixture"]').count(),0);
+  await itemSelect.selectOption(plant.ID);
+  await button(a,"Plaats in deze kamer").click();
+  await button(b,plant.Name).waitFor();
+  assert.equal((await snapshot(b)).garden.House.Objects.find(item=>item.ID===plant.ID).Slot,"v:legacy-woonkamer:kamerplank");
+  if (images) await b.screenshot({path:images+"/verken-plaatsingsankers-400.png"});
+  await button(a,"Tuinbankje").click();
+  assert.equal(await a.getByLabel("Voorwerp kiezen").locator(`option[value="${plant.ID}"]`).count(),0);
   for (const width of [900,1280]) {
     await b.setViewportSize({width,height:850});
     const panel = b.getByRole("dialog",{name:"Woonkamer",exact:true});
