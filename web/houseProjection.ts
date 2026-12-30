@@ -40,6 +40,8 @@ export type HouseProjection = ReturnType<typeof houseProjection>;
 
 export function paintedHouse(model: HouseProjection) {
   return shells.cases.find(shell=>shell.dwelling===model.form.id &&
-    shell.skin===model.skin.id && shell.levels===model.floors.length);
+    shell.skin===model.skin.id && shell.levels===model.floors.length &&
+    (shell.id!=="proefwoning" || ["woonkamer","keuken"].every(kind=>
+      model.rooms.some(room=>room.level===0 && room.kind===kind))));
 }
 export type PaintedHouse = NonNullable<ReturnType<typeof paintedHouse>>;

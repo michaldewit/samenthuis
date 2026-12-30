@@ -186,3 +186,6 @@
 .roomPlacementList summary {min-height:44px; align-content:center; cursor:pointer;}
 
 .roomMaterial {position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+.roomSceneArt:has([data-shared-camera]) .roomRing i {
+  width:13px; height:13px; border-width:1px; outline-width:1px;
+}

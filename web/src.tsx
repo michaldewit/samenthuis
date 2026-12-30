@@ -874,14 +874,14 @@ function App() {
                 setSceneSelection({room:chosen.id,object:value});
                 expandRoomTasks(!!value);
               }}
-              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} physicalFloors={physicalFloors} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={illustratedHouse?.id==="proefwoning" && physicalHouse?.rooms.find(room=>room.kind===chosen.kind && room.level===0)?.id===chosen.id} physicalFloors={physicalFloors} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
           </Suspense>
         </SceneBoundary>}
       <div className="exploreTasks">
         <RoomTasks key={unassigned ? "niet-toegewezen" : chosen?.id} unassigned={unassigned ? orphaned : undefined}
           objectId={object} physicalId={chosen?.id} room={legacy} tasks={model.tasks} waiting={blocked}
           openTask={id => openTask(id, {kind:origin, room:unassigned ? "niet-toegewezen" : chosen?.id ?? ""})} plain
-          expanded={roomTasksExpanded}/>
+          expanded={roomTasksExpanded} initiallyOpen={origin==="explore-room"}/>
         {completionNotice(true, legacy, chosen?.id)}
       </div>
     </div>;
@@ -1238,7 +1238,7 @@ function App() {
                     </div>;
                     return <SceneBoundary fallback={roomList}>
                       <Suspense fallback={roomList}>
-                        <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} garden={state.garden} tasks={state.tasks} openRoom={enter}
+                        <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} garden={state.garden} tasks={state.tasks} today={state.today} openRoom={enter}
                           focusRoom={exploreRoom} cutaway={exploreCutaway} onOpenCutaway={()=>setExploreCutaway(true)} showAll/>
                       </Suspense>
                     </SceneBoundary>;

@@ -47,7 +47,7 @@ export function useRoomConfirmationTime(confirmed: readonly number[]) {
   return now - glowDuration;
 }
 
-export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiting, openTask, expanded, plain = false }: {
+export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiting, openTask, expanded, initiallyOpen = false, plain = false }: {
   tasks: readonly RoomTask[];
   room: string;
   physicalId?: string;
@@ -56,6 +56,7 @@ export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiti
   waiting: ReadonlySet<string>;
   openTask: (id: string) => void;
   expanded: boolean;
+  initiallyOpen?: boolean;
   plain?: boolean;
 }) {
   const relevant = unassigned ?? (physicalId
@@ -79,7 +80,7 @@ export function RoomTasks({ tasks, room, physicalId, unassigned, objectId, waiti
       </span>}
     </div>
     {plain && !open.length && !expanded && <p>Geen open taken in deze ruimte.</p>}
-    {(open.length > 0 || expanded) && <details key={objectId || room} open={expanded || undefined}>
+    {(open.length > 0 || expanded) && <details key={objectId || room} open={expanded || initiallyOpen || undefined}>
       <summary ref={summary}><ListChecks aria-hidden="true" /> Taken ({open.length})</summary>
       {open.length ? <ul>{open.map(task => <li key={task.id}>
         <button onClick={() => openTask(task.id)}>

@@ -272,3 +272,9 @@ De woning op Vandaag opent voor een passend casco rechtstreeks de verkenner. De 
 Een bungalow met landelijke gevel heeft een geschilderd buitenbeeld en een open woonlaag op dezelfde bouwvoet. Met drie ruimtelijke ankers en de volledige kamerlijst blijven ook kamers buiten de uitsnede bereikbaar. Bij de overstap van drie woonlagen naar de bungalow behouden kamers hun ID en naam. Het geopende casco deelt hetzelfde materiaalmodel en dezelfde bestaande miniatuurcache.
 
 Vervolg: maak verplaatsen vanuit een geselecteerde plant of decoratie mogelijk in het geschilderde vertrek en verifieer de oude acties voordat de 3D-ingang wordt vervangen. Controleer daarna de ontbrekende geschilderde gevelcombinaties en materiaaltoestanden.
+
+### Eén zichtlijn voor gevel, doorsnede en kamers
+
+Voor het compacte jaren-dertig-rijtjeshuis gebruikt de doorsnede nu een werkelijk ingerichte beeldplaat met doorlopende balken, zichtbare rechterzijde en trap. Woonkamer en keuken zijn uitsneden van precies datzelfde beeld. Bank, tafel en keukenblok delen dus het grondvlak en het licht in overzicht en kamer. De originele vloer en moderne afwerking gebruiken dezelfde geometrie. Aanraakdoelen, bevestigde taakmaterialen en huidige inventaris zijn afzonderlijke lagen op broncoördinaten. Geplaatste inventaris verschijnt alleen op een bekend fysiek anker. De keuken toont haar taken direct in de verkenner.
+
+De proef geldt voor de passende begane grond met woonkamer en keuken. Andere fysieke kamers blijven bereikbaar in de lijst. Beoordeel deze kaart in combinatie met de referentieomschrijving voordat andere casco's dezelfde aanpak krijgen. De resterende prioriteiten zijn verplaatsing vanuit de geselecteerde plant of decoratie, gelijkwaardigheid met bestaande wereldacties, geanimeerde weerslagen en bredere materiaal- en geveldekking.

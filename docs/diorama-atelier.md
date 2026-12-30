@@ -53,3 +53,14 @@ flowchart LR
 `web/house-shells.json` geeft de exacte combinaties en ankers. Naast het compacte jaren-dertighuis gebruikt het moderne gezinsrijtjeshuis met drie lagen een oorspronkelijke gevel met plat dak, diepe zijmuur en doorlopende vloerranden per laag. De uitsnede toont per laag maximaal twee kamervakken. Ook een derde of buitenkamer blijft als echte kamer bereikbaar in de lijst. Renummeren of anders schilderen kan geen kamer-ID wijzigen. Dezelfde interieurcatalogus kleurt beide doorsneden en laat het vloertype in natte ruimtes ongemoeid.
 
 De landelijke bungalow voegt een derde origineel casco toe. Het schilddak, de zijgevel en het maatritme blijven herkenbaar wanneer de gevel als doorsnede opent. De ene woonlaag heeft drie mogelijke kamerankers. De bestaande indeling bepaalt welke zichtbaar en bedienbaar zijn. Meubels, afwerking, ramen, planten en kat worden in afzonderlijke lagen opgebouwd.
+
+## Cameracontract voor keuken, woonkamer en woningdoorsnede
+
+Het hoofdbeeld legt de meetruimte vast, met x naar rechts en y naar beneden. De bovenzijde van voorgevel en balken legt de breedte-as vast. De teruglopende zijmuur en vloerplanken leggen de diepte-as vast. Een verdieping neemt zijn verticale afstand over van de volgende doorlopende vloerbalk. Dit zijn beeldcoördinaten. De echte kamer-ID, taak-ID en plaats-ID blijven gezaghebbend.
+
+- Een kamerdetail met dezelfde kijkrichting gebruikt een rechthoekige uitsnede van de volle beeldplaat, met dezelfde verhouding op elk scherm. Objectankers gebruiken `(x − links) / breedte` en `(y − boven) / hoogte`. Verplaatsing, schaling van beeld en DOM-aanraakdoel volgen dezelfde transformatie.
+- Bank, keukenblok, interieurdeuren en trap gebruiken het grondvlak van die beeldplaat. Richtmaten voor nieuw werk zijn 2–2,4 m voor een bank, 90 cm voor een werkblad, 60 cm voor de vaatwasser en 2–2,2 m voor een deur. Schaduw en materiaal volgen hetzelfde licht linksboven. Vaste basismeubels zijn omgevingskunst. Echte geplaatste objecten blijven afzonderlijk op hun anker.
+- Modulaire afwerking mag alleen vloer- en wandvlakken kleuren. Gebruik de vloerhoek ook voor het patroon van de afwerking. Taakmateriaal gebruikt het exacte objectvlak en wordt pas getoond nadat de server de beurt heeft bevestigd.
+- Controleer het casco dicht en open, originele afwerking en Modern 2020, en beide kameruitsneden naast elkaar. Gebruik 360, 400 en een breed scherm. Loop het pad van Vandaag naar echte beurt, terug en opnieuw naar kamer. Controleer ongebruikte vakken, offline taak en plant in overzicht en detail.
+
+De beeldgenerator in deze omgeving biedt geen expliciete modelkeuze. Gebruik voor perspectiefgevoelige hoofdplaten de beschikbare beeldgeneratie met één gezamenlijk ontwerp. Eenvoudige materiaalcorrecties en ankers blijven lokaal herbruikbaar. Neem geen door de maker onbevestigde modelnaam op.
