@@ -26,7 +26,10 @@
 .dollhouseAnchor > svg {position:absolute; pointer-events:none; width:22px; height:23px; translate:18px -8px;}
 .dollhouseTarget { display:grid; place-items:center; width:44px; height:44px; background:transparent; border:0; border-radius:50%; }
 .dollhouseTarget span { width:12px; height:12px; border-radius:50%; border:2px solid #fffaf0; outline:1px solid #2b63bc; background:#2b63bcd0; }
-.dollhouseEnter {position:absolute; bottom:.5rem; right:.5rem; min-height:44px; padding:.35rem .7rem; border-radius:.65rem; background:#fcf7ef; color:var(--blue);}
+.dollhouseEnter {position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:flex-end; padding:.5rem; width:100%; background:transparent;}
+.dollhouseEnter:focus-visible {outline-offset:-4px;}
+.dollhouseEnter > span {display:flex; align-items:center; gap:.4rem; min-height:44px; padding:.3rem .65rem; border-radius:.65rem; background:#fcf7ef; color:#214e93; box-shadow:0 2px 8px #64472827;}
+.dollhouseEnter svg {width:18px; height:18px;}
 .exploreRoomList { padding-block:.4rem; }
 @media (prefers-reduced-motion:no-preference) {
   .dollhouseImage,.dollhouseLayers { animation:dollhouse-approach .25s ease-out; }

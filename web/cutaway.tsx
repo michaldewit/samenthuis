@@ -91,6 +91,8 @@ export function Cutaway({model, open, onOpen, onRoom, failed, sky, cat, plant, p
         <button className="dollhouseTarget" data-room-progress={progress(room.id)}
           type="button" aria-label={room.name} aria-description={progress(room.id)==="confirmed"?"Beurt afgerond":undefined} onClick={()=>onRoom(room.id)}><span aria-hidden="true"/></button>
       </div>)}
-    </> : <button type="button" className="dollhouseEnter option" onClick={onOpen}><ArrowUpRight aria-hidden="true"/>Bekijk binnen</button>}
+    </> : <button type="button" className="dollhouseEnter" onClick={onOpen}>
+      <span><ArrowUpRight aria-hidden="true"/>Bekijk binnen</span>
+    </button>}
   </div>;
 }
