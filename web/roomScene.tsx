@@ -16,6 +16,7 @@ import type { HouseObject } from "./house";
 import { PaintedRoom, placementPoints, roomArt, RoomFinish } from "./paintedRoom";
 import { Cutaway, LivingFinish } from "./cutaway";
 import { canPlace } from "./placement";
+import { MasterFinish, RoomCrop, proefwoningCamera, roomPoint } from "./proefwoning";
 import "./roomScene.css";
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
@@ -32,7 +33,24 @@ function PhysicalWindowObject({ garden, object }: { garden: Garden; object: Hous
   return <PlantArt seat={starter.Seat} level={stage.level} state={stage.condition?.State}/>;
 }
 
-export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, placementWaiting, cloud, showCat, physicalFloors, paintedPilot, today}: {
+function roomObjects(tasks: readonly Task[], roomID: string) {
+  const linked = new Map<string, {id:string; kind:string; label:string; open:number; confirmedAt:number}>();
+  for (const task of tasks) {
+    const link = task.binding;
+    if (link?.roomId !== roomID || !link.objectId || task.status === "cancelled" || task.status === "skipped") continue;
+    const item = linked.get(link.objectId) ?? {id:link.objectId, kind:link.kind, label:link.label || labelOf(link.kind),open:0,confirmedAt:0};
+    if (task.status === "open" || task.status === "review") item.open++;
+    if (task.status === "done") item.confirmedAt = Math.max(item.confirmedAt, task.confirmedAt ?? 0);
+    linked.set(item.id, item);
+  }
+  return linked;
+}
+
+function objectMaterial(item:{open:number; confirmedAt:number}, today: string) {
+  return item.open===0 && item.confirmedAt>0 && localDay.format(item.confirmedAt)===today;
+}
+
+export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, placementWaiting, cloud, showCat, physicalFloors, paintedPilot, masterCamera, today}: {
   room: PhysicalRoom;
   tasks: readonly Task[];
   selected?: string;
@@ -45,6 +63,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   showCat?: boolean;
   physicalFloors: ReadonlySet<string>;
   paintedPilot?: boolean;
+  masterCamera?: boolean;
   today:string;
 }) {
   const [missing, setMissing] = useState(false);
@@ -52,30 +71,23 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const [choice, setChoice] = useState("");
   const light = useLight();
   const {asset,scene} = roomArt(room.kind);
-  const livingShell = paintedPilot && room.kind==="woonkamer";
+  const camera = masterCamera ? proefwoningCamera(room.kind) : undefined;
+  const livingShell = paintedPilot && !camera && room.kind==="woonkamer";
   const source = livingShell ? {...scene,glass:"polygon(10% 32%,20% 37%,20% 66%,10% 70%)",plant:[18,69],
     points:{zitbank:[47,80],salontafel:[56,83],eettafel:[65,78]}} : scene;
-  const points: Record<string, number[]> = source?.points ?? {};
-  const linked = new Map<string, {id:string; kind:string; label:string; open:number; confirmedAt:number}>();
-  for (const task of tasks) {
-    const link = task.binding;
-    if (link?.roomId !== room.id || !link.objectId || task.status === "cancelled" || task.status === "skipped") continue;
-    const item = linked.get(link.objectId) ?? {id:link.objectId, kind:link.kind, label:link.label || labelOf(link.kind),open:0,confirmedAt:0};
-    if (task.status === "open" || task.status === "review") item.open++;
-    if (task.status === "done") item.confirmedAt = Math.max(item.confirmedAt, task.confirmedAt ?? 0);
-    linked.set(item.id, item);
-  }
+  const points: Record<string, number[]> = camera ?
+    Object.fromEntries(Object.entries(camera.objects).map(([id,point])=>[id,roomPoint(camera,point)])) : source?.points ?? {};
+  const linked = roomObjects(tasks,room.id);
   const all = [...linked.values()];
   const recentAfter = useRoomConfirmationTime(all.map(item => item.confirmedAt));
   if (!source) return null;
   const confirmed = (item: typeof all[number]) => item.confirmedAt > 0 && item.confirmedAt > recentAfter;
   const isOpen = (task: Task) => task.status === "open" || task.status === "review";
-  const materialAt = (item: typeof all[number]) => item.open===0 && item.confirmedAt>0 &&
-    localDay.format(item.confirmedAt)===today ? source.materials?.[item.kind] : undefined;
+  const materialAt = (item: typeof all[number]) => objectMaterial(item,today) ? (camera ? camera.materials : source.materials)?.[item.kind] : undefined;
   const house = garden?.Visible ? garden.House : undefined;
   const places = house ? [
-    ...(room.windowSlot ? [{ id:room.windowSlot, point:source.plant, label:"Plantplek", window:true, floor:false }] : []),
-    ...(room.places ?? []).map(place => ({id:place.id,point:livingShell ? (place.floor ? [74,84] : [72,67]) : placementPoints[place.anchor],label:place.label,window:false,floor:!!place.floor})),
+    ...(room.windowSlot ? [{ id:room.windowSlot, point:camera ? roomPoint(camera,camera.plant) : source.plant, label:"Plantplek", window:true, floor:false }] : []),
+    ...(room.places ?? []).map(place => ({id:place.id,point:camera ? (camera.places[place.anchor] ? roomPoint(camera,camera.places[place.anchor]) : undefined) : livingShell ? (place.floor ? [74,84] : [72,67]) : placementPoints[place.anchor],label:place.label,window:false,floor:!!place.floor})),
   ] : [];
   const picturePlaces = places.filter(place=>place.point).slice(0,3);
   const uniqueAnchors = new Set<string>();
@@ -100,22 +112,34 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
     const occupant = house?.Objects.find(item=>item.Slot===place.id);
     const name = occupant?.Name || place.label;
     return <button key={place.id} type="button" className={onImage ? "roomPlant" : undefined} data-placed={!!occupant}
-      style={onImage ? position(place.point) : undefined} aria-label={name}
+      style={onImage ? position(place.point!) : undefined} aria-label={name}
       aria-description={occupant ? place.label : undefined} aria-expanded={selectedPlaceId===place.id} onClick={()=>togglePlace(place.id)}>
       {onImage ? occupant && garden ? <PhysicalWindowObject garden={garden} object={occupant}/> :
         <i className="roomPlaceRing" aria-hidden="true"/> : name}
     </button>;
   };
+  const cameraMaterials = [...new Map(all.flatMap(item=>{
+    const material = materialAt(item);
+    return material ? [[item.kind,{...material,kind:item.kind}] as const] : [];
+  })).values()];
+  const cameraGlass = camera && camera.glass.length ?
+    "polygon("+camera.glass.map(point=>roomPoint(camera,point).map(value=>value+"%").join(" ")).join(",")+")" : undefined;
   const selectedItem = selected ? linked.get(selected) : undefined;
   const showLight = all.some(confirmed) && !tasksInPhysicalRoom(tasks, room.id, room.legacyId).some(isOpen);
   return <section className="roomScene" aria-label={"Kamerbeeld " + room.name}>
     {!missing && <div className="roomSceneArt" data-confirmed={showLight} data-light={light} data-cloud={cloud}>
-      <PaintedRoom asset={livingShell?"woonkamer-casco":asset} onError={() => setMissing(true)}/>
-      {livingShell ? <LivingFinish/> : <RoomFinish clip={source.finish}/>}
-      <SceneWeather cloud={cloud} clip={source.glass}/>
-      {garden?.Visible && showCat &&
-        <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>}
-      {onPicture.map(item=>{
+      {camera ? <>
+        <RoomCrop camera={camera} onError={()=>setMissing(true)}/>
+        <MasterFinish room={camera} materials={cameraMaterials}/>
+      </> : <>
+        <PaintedRoom asset={livingShell?"woonkamer-casco":asset} onError={() => setMissing(true)}/>
+        {livingShell ? <LivingFinish/> : <RoomFinish clip={source.finish}/>}
+      </>}
+      {(!camera || cameraGlass) && <SceneWeather cloud={cloud} clip={camera ? cameraGlass : source.glass}/>}
+      {garden?.Visible && showCat && (camera ?
+        <span className="masterRoomCat" style={position(roomPoint(camera,[27,90]))}><SceneTabby/></span> :
+        <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>)}
+      {!camera && onPicture.map(item=>{
         const finish = materialAt(item);
         return finish && <svg key={item.id} className="roomMaterial" viewBox="0 0 100 100"
           data-kind={item.kind} aria-hidden="true">
@@ -171,13 +195,14 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
 
 // The pilot floor selector uses a shape/grid projection. Painted façade skins
 // can replace these layers without changing the room instances or buttons.
-export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, showAll = false, cutaway, onOpenCutaway}: {
+export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, today, showAll = false, cutaway, onOpenCutaway}: {
   layout: import("./features/household-layout").HouseholdLayout;
   openRoom:(id:string)=>void;
   cloud?: string;
   focusRoom?: string;
   garden?: Garden;
   tasks?: readonly Task[];
+  today?: string;
   cutaway?:boolean;
   onOpenCutaway?:()=>void;
   showAll?: boolean;
@@ -188,6 +213,15 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, s
   const { form, skin, roof, side, rooms: active, visible, floors } = model;
   const [missingHouse,setMissingHouse] = useState(false);
   const pilot = showAll && !!onOpenCutaway && !missingHouse ? paintedHouse(model) : undefined;
+  const masterMaterials = pilot?.id==="proefwoning" && cutaway && today && tasks ?
+    [...new Map(active.filter(room=>room.level===0).flatMap(room=>{
+      const materials = proefwoningCamera(room.kind)?.materials;
+      if (!materials || active.find(first=>first.kind===room.kind && first.level===0)?.id!==room.id) return [];
+      return [...roomObjects(tasks,room.id).values()].flatMap(item=>{
+        const layer = materials[item.kind];
+        return layer && objectMaterial(item,today) ? [[item.kind,{...layer,kind:item.kind}] as const] : [];
+      });
+    })).values()] : [];
   const isAlternate = (id:string) => !visible.has(id) || pilot;
   const inside = active.filter(room => !visible.has(room.id));
   const progress = tasks ? new Map(active.map(room => {
@@ -211,8 +245,18 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, s
   }, [focusRoom,cutaway]);
   return <div className="roomFacadePicker" data-cloud={cloud} data-light={light}>
     {pilot ? <Cutaway model={model} shell={pilot} open={!!cutaway} onOpen={onOpenCutaway!} onRoom={openRoom}
-      failed={()=>setMissingHouse(true)} sky={cloud} light={light} cat={garden?.Visible} progress={roomProgress} plant={room=>{
+      failed={()=>setMissingHouse(true)} sky={cloud} light={light} cat={garden?.Visible} materials={masterMaterials} progress={roomProgress} plant={room=>{
         if (!garden) return null;
+        const camera = pilot.id==="proefwoning" ? proefwoningCamera(room.kind) : undefined;
+        if (camera) {
+          const anchors = [{id:room.windowSlot,point:camera.plant},
+            ...(room.places ?? []).map(place=>({id:place.id,point:camera.places[place.anchor]}))];
+          return anchors.map(({id,point})=>{
+            const item = id && windowItems.get(id);
+            return item && point ? <span key={item.ID} className="masterProp" aria-hidden="true"
+              style={position([...point])}><PhysicalWindowObject garden={garden} object={item}/></span> : null;
+          });
+        }
         const placements = [room.windowSlot,...(room.places ?? []).map(place=>place.id)];
         return <span className="dollhouseProps" aria-hidden="true">{placements.map(id=>{
           const item = id && windowItems.get(id);

@@ -4,6 +4,7 @@ import { interiorID, interiors, Neighbourhood } from "./facade";
 import { SceneWeather } from "./sceneWeather";
 import { warmFacade } from "./warmFacade";
 import { SceneTabby } from "./tabby";
+import { MasterFinish, proefwoningCamera } from "./proefwoning";
 import type { HouseProjection, PaintedHouse } from "./houseProjection";
 import type { LayoutRoom } from "./features/household-layout";
 
@@ -45,9 +46,10 @@ export function LivingFinish() {
 }
 
 const indoor = new Set(["woonkamer","keuken","slaapkamer","kinderkamer","badkamer","hal","werkplek","toilet"]);
-export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, cat, plant, progress}: {
+export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, cat, plant, progress, materials}: {
   model:HouseProjection; shell:PaintedHouse; open:boolean; onOpen:()=>void; onRoom:(id:string)=>void; failed:()=>void;
   sky?:string; light:string; cat?:boolean;
+  materials: Parameters<typeof MasterFinish>[0]["materials"];
   progress:(id:string)=>"quiet"|"open"|"confirmed";
   plant:(room:LayoutRoom)=>ReactNode;
 }) {
@@ -57,8 +59,14 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
   const floor = useId();
   const state = open ? "open" : "gesloten";
   const sources = `/scenes/${shell.id}-${state}`;
-  const section = model.floors.flatMap(({windows}, level)=>windows.slice(0,shell.left.length).flatMap((room,column)=>
-    room && indoor.has(room.kind) ? [{room,column,level}] : []));
+  const master = shell.id==="proefwoning";
+  // The painted stair bay only opens a real landing on this floor.
+  const masterKinds = [["slaapkamer","hal"],["woonkamer","keuken"]];
+  const section = model.floors.flatMap(({windows,level:physicalLevel}, level)=>{
+    const projected = master ? masterKinds[level].map(kind=>
+      model.rooms.find(room=>room.kind===kind && room.level===physicalLevel)) : windows.slice(0,shell.left.length);
+    return projected.flatMap((room,column)=>room && indoor.has(room.kind) ? [{room,column,level}] : []);
+  });
   const catRoom = cat && section.find(({room})=>room.kind==="woonkamer");
   return <div className="dollhouse" data-cutaway={state} data-diorama-light={light} data-shell={shell.id} data-cutaway-levels={shell.levels} data-room-interior={style}>
     <img key={state} className="dollhouseImage" src={sources+"-480.webp"}
@@ -70,7 +78,7 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
         <span key={`${x}:${y}`} style={{left:x+"%",top:y+"%",width:width+"%",height:height+"%"}}/>)}
     </div>}
     {open ? <>
-      <svg className="dollhouseLayers" viewBox="0 0 100 100" aria-hidden="true">
+      {master ? <MasterFinish materials={materials}/> : <svg className="dollhouseLayers" viewBox="0 0 100 100" aria-hidden="true">
         {modern && <FloorPattern id={floor}/>}
         {section.map(({room,column,level})=>{
           const x = shell.left[column];
@@ -88,16 +96,19 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
             <g transform="translate(1 7) scale(.21)"><Furnishing kind={room.kind}/></g>
           </g>;
         })}
-      </svg>
-      {catRoom && <div className="dollhouseCat" style={{left:shell.left[catRoom.column]+7+"%",top:shell.top[catRoom.level]+22+"%"}}>
+      </svg>}
+      {catRoom && <div className="dollhouseCat" style={{left:(master ? 27 : shell.left[catRoom.column]+7)+"%",top:(master ? 90 : shell.top[catRoom.level]+22)+"%"}}>
         <SceneTabby/>
       </div>}
-      {section.map(({room,column,level})=><div key={room.id} className="dollhouseAnchor"
-        style={{left:shell.targetX[column]+"%",top:shell.targetY[level]+"%"}}>
-        {plant(room)}
+      {section.map(({room,column,level})=>{
+        const target = master ? proefwoningCamera(room.kind)?.target : undefined;
+        return <div key={room.id} className="dollhouseAnchor"
+        style={{left:(target?.[0] ?? shell.targetX[column])+"%",top:(target?.[1] ?? shell.targetY[level])+"%"}}>
+        {!master && plant(room)}
         <button className="dollhouseTarget" data-room-progress={progress(room.id)}
           type="button" aria-label={room.name} aria-description={progress(room.id)==="confirmed"?"Beurt afgerond":undefined} onClick={()=>onRoom(room.id)}><span aria-hidden="true"/></button>
-      </div>)}
+      </div>;})}
+      {master && section.map(({room})=><div key={room.id} className="masterInventory">{plant(room)}</div>)}
     </> : <button type="button" className="dollhouseEnter" onClick={onOpen}>
       <span><ArrowUpRight aria-hidden="true"/>Bekijk binnen</span>
     </button>}

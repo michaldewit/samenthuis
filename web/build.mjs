@@ -43,6 +43,18 @@ const objectCatalogue = JSON.parse(readFileSync("../data/taakobjecten.json", "ut
 const roomCatalogue = JSON.parse(readFileSync("../data/ruimtes.json", "utf8"));
 const point = value => Array.isArray(value) && value.length === 2 &&
   value.every(coordinate => Number.isFinite(coordinate) && coordinate > 0 && coordinate < 100);
+const master = JSON.parse(readFileSync("proefwoning-camera.json", "utf8"));
+if (master.version!==1) throw new Error("Onbekende versie van de woningcamera");
+for (const [kind,camera] of Object.entries(master.rooms)) {
+  const [x,y,width,height] = camera.frame;
+  const inside = value => point(value) && value[0]>x && value[0]<x+width && value[1]>y && value[1]<y+height;
+  if (camera.frame.length!==4 || camera.frame.some(value=>!Number.isFinite(value) || value<=0) ||
+      x+width>100 || y+height>100 ||
+      ![camera.target,camera.plant,...camera.glass,...Object.values(camera.objects),...Object.values(camera.places)].every(inside) ||
+      Object.keys(camera.places).some(id=>!roomCatalogue.physicalPlaces.some(place=>place.id===id && place.kinds.includes(kind)))) {
+    throw new Error("Ongeldig camerakader: "+kind);
+  }
+}
 if (scenes.version !== 1) throw new Error("Onbekende versie van de scènecatalogus");
 const kinds = new Set(objectCatalogue.roomTypes.map(room => room.id));
 for (const kind of kinds) {

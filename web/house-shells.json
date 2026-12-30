@@ -3,9 +3,9 @@
   "cases": [
     {
       "id": "proefwoning", "dwelling": "rij-compact", "skin": "jaren30", "levels": 2,
-      "left": [21, 48], "top": [31, 57], "targetX": [34, 59], "targetY": [48, 73], "spriteScale": 0.21,
-      "litWindows": [[34,45,8,12], [57,45,8,12], [35,68,10,13]],
-      "frontWindows": [[[35,51],[56,51]],[[35,75],null]]
+      "left": [9, 53], "top": [36, 65], "targetX": [31, 69], "targetY": [52, 83], "spriteScale": 0.21,
+      "litWindows": [[15,43,5,9], [24,44,10,10], [57,43,4,9],[67,44,4,9],[16,76,5,11],[28,76,10,12],[75,73,3,8]],
+      "frontWindows": [[[25,51],[64,51]],[[27,83],[75,76]]]
     },
     {
       "id": "modernhuis", "dwelling": "rij-gezin", "skin": "modern", "levels": 3,
