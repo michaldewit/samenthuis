@@ -12,6 +12,12 @@
       "left": [21.7, 42.6], "top": [13.5, 37.3, 61.5], "targetX": [33, 54], "targetY": [31, 54, 78], "spriteScale": 0.19,
       "litWindows": [[30,27,5,11], [54,23,15,10], [38,50,14,12], [58,74,12,10]],
       "frontWindows": [[[30,33],[55,29]],[[38,56],[61,54]],[null,[54,78]]]
+    },
+    {
+      "id": "bungalow", "dwelling": "bungalow", "skin": "landelijk", "levels": 1,
+      "left": [13, 40.5, 58], "top": [47], "targetX": [26, 48, 70], "targetY": [69], "spriteScale": 0.145,
+      "litWindows": [[15,51,9,11], [47,52,4,7], [65,51,10,12]],
+      "frontWindows": [[[22,62],[51,60],[71,62]]]
     }
   ]
 }

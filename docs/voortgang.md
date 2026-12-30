@@ -266,3 +266,9 @@ Amsterdamse avond en nacht hebben warme ramen op de echte ankers. Spelweer blijf
 De twee geschilderde casco's hebben een kleine, transparante miniatuur van hetzelfde beeld. Vandaag en de vensterbank lezen de miniatuur alleen uit geheugen of de lokale cache. De afbeelding wordt pas aangevraagd nadat iemand de bijbehorende geschilderde woning opent en het buitenbeeld is geladen. Bij lege of geweigerde opslag en bij een defect beeld vangt de bestaande miniatuur de overgang op. De echte geplaatste plant blijft gekoppeld aan het betreffende fysieke raam.
 
 De woning op Vandaag opent voor een passend casco rechtstreeks de verkenner. De eerdere 3D-wereld blijft bereikbaar vanuit Onze vensterbank. Teruggaan zet de toetsfocus op de gebruikte ingang.
+
+### Gelijkvloerse doorsnede
+
+Een bungalow met landelijke gevel heeft een geschilderd buitenbeeld en een open woonlaag op dezelfde bouwvoet. Met drie ruimtelijke ankers en de volledige kamerlijst blijven ook kamers buiten de uitsnede bereikbaar. Bij de overstap van drie woonlagen naar de bungalow behouden kamers hun ID en naam. Het geopende casco deelt hetzelfde materiaalmodel en dezelfde bestaande miniatuurcache.
+
+Vervolg: maak verplaatsen vanuit een geselecteerde plant of decoratie mogelijk in het geschilderde vertrek en verifieer de oude acties voordat de 3D-ingang wordt vervangen. Controleer daarna de ontbrekende geschilderde gevelcombinaties en materiaaltoestanden.

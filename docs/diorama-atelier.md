@@ -51,3 +51,5 @@ flowchart LR
 ### Verbrede cascoproef
 
 `web/house-shells.json` geeft de exacte combinaties en ankers. Naast het compacte jaren-dertighuis gebruikt het moderne gezinsrijtjeshuis met drie lagen een oorspronkelijke gevel met plat dak, diepe zijmuur en doorlopende vloerranden per laag. De uitsnede toont per laag maximaal twee kamervakken. Ook een derde of buitenkamer blijft als echte kamer bereikbaar in de lijst. Renummeren of anders schilderen kan geen kamer-ID wijzigen. Dezelfde interieurcatalogus kleurt beide doorsneden en laat het vloertype in natte ruimtes ongemoeid.
+
+De landelijke bungalow voegt een derde origineel casco toe. Het schilddak, de zijgevel en het maatritme blijven herkenbaar wanneer de gevel als doorsnede opent. De ene woonlaag heeft drie mogelijke kamerankers. De bestaande indeling bepaalt welke zichtbaar en bedienbaar zijn. Meubels, afwerking, ramen, planten en kat worden in afzonderlijke lagen opgebouwd.
