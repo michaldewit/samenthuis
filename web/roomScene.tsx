@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useContext, useState, type CSSProperties } from "react";
 import { ChevronRight, Sprout } from "lucide-react";
 import { PlantArt } from "./botany";
 import { SpeciesArt } from "./collection";
@@ -6,6 +6,8 @@ import { plantSnapshot, starterFor, type Garden, type Tend } from "./features/gr
 import type { PhysicalRoom } from "./features/task-object";
 import type { Task } from "./features/task-detail";
 import catalogue from "../data/taakobjecten.json";
+import forms from "../data/woningvormen.json";
+import { Neighbourhood, useLight } from "./facade";
 import "./roomScene.css";
 
 const art = {
@@ -22,7 +24,7 @@ const artKey = (kind: string) => kind === "kinderkamer" ? "slaapkamer" : kind ==
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
 const labelOf = (kind: string) => catalogue.objects.find(object => object.id === kind)?.label ?? "Voorwerp";
 
-export default function RoomScene({room, tasks, selected, pick, garden, tend, pending}: {
+export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, cloud}: {
   room: PhysicalRoom;
   tasks: readonly Task[];
   selected?: string;
@@ -30,10 +32,12 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   garden?: Garden;
   tend: Tend;
   pending: boolean;
+  cloud?: string;
 }) {
   const [missing, setMissing] = useState(false);
   const [plantOpen, openPlant] = useState(false);
   const [choice, setChoice] = useState("");
+  const light = useLight();
   const key = artKey(room.kind);
   const source = art[key as keyof typeof art];
   if (!source) return null;
@@ -65,10 +69,18 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const route = "/scenes/" + key;
   const showLight = all.some(item => item.done && !item.open);
   return <section className="roomScene" aria-label={"Kamerbeeld " + room.name}>
-    {!missing && <div className="roomSceneArt" data-confirmed={showLight}>
+    {!missing && <div className="roomSceneArt" data-confirmed={showLight} data-light={light} data-cloud={cloud}>
       <img src={route+"-400.webp"} srcSet={route+"-400.webp 400w, "+route+"-800.webp 800w"}
         sizes="(max-width: 520px) 96vw, 400px" width="400" height="400" alt=""
         onError={() => setMissing(true)} />
+      {garden?.Visible && key === "woonkamer" && <svg className="roomTabby" viewBox="0 0 88 46" aria-hidden="true">
+        <ellipse cx="45" cy="38" rx="39" ry="5" fill="#6a4843" opacity=".24"/>
+        <path d="M14 34C6 20 29 5 53 10s30 25 10 29H24" fill="#937b62"/>
+        <path d="M69 33C60 47 30 41 26 34" fill="none" stroke="#69584a" strokeWidth="6" strokeLinecap="round"/>
+        <path d="M24 28L24 14l8 5 8-6 4 12c4 13-20 14-20 3Z" fill="#ac9176"/>
+        <path d="M30 30q4 6 9 0" fill="none" stroke="#dcd0af" strokeWidth="4" strokeLinecap="round"/>
+        <path d="M29 25l3 2m5 0l3-2M48 11l3 8m6-7l4 8m4-5l4 6" fill="none" stroke="#453b32" strokeWidth="2.5" strokeLinecap="round"/>
+      </svg>}
       {onPicture.map(item => <button key={item.id} type="button" className="roomRing" style={position(points[item.kind])}
         aria-label={item.label + ", " + item.open + " open beurten"} aria-pressed={selected === item.id}
         data-confirmed={item.done && !item.open} onClick={() => pick(item.id)}><i aria-hidden="true"/></button>)}
@@ -112,27 +124,38 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
 
 // The pilot floor selector uses a shape/grid projection. Painted façade skins
 // can replace these layers without changing the room instances or buttons.
-export function RoomFacade({layout, openRoom}: {
+export function RoomFacade({layout, openRoom, cloud}: {
   layout: import("./features/household-layout").HouseholdLayout;
   openRoom:(id:string)=>void;
+  cloud?: string;
 }) {
+  const light = useLight();
+  const season = useContext(Neighbourhood)?.season;
   const active = layout.rooms.filter(room => !room.archived);
-  const flat = ["appartement-klein", "appartement-gezin", "studio", "bungalow"].includes(layout.dwelling);
-  const width = ["studio", "rij-compact", "appartement-klein"].includes(layout.dwelling) ? 2 : 3;
+  const form = forms.dwellings.find(item => item.id === layout.dwelling) ?? forms.dwellings[4];
+  const skin = forms.styles.find(item => item.id === layout.skins?.[form.id]) ?? forms.styles.find(item => item.id === form.styles[0])!;
+  const width = form.columns;
   const floors = Array.from({length:layout.levels}, (_, index) => layout.levels - 1 - index);
   const visible = new Set(floors.flatMap(level=>active.filter(room=>room.level===level).slice(0,width).map(room=>room.id)));
   const inside = active.filter(room => !visible.has(room.id));
-  return <div className="roomFacadePicker">
-    <div className="roomFacade" data-roof={flat ? "plat" : "kap"} data-shape={layout.dwelling} style={{"--columns":width} as CSSProperties}>
+  return <div className="roomFacadePicker" data-cloud={cloud} data-light={light}>
+    <div className="roomFacade" data-shape={form.shape} data-style={skin.id} data-light={light} data-cloud={cloud} data-season={season} style={{
+      "--columns":width, "--facade-wood":skin.accent,
+      "--wall-texture":`url(/scenes/wand-${skin.wall}.webp)`,
+      "--roof-texture":`url(/scenes/dak-${skin.roof}.webp)`,
+    } as CSSProperties}>
       <div className="roomFacadeRoof" aria-hidden="true"/>
       {floors.map(level => {
         const rooms = active.filter(room=>room.level===level);
         return <div key={level} className="roomFacadeFloor" role="group" aria-label={level === 0 ? "Begane grond" : "Verdieping " + level}>
           {Array.from({length:width}, (_, index) => rooms[index]
-            ? <button key={rooms[index].id} type="button" onClick={() => openRoom(rooms[index].id)}>{rooms[index].name}</button>
+            ? <button key={rooms[index].id} type="button" aria-label={rooms[index].name} title={rooms[index].name} onClick={() => openRoom(rooms[index].id)}>
+              <span aria-hidden="true"/>
+            </button>
             : <span key={"leeg-"+index} className="roomFacadeSpare" aria-hidden="true"/>)}
         </div>;
       })}
+      <div className="roomFacadeEntrance" aria-hidden="true"><span/></div>
       <div className="roomFacadeBase" aria-hidden="true"/>
     </div>
     {inside.length > 0 && <details><summary>Overige ruimtes</summary>

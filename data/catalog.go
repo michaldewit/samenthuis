@@ -19,3 +19,6 @@ var Rooms string
 
 //go:embed taakobjecten.json
 var TaskObjects string
+
+//go:embed woningvormen.json
+var DwellingArt string

@@ -3,6 +3,7 @@ package home
 import (
 	"database/sql"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -11,10 +12,11 @@ import (
 )
 
 type layoutView struct {
-	Dwelling string         `json:"dwelling"`
-	Levels   int            `json:"levels"`
-	Revision int            `json:"revision"`
-	Rooms    []physicalRoom `json:"rooms"`
+	Dwelling string            `json:"dwelling"`
+	Levels   int               `json:"levels"`
+	Revision int               `json:"revision"`
+	Rooms    []physicalRoom    `json:"rooms"`
+	Skins    map[string]string `json:"skins"`
 }
 
 type roomEdit struct {
@@ -25,6 +27,7 @@ type roomEdit struct {
 
 type layoutChange struct {
 	Dwelling       string         `json:"dwelling"`
+	Skin           string         `json:"skin,omitempty"`
 	Levels         int            `json:"levels"`
 	Counts         map[string]int `json:"counts"`
 	ConfirmArchive bool           `json:"confirmArchive"`
@@ -40,6 +43,23 @@ func householdLayout(d reader) (*layoutView, error) {
 		return nil, err
 	}
 	view.Rooms = rooms
+	view.Skins = map[string]string{}
+	stored, err := d.Query("select dwelling,skin from layout_skin")
+	if err != nil {
+		return nil, err
+	}
+	defer stored.Close()
+	for stored.Next() {
+		var dwelling, skin string
+		if err := stored.Scan(&dwelling, &skin); err != nil {
+			return nil, err
+		}
+		view.Skins[dwelling] = skin
+	}
+	if err := stored.Err(); err != nil {
+		return nil, err
+	}
+
 	return &view, nil
 }
 
@@ -79,18 +99,31 @@ func defaultRoomLevel(kind string, levels int) int {
 	return 0
 }
 
-func allowedDwelling(kind string, levels int) bool {
-	switch kind {
-	case "studio", "bungalow":
-		return levels == 1
-	case "appartement-klein", "appartement-gezin", "woonboerderij":
-		return levels <= 2
-	case "rij-compact", "rij-gezin", "hoekwoning", "twee-onder-een-kap", "vrijstaand":
-		return levels <= 3
-	default:
-		return false
-	}
+type dwellingForm struct {
+	ID     string
+	Levels int
+	Styles []string
 }
+
+func readDwellingForms() map[string]dwellingForm {
+	var catalogue struct {
+		Version   int
+		Dwellings []dwellingForm
+	}
+	if err := json.Unmarshal([]byte(data.DwellingArt), &catalogue); err != nil || catalogue.Version != 1 {
+		panic("ongeldige woningcatalogus")
+	}
+	result := make(map[string]dwellingForm, len(catalogue.Dwellings))
+	for _, form := range catalogue.Dwellings {
+		if form.ID == "" || len(form.Styles) == 0 || result[form.ID].ID != "" || form.Levels < 1 || form.Levels > 3 {
+			panic("ongeldige woningvorm")
+		}
+		result[form.ID] = form
+	}
+	return result
+}
+
+var dwellingForms = readDwellingForms()
 
 func changeLayout(tx *sql.Tx, a Action) int {
 	view, err := householdLayout(tx)
@@ -145,7 +178,11 @@ func restoreLayoutRoom(tx *sql.Tx, view *layoutView, id string) int {
 
 func resizeLayout(tx *sql.Tx, view *layoutView, a Action) int {
 	next := a.Layout
-	if a.Target != "home" || next == nil || next.Levels < 1 || !allowedDwelling(next.Dwelling, next.Levels) {
+	if a.Target != "home" || next == nil {
+		return 400
+	}
+	form := dwellingForms[next.Dwelling]
+	if next.Levels < 1 || next.Levels > form.Levels || (next.Skin != "" && !slices.Contains(form.Styles, next.Skin)) {
 		return 400
 	}
 	var catalogue struct{ RoomTypes []struct{ ID, Label string } }
@@ -206,6 +243,11 @@ func resizeLayout(tx *sql.Tx, view *layoutView, a Action) int {
 				token(), floorID(defaultRoomLevel(kind.ID, next.Levels)), kind.ID, name, index*8+n); err != nil {
 				return 503
 			}
+		}
+	}
+	if next.Skin != "" {
+		if _, err := tx.Exec(`insert into layout_skin values(?,?) on conflict(dwelling) do update set skin=excluded.skin`, next.Dwelling, next.Skin); err != nil {
+			return 503
 		}
 	}
 	if _, err := tx.Exec("update household_layout set dwelling=?,levels=? where id=1", next.Dwelling, next.Levels); err != nil {

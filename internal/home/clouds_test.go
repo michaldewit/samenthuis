@@ -59,7 +59,7 @@ func TestCloudReplayAndCarry(t *testing.T) {
 	if err := migrateLayout(h.d); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.d.Exec(db.TaskObject + db.LayoutLevels); err != nil {
+	if _, err := h.d.Exec(db.TaskObject + db.LayoutLevels + db.LayoutSkin); err != nil {
 		t.Fatal(err)
 	}
 	if err := Copy(backup, target, true); err != nil {

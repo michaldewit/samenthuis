@@ -67,3 +67,6 @@ var TaskObject string
 
 //go:embed 022_layout_levels.sql
 var LayoutLevels string
+
+//go:embed 023_layout_skin.sql
+var LayoutSkin string
