@@ -253,7 +253,7 @@ func snapshot(d *sql.DB) func(http.ResponseWriter, *http.Request, Session, strin
 		gardenVisible := gardenErr == nil && garden.Visible
 		var templates string
 		totals, err := balance(tx, time.Now())
-		if err != nil || tx.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'physical',physical,'room',room,'enabled',enabled,'care',category='Katten','by',(select m.name from completion c join occurrence o on o.id=c.occurrence_id join member m on m.id=c.performer join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null order by c.done_at desc limit 1),'last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
+		if err != nil || tx.QueryRow(`select json_group_array(json_object('id',id,'title',title,'version',version,'minutes',minutes,'load',load,'physical',physical,'room',room,'binding',json(`+taskBindingSQL+`),'enabled',enabled,'care',category='Katten','by',(select m.name from completion c join occurrence o on o.id=c.occurrence_id join member m on m.id=c.performer join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null order by c.done_at desc limit 1),'last',(select max(done_at) from completion c join occurrence o on o.id=c.occurrence_id join schedule p on p.id=o.schedule_id where p.task_id=t.id and c.undone_at is null))) from task t`).Scan(&templates) != nil {
 			w.WriteHeader(503)
 			return
 		}

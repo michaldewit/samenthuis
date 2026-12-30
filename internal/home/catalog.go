@@ -19,7 +19,7 @@ func catalog(tx *sql.Tx) error {
 func extra(tx *sql.Tx, task string, parent any, chain string) int {
 	id := token()
 	res, e := tx.Exec(`insert into occurrence(id,schedule_id,original_day,slot,due_at,chain,parent_id,snapshot,planned,assigned,owner_at_plan)
- select ?,id,?,?,?, ?,?,json_object('minutes',minutes,'load',load,'physical',physical,'room',room,'title',title,'checklist',json(checklist)),owner,owner,owner from task where id=? and enabled=1`, id, day(time.Now()), id, time.Now().UnixMilli(), chain, parent, task)
+ select ?,id,?,?,?, ?,?,json_object('minutes',minutes,'load',load,'physical',physical,'room',room,'title',title,'checklist',json(checklist),'binding',json(`+taskBindingSQL+`)),owner,owner,owner from task t where id=? and enabled=1`, id, day(time.Now()), id, time.Now().UnixMilli(), chain, parent, task)
 	if e != nil {
 		return 503
 	}

@@ -35,6 +35,30 @@ try {
     await page.getByRole("dialog", { name: "Vaatwasser uitruimen" }).waitFor();
     await page.keyboard.press("Escape");
     assert.equal(await chooser.inputValue(), "legacy-keuken");
+    if (name === "Ada") {
+      await button(page, "Sluiten").click();
+      await page.getByRole("navigation", { name: "Hoofdnavigatie" }).getByRole("button", { name: "Planning", exact: true }).click();
+      await button(page, "Taaksjablonen beheren").click();
+      const template = page.locator(".sheetBody > details").filter({hasText: "Vaatwasser uitruimen"});
+      await template.locator(":scope > summary").click();
+      await template.getByText("Ruimte en voorwerp", {exact:true}).click();
+      const title = template.getByLabel("Naam", {exact:true});
+      await title.fill("Bank schoonmaken");
+      await template.getByText(/Zitbank, Tuinmeubels/).waitFor();
+      await title.fill("Afwasmachine uitruimen");
+      await template.getByText(/Voorstel.*Vaatwasser/).waitFor();
+      await template.getByLabel("Fysieke ruimte voor volgende beurten").selectOption("legacy-keuken");
+      const object = template.getByLabel("Voorwerp", {exact:true});
+      assert.equal(await object.inputValue(), "");
+      await object.selectOption("vaatwasser");
+      const saved = page.waitForResponse(r => r.url().endsWith("/api/v1/actions") && r.request().method() === "POST");
+      await button(page, "Ruimte en voorwerp opslaan").click();
+      assert.equal((await saved).status(), 200);
+      const snapshot = await page.request.get(origin + "/api/v1/snapshot").then(r => r.json());
+      assert.equal(snapshot.templates.find(t => t.id === "T01").binding.kind, "vaatwasser");
+      assert.ok(snapshot.templates.find(t => t.id === "T01").binding.objectId);
+      assert.equal(snapshot.tasks.find(t => t.id === "start").binding, null);
+    }
     await page.close();
   }
   console.log("OK physical room picker, second bedroom, retired room and task origin");

@@ -16,3 +16,6 @@ var GardenContent string
 
 //go:embed ruimtes.json
 var Rooms string
+
+//go:embed taakobjecten.json
+var TaskObjects string

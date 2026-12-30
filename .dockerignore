@@ -26,3 +26,4 @@
 !data/planten-en-decor.json
 !api/*.go
 !api/action.schema.json
+!data/taakobjecten.json

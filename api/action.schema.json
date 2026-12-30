@@ -222,6 +222,23 @@
     },
     {
       "properties": {
+        "Kind": { "const": "bindObject" },
+        "Version": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "Binding": {
+          "type": "object",
+          "properties": {
+            "roomId": { "type": "string", "maxLength": 80 },
+            "kind": { "type": "string", "maxLength": 40 },
+            "label": { "type": "string", "maxLength": 80 }
+          },
+          "required": ["roomId", "kind"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["Kind", "Version", "Binding"]
+    },
+    {
+      "properties": {
         "Kind": {
           "enum": [
             "edit"

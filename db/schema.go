@@ -61,3 +61,6 @@ var OptionalEffects string
 
 //go:embed 020_layout.sql
 var Layout string
+
+//go:embed 021_task_object.sql
+var TaskObject string

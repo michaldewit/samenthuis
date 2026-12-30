@@ -9,6 +9,7 @@ type RoomTask = {
   id: string;
   template?: string;
   roomIds?:readonly string[];
+  binding?: { roomId: string } | null;
   title: string;
   status: string;
   due: number;
@@ -24,15 +25,18 @@ export function tasksInRoom<Task extends RoomTask>(tasks: readonly Task[], room:
 
 const glowDuration = 90_000;
 
-export function RoomTasks({ tasks, room, waiting, openTask, expanded, plain = false }: {
+export function RoomTasks({ tasks, room, physicalId, waiting, openTask, expanded, plain = false }: {
   tasks: readonly RoomTask[];
   room: string;
+  physicalId?: string;
   waiting: ReadonlySet<string>;
   openTask: (id: string) => void;
   expanded: boolean;
   plain?: boolean;
 }) {
-  const relevant = tasksInRoom(tasks, room);
+  const relevant = physicalId
+    ? tasks.filter(task => task.binding ? task.binding.roomId === physicalId : tasksInRoom([task], room).length > 0)
+    : tasksInRoom(tasks, room);
   const summary = useRef<HTMLElement>(null);
   useEffect(() => {
     if (expanded) summary.current?.focus({ preventScroll: true });

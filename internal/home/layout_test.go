@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const dropLayoutForUpgradeFixture = "drop table household_room; drop table household_floor; drop table household_layout; "
+const dropLayoutForUpgradeFixture = "drop table task_object_binding; drop table household_object; drop table household_room; drop table household_floor; drop table household_layout; "
 
 func TestPhysicalRoomIdentityAndLegacyRestore(t *testing.T) {
 	h := household(t)

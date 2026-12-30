@@ -2,6 +2,7 @@ import { roomIDs, rooms } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
+import { TaskObjectForm, type ObjectBinding, type PhysicalRoom } from "./features/task-object";
 import { RoomTasks, tasksInRoom } from "./roomTasks";
 import { Neighbourhood } from "./facade";
 import { CloudChip, cloudNames, type Cloud } from "./clouds";
@@ -86,6 +87,7 @@ function careHint(t?: Template) {
     : "Nog geen bevestiging";
 }
 type Template = {
+  binding?: ObjectBinding | null;
   dropsMax?: number;
   by: string | null;
   id: string;
@@ -138,7 +140,7 @@ type State = {
     CSRF: string;
   };
   tasks: Task[];
-  physicalRooms?: { id: string; name: string; legacyId?: string }[] | null;
+  physicalRooms?: PhysicalRoom[] | null;
 };
 const groups: [string, RegExp][] = [
   ["Groente en fruit", /appel|banaan|tomaat|wortel|sla|peer|komkommer|fruit/i],
@@ -183,6 +185,7 @@ function App() {
   const [taskRoute, setTaskRoute] = useState<{ id: string; origin: TaskOrigin }>();
   const [roomTasksExpanded, expandRoomTasks] = useState(false);
   const [taskRoom, chooseTaskRoom] = useState("");
+  const [templateDraft, previewTemplate] = useState<{ id: string; title: string }>();
   const roomEntry = useRef<HTMLButtonElement>(null);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
@@ -1146,7 +1149,7 @@ function App() {
                     {taskRooms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </label>
-                <RoomTasks key={activeTaskRoom?.id} room={legacyTaskRoom} tasks={state.tasks} waiting={blocked}
+                <RoomTasks key={activeTaskRoom?.id} physicalId={activeTaskRoom?.id} room={legacyTaskRoom} tasks={state.tasks} waiting={blocked}
                   openTask={id => openTask(id, { kind: "rooms", room: activeTaskRoom?.id ?? "" })} plain
                   expanded={roomTasksExpanded}/>
                 {completionNotice(true, legacyTaskRoom)}
@@ -1381,7 +1384,7 @@ function App() {
                     >
                       <label>
                         Naam
-                        <input name="title" defaultValue={t.title} required />
+                        <input name="title" defaultValue={t.title} required onChange={event => previewTemplate({ id: t.id, title: event.target.value })} />
                       </label>
                       <label>
                         Minuten
@@ -1433,6 +1436,12 @@ function App() {
                       </label>
                       <button>Opslaan voor volgende beurten</button>
                     </form>
+                    {!!state.physicalRooms?.length && <details>
+                      <summary>Ruimte en voorwerp</summary>
+                      <TaskObjectForm rooms={state.physicalRooms} title={templateDraft?.id === t.id ? templateDraft.title : t.title} saved={t.binding}
+                        save={Binding => void manage("bindObject", t, {Binding})}/>
+                    </details>}
+
                     {!["T09", "T35", "T36"].includes(t.id) &&
                       state.plans?.some((p) => p.Task === t.id) && (
                         <Editor
