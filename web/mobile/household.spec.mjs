@@ -123,7 +123,9 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await expect(cutaway.locator("img")).toBeVisible();
   await cutaway.getByRole("button",{name:"Woonkamer",exact:true}).tap();
   const living = page.getByRole("dialog",{name:"Woonkamer",exact:true});
-  await expect(living.locator('.roomSceneArt img[src*="woonkamer-casco"]')).toBeVisible();
+  const livingCrop = living.locator('.roomSceneArt [data-shared-camera] img[src$="proefwoning-open-880.webp"]');
+  await expect(livingCrop).toBeVisible();
+  await livingCrop.evaluate(img=>img.decode());
   await living.getByRole("button",{name:"Terug naar de woning",exact:true}).tap();
   await page.getByRole("button",{name:"Terug naar buiten",exact:true}).tap();
   await page.getByRole("dialog",{name:"Je woning",exact:true}).getByRole("button",{name:"Sluiten",exact:true}).tap();
