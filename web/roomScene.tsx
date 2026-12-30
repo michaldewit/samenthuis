@@ -8,7 +8,7 @@ import type { Task } from "./features/task-detail";
 import catalogue from "../data/taakobjecten.json";
 import { paintedHouse, houseProjection } from "./houseProjection";
 import { Neighbourhood, useLight } from "./facade";
-import { tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
+import { confirmedOnDay, tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
 import { SceneTabby } from "./tabby";
 import { SceneWeather } from "./sceneWeather";
 import { DecorIcon } from "./decorArt";
@@ -21,10 +21,6 @@ import "./roomScene.css";
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
 const labelOf = (kind: string) => catalogue.objects.find(object => object.id === kind)?.label ?? "Voorwerp";
-const localDay = new Intl.DateTimeFormat("sv-SE", {
-  timeZone:"Europe/Amsterdam", year:"numeric", month:"2-digit", day:"2-digit",
-});
-
 function PhysicalWindowObject({ garden, object }: { garden: Garden; object: HouseObject }) {
   if (object.Kind === "decor") return <DecorIcon item={object.Model}/>;
   const starter = starterFor(garden, object);
@@ -47,7 +43,7 @@ function roomObjects(tasks: readonly Task[], roomID: string) {
 }
 
 function objectMaterial(item:{open:number; confirmedAt:number}, today: string) {
-  return item.open===0 && item.confirmedAt>0 && localDay.format(item.confirmedAt)===today;
+  return item.open===0 && confirmedOnDay(item.confirmedAt,today);
 }
 
 function roomDestinations(rooms: readonly PhysicalRoom[], house: House, item: HouseObject, floors: ReadonlySet<string>) {

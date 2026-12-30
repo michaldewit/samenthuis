@@ -8,6 +8,13 @@ execFileSync("python3", ["-c", `
 import os, sqlite3
 with sqlite3.connect(os.environ["ST_DB"]) as db:
     db.execute("insert into decoration values('test-chair','chair',1,0)")
+    inserted = db.execute("""
+      insert into occurrence (id,schedule_id,original_day,slot,due_at,snapshot)
+      select 'late-kitchen-probe', id, '2000-01-01', '01:37', 946684800000,
+             json_object('title','Uitgestelde vaatwasserproef','minutes',5)
+       from schedule where task_id='T01' and ends_exclusive is null
+    """)
+    assert inserted.rowcount == 1
 `]);
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
@@ -105,10 +112,15 @@ try {
           await page.locator('[data-view="Keuken"]').waitFor();
           await page.waitForFunction(()=>document.activeElement?.matches(".roomWork summary"));
           assert.ok(await page.locator(".roomWork summary").evaluate(el=>el.parentElement.open));
-          await page.locator(".roomWork li button").first().click();
+          await page.getByRole("button",{name:"Uitgestelde vaatwasserproef",exact:true}).click();
           await button("Afronden").click();
           await page.locator(".roomGlow").waitFor();
           await page.locator(".roomCompletion").waitFor();
+          const state = await (await page.request.get(process.env.ST_ORIGIN+"/api/v1/snapshot")).json();
+          const completed = state.tasks.find(task=>task.id==="late-kitchen-probe");
+          assert.equal(completed.day,"2000-01-01");
+          assert.equal(completed.status,"done");
+          assert.ok(completed.confirmedAt>0);
         }
         if(name!=="Keuken")assert.equal(await page.locator(".roomCompletion").count(),0);
         if (process.env.ST_GROWTH_IMAGES) await page.screenshot({path:process.env.ST_GROWTH_IMAGES+"/"+name+".png"});
