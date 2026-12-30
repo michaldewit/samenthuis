@@ -10,7 +10,7 @@
 .roomRing i { width: 22px; height: 22px; border: 2px solid #ebf2ff; outline: 2px solid #2b63bc; border-radius: 50%; background: #2b63bc55; }
 .roomRing[aria-pressed="true"] i { background: #2b63bc; }
 .roomRing[data-confirmed="true"] i { outline-color: #48755e; background: #85ae7d80; }
-.roomSceneArt .roomPlant { border-radius: 50%; border: 1px solid #6b7d7470; background: #f5ecdfbb; color: #38614e; }
+.roomSceneArt .roomPlant { border-radius:50%; border:1px solid transparent; background:transparent; color:#38614e; }
 .roomPlant svg { width: 36px; height: 40px; }
 .roomObjectList button { width: 100%; justify-content: space-between; }
 .roomObjectList button, .roomPlantMenu button, .roomObjectHeading button { min-height: 44px; }
@@ -178,3 +178,9 @@
   border-color:#fff1c6;
   box-shadow:0 0 0 2px #a4784066;
 }
+
+
+.roomPlaceRing {width:12px; height:12px; border:2px solid #fff8e9; outline:1px solid #856548; border-radius:50%; background:#aa87655c;}
+.roomPlant[aria-expanded="true"] .roomPlaceRing {background:#8f6847;}
+.roomPlacementList button {min-height:44px; display:block;}
+.roomPlacementList summary {min-height:44px; align-content:center; cursor:pointer;}

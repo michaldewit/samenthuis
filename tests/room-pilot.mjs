@@ -251,6 +251,8 @@ with sqlite3.connect(sys.argv[1]) as db:
   await living.press("Enter");
   await a.locator(".roomSceneArt [data-room-interior='modernpvc']").waitFor();
   await a.locator('.roomSceneArt img[src*="woonkamer-casco"]').evaluate(img=>img.decode());
+  assert.ok(await a.locator(".roomSceneArt button").count()<=5);
+  assert.equal(await a.locator(".roomPlant[data-placed=false] svg").count(),0);
   if (images) await a.screenshot({path:images+"/casco-woonkamer-modern-360.png"});
   assert.equal(await button(a,"Sluiten").count(),0);
   await a.keyboard.press("Escape");
