@@ -296,3 +296,9 @@ Bij openen van de verkenner en vensterbank komt het virtuele licht zacht binnen,
 ### Camerakaders boven en vrije aanraakdoelen
 
 De reeds geschilderde slaapkamer en een daadwerkelijk als bovenruimte ingestelde hal hebben dezelfde beelduitsnede in doorsnede en kamer. Een stille overloop zonder echte kamer heeft geen aanraakdoel. De kamer houdt de illustratieve én tekstuele route. Geregistreerde taakvoorwerpen en plaatsingen gebruiken beschikbare aanraakruimte. Als twee doelen elkaar zouden afdekken, blijft het voorwerp beschikbaar in de volledige lijst en in de gewone taken. Visuele materiaalstatus gebruikt het voorwerp zelf, onafhankelijk van de beschikbare aanraakruimte.
+
+### Bevestigde materiaalafwerking van werkblad en textiel
+
+De keuken toont een subtiele houtafwerking op het getekende werkblad, de woonkamer een zachtere textieltoon op de bank. Het bestaande bevestigde taakresultaat bepaalt het materiaal. Dezelfde vorm verschijnt in het kamerkader en de doorsnede. Voorlopige acties houden de vorige stand en ongedaan maken haalt het bevestigde materiaal weer weg. De eigen bevestiging staat één keer op het scherm. Een werkblad blijft bereikbaar in de takenlijst als de ankers naast elkaar te weinig aanraakruimte hebben.
+
+De eerste route blijft op deze kandidaat circa 113 kB gzip JavaScript gebruiken. De bestaande 3D-module blijft apart beschikbaar. De koude browserproef verwacht geen verzoek naar de optionele kamerillustraties. Het volgende visuele ijkpunt is dezelfde gedeelde camera toepassen op het drievloers moderne casco en daarna op een volgende representatieve woningvorm. Vóór verwijderen van de oude wereld moeten ook optionele hoofdstukken, inventaris en bestaande wereldacties in de nieuwe route aantoonbaar beschikbaar zijn. De fysieke telefoontest blijft afzonderlijk.

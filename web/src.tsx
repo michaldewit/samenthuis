@@ -869,6 +869,7 @@ function App() {
   const roomContent = (model: State, chosen: PhysicalRoom | undefined, origin: "rooms" | "explore-room", unassigned = false) => {
     const legacy = rooms.find(name => roomIDs[name] === chosen?.legacyId) ?? "";
     const object = !unassigned && sceneSelection?.room === chosen?.id ? sceneSelection?.object : undefined;
+    const notice = completionNotice(true, legacy, chosen?.id);
     return <div className={origin === "explore-room" ? "exploreRoom" : undefined}>
       {!unassigned && chosen &&
         <SceneBoundary key={"scene:" + chosen.id} fallback={null}>
@@ -885,8 +886,8 @@ function App() {
         <RoomTasks key={unassigned ? "niet-toegewezen" : chosen?.id} unassigned={unassigned ? orphaned : undefined}
           objectId={object} physicalId={chosen?.id} room={legacy} tasks={model.tasks} waiting={blocked}
           openTask={id => openTask(id, {kind:origin, room:unassigned ? "niet-toegewezen" : chosen?.id ?? ""})} plain
-          expanded={roomTasksExpanded} initiallyOpen={origin==="explore-room"}/>
-        {completionNotice(true, legacy, chosen?.id)}
+          expanded={roomTasksExpanded} initiallyOpen={origin==="explore-room"} showConfirmation={!notice}/>
+        {notice}
       </div>
     </div>;
   };

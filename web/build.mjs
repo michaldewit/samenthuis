@@ -54,7 +54,11 @@ for (const [kind,camera] of Object.entries(master.rooms)) {
   if (camera.frame.length!==4 || camera.frame.some(value=>!Number.isFinite(value) || value<=0) ||
       x+width>100 || y+height>100 ||
       ![camera.target,camera.plant,...camera.glass,...Object.values(camera.objects),...Object.values(camera.places)].every(inside) ||
-      Object.keys(camera.places).some(id=>!roomCatalogue.physicalPlaces.some(place=>place.id===id && place.kinds.includes(kind)))) {
+      Object.keys(camera.places).some(id=>!roomCatalogue.physicalPlaces.some(place=>place.id===id && place.kinds.includes(kind))) ||
+      Object.entries(camera.materials ?? {}).some(([id,layer])=>!Object.hasOwn(camera.objects,id) ||
+        !objectCatalogue.objects.some(object=>object.id===id && object.rooms.includes(kind)) ||
+        !layer.panel?.startsWith("M") || !layer.grain?.startsWith("M") || !/^#[0-9a-f]{6}$/i.test(layer.color) ||
+        [layer.opacity,layer.grainOpacity].some(value=>value!==undefined && (!Number.isFinite(value) || value<0 || value>1)))) {
     throw new Error("Ongeldig camerakader: "+kind);
   }
 }
