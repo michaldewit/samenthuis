@@ -20,6 +20,7 @@ import {
   BrushCleaning,
 } from "lucide-react";
 import { Street, type StreetHome } from "./Street";
+import type { HouseProjection } from "./houseProjection";
 const tabs = {
   Vandaag: Sun,
   Planning: CalendarDays,
@@ -220,6 +221,7 @@ export function Hero({
   onCloud,
   home,
   onHouse,
+  physical,
 }: {
   today: string;
   done: number;
@@ -229,12 +231,13 @@ export function Hero({
   onCloud: () => void;
   home?: StreetHome;
   onHouse?: () => void;
+  physical?: HouseProjection;
 }) {
   let pct = Math.round((done * 100) / Math.max(1, total));
   return (
     <section className="hero" data-sky={cloud?.ID}>
       {cloud && <StreetSky type={cloud.ID}/> }
-      <Street growing={growing} cloud={cloud?.ID} home={home} onHouse={onHouse}/>
+      <Street growing={growing} cloud={cloud?.ID} home={home} onHouse={onHouse} physical={physical}/>
       {onHouse && <button type="button" className="heroHouseKey" aria-haspopup="dialog" onClick={onHouse}>Open ons huis</button>}
       {cloud && <button className="heroCloud" aria-haspopup="dialog" onClick={onCloud}
         aria-label={`Spelweer · ${cloud.Label} · ${cloud.Effect} · uitleg`}>

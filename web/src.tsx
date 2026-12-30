@@ -1,5 +1,6 @@
 import { roomIDs, rooms } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
+import { houseProjection } from "./houseProjection";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
 import type { HouseholdLayout } from "./features/household-layout";
@@ -772,7 +773,11 @@ function App() {
     showHistory(true);
   };
   const household = state?.garden?.Visible ? state.garden.House : undefined;
+  const layout = state?.layout;
+  const physicalHouse = layout?.skins?.[layout.dwelling] ? houseProjection(layout) : undefined;
   const streetHome = household && {
+    physical:physicalHouse,
+    planted:new Set(household.Objects.filter(item=>item.Kind==="plant" && item.Slot.startsWith("v:")).map(item=>item.Slot)),
     facade:household.Facade,season:household.Everyday ? "" : household.Season,cloud:state?.cloud?.ID,
     windows:Object.fromEntries(household.Objects.filter(o=>o.Slot.startsWith("raam-")).map(o=>[[36,9,63][Number(o.Slot.slice(-1))],o.Model])),
     winter: !household.Everyday && household.Season==="winter",
@@ -999,6 +1004,7 @@ function App() {
                 onCloud={()=>open("weather")}
                 cloud={state.garden?.Visible ? state.cloud : undefined}
                 home={streetHome}
+                physical={physicalHouse}
                 onHouse={household ? ()=>open("miniature") : undefined}
                 done={done}
                 total={active.filter((t) => t.status !== "skipped").length}

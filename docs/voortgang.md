@@ -218,3 +218,9 @@ De verkenner, kamer en vensterbank gebruiken dezelfde virtuele weersstatus. Zon,
 Een bevestigd geplaatst voorwerp verschijnt in hetzelfde fysieke raam op de samengestelde gevel en in de kamer. De raamminiatuur gebruikt dezelfde soort, groeifase en conditie. De knop houdt zijn kamernaam en kondigt het voorwerp afzonderlijk aan. De proef controleert plaatsing via de kamer, verschijnen aan de gevel van de tweede bewoner en verdwijnen na undo. Het oude vensterbankoverzicht behoudt zijn eigen bestaande slots. Er is geen gegevensmigratie.
 
 Open voor visuele gelijkwaardigheid: de bestaande Vandaag-banner en het oude vensterbankoverzicht gebruiken nog de eerdere straatcompositie. Ontwerp de gedeelde miniatuurprojectie op basis van dezelfde woningvorm, woonlagen en ramen, behoud de bestaande wereldingangen en meet de koude route. Breid daarna de losse meubels/plaatsingsankers en representatieve woningvarianten uit.
+
+### Eén gevelprojectie van Vandaag tot de kamer
+
+De woningminiatuur op Vandaag en achter de vensterbank gebruikt na het opslaan van de woningkeuze dezelfde gevelprojectie als de interactieve woning. Woningvorm, stijl, aantal woonlagen, zichtbare ramen en neutrale reservevakken komen uit één projectie. De miniatuur tekent een kleine lokale SVG met echte raamplaatsing. De kamers openen langs de bestaande toegankelijke ingangen. Tot een woningkeuze is opgeslagen blijft de bestaande banner beschikbaar. De taakroute doet ook na een wijziging geen aanvraag voor scènebeelden.
+
+De lokale browserproef configureert en toont alle tien woningtypen, zes stijlen over de voorbeelden, één tot drie woonlagen, het interactieve gevelbeeld en de miniaturen. De proef beveiligt de oude ingang en controleert de koude route en herstel van een backup. De afbeeldingen blijven in de aparte previewbranch.

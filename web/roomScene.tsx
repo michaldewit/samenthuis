@@ -6,7 +6,7 @@ import { plantSnapshot, starterFor, type Garden, type Tend } from "./features/gr
 import type { PhysicalRoom } from "./features/task-object";
 import type { Task } from "./features/task-detail";
 import catalogue from "../data/taakobjecten.json";
-import forms from "../data/woningvormen.json";
+import { houseProjection } from "./houseProjection";
 import { Neighbourhood, useLight } from "./facade";
 import { tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
 import { SceneTabby } from "./tabby";
@@ -150,12 +150,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, showAll 
 }) {
   const light = useLight();
   const season = useContext(Neighbourhood)?.season;
-  const active = layout.rooms.filter(room => !room.archived);
-  const form = forms.dwellings.find(item => item.id === layout.dwelling) ?? forms.dwellings[4];
-  const skin = forms.styles.find(item => item.id === layout.skins?.[form.id]) ?? forms.styles.find(item => item.id === form.styles[0])!;
-  const width = form.columns;
-  const floors = Array.from({length:layout.levels}, (_, index) => layout.levels - 1 - index);
-  const visible = new Set(floors.flatMap(level=>active.filter(room=>room.level===level).slice(0,width).map(room=>room.id)));
+  const { form, skin, roof, side, rooms: active, visible, floors } = houseProjection(layout);
   const inside = active.filter(room => !visible.has(room.id));
   const windowItems = new Map(garden?.Visible ? garden.House?.Objects.filter(item=>item.Slot.startsWith("v:")).map(item=>[item.Slot, item]) : []);
   const focusTarget = useRef<HTMLButtonElement>(null);
@@ -172,16 +167,16 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, showAll 
         onError={event => { event.currentTarget.hidden = true; }}/>}
       {showAll && <SceneWeather cloud={cloud}/>}
       <div className="roomFacade" data-shape={form.shape} data-style={skin.id} data-light={light} data-cloud={cloud} data-season={season} style={{
-        "--columns":width, "--facade-wood":skin.accent,
+        "--columns":form.columns, "--facade-wood":skin.accent,
+        "--facade-side":side + "%", "--roof-height":(roof.height / 16) + "rem",
+        "--roof-outline":`polygon(${roof.points.map(([x,y])=>x+"% "+y+"%").join(", ")})`,
         "--wall-texture":`url(/scenes/wand-${skin.wall}.webp)`,
         "--roof-texture":`url(/scenes/dak-${skin.roof}.webp)`,
       } as CSSProperties}>
         <div className="roomFacadeRoof" aria-hidden="true"/>
-        {floors.map(level => {
-          const rooms = active.filter(room=>room.level===level);
-          return <div key={level} className="roomFacadeFloor" role="group" aria-label={level === 0 ? "Begane grond" : "Verdieping " + level}>
-            {Array.from({length:width}, (_, index) => {
-              const room = rooms[index];
+        {floors.map(({level, windows}) =>
+          <div key={level} className="roomFacadeFloor" role="group" aria-label={level === 0 ? "Begane grond" : "Verdieping " + level}>
+            {windows.map((room,index) => {
               if (!room) return <span key={"leeg-"+index} className="roomFacadeSpare" aria-hidden="true"/>;
               const item = windowItems.get(room.windowSlot ?? "");
               return <button key={room.id} type="button" ref={room.id === focusRoom ? focusTarget : undefined}
@@ -193,8 +188,8 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, showAll 
                 </span>}
               </button>;
             })}
-          </div>;
-        })}
+          </div>
+        )}
         <div className="roomFacadeEntrance" aria-hidden="true"><span/></div>
         <div className="roomFacadeBase" aria-hidden="true"/>
       </div>

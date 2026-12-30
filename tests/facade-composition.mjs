@@ -11,6 +11,8 @@ const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
 const button = (page,name)=>page.getByRole("button",{name,exact:true});
 try {
   const page=await browser.newPage({viewport:{width:360,height:850},reducedMotion:"reduce"});
+  const artRequests = [];
+  page.on("request", request=>{ if (new URL(request.url()).pathname.startsWith("/scenes/")) artRequests.push(request.url()); });
   await page.goto(origin);
   await signInFixture(page,"Ada");
   await button(page,"Beheer, Ada").click();
@@ -26,6 +28,10 @@ try {
     await button(page,"Woning opslaan").click();
     assert.equal((await reply).status(),200);
     await page.locator(`form[data-layout-revision="${revision+1}"]`).waitFor();
+    const miniature = page.locator(`.hero [data-physical-facade="${dwelling}"][data-physical-style="${style}"]`);
+    await miniature.waitFor({state:"attached"});
+    assert.equal(await miniature.locator("[data-miniature-floor]").count(),levels);
+    if (revision===1) assert.deepEqual(artRequests,[]);
     await button(page,"Bekijk je woning").click();
     const facade=page.locator(".roomFacade");
     await facade.waitFor();
@@ -44,12 +50,30 @@ try {
     if (images) await page.screenshot({path:images+"/gevel-"+dwelling+"-"+width+".png"});
     await button(page,"Terug").click();
   };
-  await choose({width:360,dwelling:"studio",style:"scandi",levels:1,columns:2,shape:"segment"});
-  await choose({width:400,dwelling:"hoekwoning",style:"klok",levels:3,columns:3,shape:"hoek"});
+  for (const [width,dwelling,style,levels,columns,shape] of [
+    [360,"studio","scandi",1,2,"segment"],
+    [400,"appartement-klein","modern",2,2,"segment"],
+    [900,"appartement-gezin","trap",2,3,"segment"],
+    [360,"bungalow","landelijk",1,3,"laag"],
+    [400,"rij-compact","jaren30",2,2,"rij"],
+    [1280,"rij-gezin","trap",3,3,"rij"],
+    [400,"hoekwoning","klok",3,3,"hoek"],
+    [360,"twee-onder-een-kap","landelijk",2,3,"dubbel"],
+    [900,"vrijstaand","scandi",3,3,"vrij"],
+    [400,"woonboerderij","landelijk",2,3,"lang"],
+  ]) await choose({width,dwelling,style,levels,columns,shape});
   await page.getByLabel("Woningtype",{exact:true}).selectOption("studio");
   await page.getByText("Uiterlijk van de gevel",{exact:true}).click();
   assert.equal(await page.getByLabel("Gevelstijl",{exact:true}).inputValue(),"scandi");
-  console.log("OK geveltypen 360/400 px, stijlen per woning, echte woonlagen en neutrale inactieve gevelvakken");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:/^Onze vensterbank/}).click();
+  await page.locator('.sillView [data-physical-facade="woonboerderij"]').waitFor({state:"attached"});
+  if (images) {
+    await page.screenshot({path:images+"/gevel-vensterbank.png"});
+    await page.keyboard.press("Escape");
+    await page.screenshot({path:images+"/gevel-vandaag.png"});
+  }
+  console.log("OK tien woningtypen, gevel en miniatuur, vensterbank, echte woonlagen en koude route");
 } finally {
   await browser.close();
 }
