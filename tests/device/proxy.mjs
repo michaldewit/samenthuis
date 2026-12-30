@@ -36,13 +36,13 @@ const server = http.createServer((req, res) => {
     },
     (reply) => {
       if (
-        ["/api/v1/snapshot", "/api/v1/actions", "/api/v1/events"].includes(
+        ["/api/v1/session", "/api/v1/snapshot", "/api/v1/actions", "/api/v1/events"].includes(
           req.url,
         )
       )
         console.log("OS HTTP", req.url, reply.statusCode);
       const headers = { ...reply.headers };
-      const script = req.url.startsWith("/assets/") && req.url.endsWith(".js");
+      const script = /^\/assets\/index-[^/]+\.js$/.test(req.url);
       if (script) delete headers["content-length"];
       res.writeHead(reply.statusCode, headers);
       if (req.url === "/api/v1/events") {

@@ -19,6 +19,7 @@
     throw new Error(label);
   };
   const body = () => document.body.innerText;
+  const loginForm = () => document.querySelector('input[autocomplete="username"]')?.form;
   const task = () =>
     [...document.querySelectorAll("article")].find((x) =>
       x.innerText.includes("Vaatwasser uitruimen"),
@@ -55,7 +56,7 @@
       return;
     }
     if (localStorage.getItem(marker)) return;
-    await wait(() => document.querySelector("[name=Name]"), "form");
+    await wait(() => loginForm()?.querySelector('[name="Password"]'), "form");
     await report("form");
     await report(
       "standalone=" +
@@ -68,14 +69,18 @@
         navigator.userAgent.slice(0, 180),
     );
     if (!navigator.serviceWorker) throw Error("service worker unavailable");
-    await navigator.serviceWorker.ready;
-    document.querySelector("[name=Name]").value = "Ada";
-    document.querySelector("[name=Password]").value = "synthetisch-Ada!";
-    document.querySelector("form button").click();
+    await wait(() => loginForm()?.querySelector("button:not([type])"), "login form");
+    const form = loginForm();
+    const submitter = form.querySelector("button:not([type])");
+    form.elements.namedItem("Name").value = "Ada";
+    form.elements.namedItem("Password").value = "synthetisch-Ada!";
+    form.requestSubmit(submitter);
+    await report("login-submitted");
     await wait(
       () => task() && localStorage.getItem("active"),
       "authenticated snapshot",
     );
+    await navigator.serviceWorker.ready;
     // Let Chrome persist the session separately from the action under test.
     localStorage.setItem(marker, "ready");
     await report("signed-in");
