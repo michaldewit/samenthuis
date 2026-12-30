@@ -55,6 +55,13 @@ func TestCloudReplayAndCarry(t *testing.T) {
 	if _, err := h.d.Exec(db.Sun + db.Facade + db.TaskRoom); err != nil {
 		t.Fatal(err)
 	}
+	// The rest of this test also replays against the original database.
+	if err := migrateLayout(h.d); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.d.Exec(db.TaskObject + db.LayoutLevels); err != nil {
+		t.Fatal(err)
+	}
 	if err := Copy(backup, target, true); err != nil {
 		t.Fatal(err)
 	}
