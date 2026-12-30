@@ -13,34 +13,12 @@ import { SceneTabby } from "./tabby";
 import { SceneWeather } from "./sceneWeather";
 import { DecorIcon } from "./shop";
 import type { HouseObject } from "./house";
+import scenes from "./scenes.json";
 import { canPlace } from "./placement";
 import "./roomScene.css";
 
-const art = {
-  keuken: {glass:"polygon(15% 23%, 27% 18%, 27% 47%, 15% 57%)", plant: [84, 56], points: {vaatwasser: [36, 64], aanrecht: [65, 56], gootsteen: [55, 53], eettafel: [62, 75]}},
-  woonkamer: {glass:"polygon(14% 24%, 35% 16%, 35% 49%, 14% 60%)", plant: [27, 54], points: {zitbank: [54, 61], salontafel: [56, 75], eettafel: [56, 75]}},
-  slaapkamer: {glass:"polygon(16% 24%, 28% 18%, 28% 50%, 16% 56%)", plant:[24,48], points:{bed:[54,64], nachtkast:[84,63], linnenkast:[45,42], venster:[21,43]}},
-  badkamer: {glass:"polygon(13% 21%, 22% 17%, 22% 46%, 13% 53%)", plant:[23,49], points:{douche:[83,54], wastafel:[56,55], spiegel:[55,36], handdoeken:[35,52], badkamervloer:[57,79]}},
-  hal: {glass:"polygon(42% 20%, 67% 19%, 67% 29%, 42% 29%)", plant:[82,69], points:{schoenenrek:[79,80], kapstok:[22,53], deurmat:[51,84], postplek:[56,60]}},
-  werkplek: {glass:"polygon(28% 26%, 51% 21%, 36% 54%, 12% 58%)", plant:[35,53], points:{bureau:[59,61], laptop:[58,57], administratie:[47,54], boekenkast:[84,51]}},
-  wasruimte: {glass:"polygon(11% 22%, 29% 13%, 30% 42%, 12% 52%)", plant:[34,43],
-    points:{wasmachine:[32,69],droger:[45,64],wasmand:[80,76],vloer:[61,87]}},
-  toilet: {glass:"polygon(51% 13%, 68% 13%, 68% 29%, 51% 28%)", plant:[57,33],
-    points:{wc:[63,70],wastafel:[30,59],spiegel:[25,32],badkamervloer:[47,84],handdoeken:[22,69]}},
-  balkon: {plant:[33,68],
-    points:{buitenruimte:[57,80],tuinmeubels:[71,55],buitenplanten:[23,52],bestrating:[44,88]}},
-  tuin: {plant:[59,43],
-    points:{buitenruimte:[49,68],buitenplanten:[24,54],gazon:[71,69],onkruid:[37,47],gieter:[29,76],bestrating:[49,86]}},
-} satisfies Record<string, {glass?:string; plant:number[]; points:Record<string,number[]>}>;
-
-const placementPoints: Readonly<Record<string,number[]>> = {
-  kamerplank:[84,44], boekenkasthoek:[81,81], keukenrek:[83,31], buitenhoek:[79,80],
-};
-
-const artAliases: Readonly<Record<string,string>> = {
-  kinderkamer:"slaapkamer", zolder:"werkplek", bijkeuken:"wasruimte", terras:"balkon",
-};
-const artKey = (kind: string) => artAliases[kind] ?? kind;
+const art: Readonly<Record<string, {glass?:string;plant:number[];points:Record<string,number[]>}>> = scenes.rooms;
+const artKey = (kind: string) => (scenes.aliases as Readonly<Record<string,string>>)[kind] ?? kind;
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
 const labelOf = (kind: string) => catalogue.objects.find(object => object.id === kind)?.label ?? "Voorwerp";
@@ -71,7 +49,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const [choice, setChoice] = useState("");
   const light = useLight();
   const key = artKey(room.kind);
-  const source: {glass?:string;plant:number[];points:Record<string,number[]>} | undefined = art[key as keyof typeof art];
+  const source: {glass?:string;plant:number[];points:Record<string,number[]>} | undefined = art[key];
   const points: Record<string, number[]> = source?.points ?? {};
   const linked = new Map<string, {id:string; kind:string; label:string; open:number; confirmedAt:number}>();
   for (const task of tasks) {
@@ -97,7 +75,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const house = garden?.Visible ? garden.House : undefined;
   const places = house ? [
     ...(room.windowSlot ? [{ id:room.windowSlot, point:source.plant, label:"Plantplek", window:true }] : []),
-    ...(room.places ?? []).map(place => ({id:place.id,point:placementPoints[place.anchor],label:place.label,window:false})),
+    ...(room.places ?? []).map(place => ({id:place.id,point:(scenes.placement as Readonly<Record<string,number[]>>)[place.anchor],label:place.label,window:false})),
   ] : [];
   const selectedPlace = places.find(place => place.id === selectedPlaceId);
   const placed = house?.Objects.find(item => item.Slot === selectedPlaceId);

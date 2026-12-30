@@ -5,7 +5,37 @@ const assets = readdirSync("dist/assets").map(file => "/assets/" + file);
 // The 3D renderer can be downloaded on first use. Its availability must not
 // determine whether the household can install or reopen the task app offline.
 const artwork = readdirSync("dist/scenes").sort().map(file => "/scenes/" + file);
-const optional = [...assets.filter(file => /^\/assets\/(miniature|roomScene|taakobjecten|woningvormen)-/.test(file)), ...artwork];
+const scenes = JSON.parse(readFileSync("scenes.json", "utf8"));
+const objectCatalogue = JSON.parse(readFileSync("../data/taakobjecten.json", "utf8"));
+const roomCatalogue = JSON.parse(readFileSync("../data/ruimtes.json", "utf8"));
+const point = value => Array.isArray(value) && value.length === 2 &&
+  value.every(coordinate => Number.isFinite(coordinate) && coordinate > 0 && coordinate < 100);
+if (scenes.version !== 1) throw new Error("Onbekende versie van de scènecatalogus");
+const kinds = new Set(objectCatalogue.roomTypes.map(room => room.id));
+for (const kind of kinds) {
+  const scene = scenes.aliases[kind] ?? kind;
+  if (!Object.hasOwn(scenes.rooms, scene)) throw new Error("Kamerbeeld ontbreekt voor " + kind);
+}
+for (const [kind, scene] of Object.entries(scenes.rooms)) {
+  if (!kinds.has(kind) || !point(scene.plant)) throw new Error("Ongeldige kamerverankering voor " + kind);
+  for (const width of [400, 800]) {
+    if (!artwork.includes(`/scenes/${kind}-${width}.webp`)) throw new Error("Kamerbeeld ontbreekt voor " + kind);
+  }
+  const objectIDs = new Set(objectCatalogue.objects.filter(object=>object.rooms.includes(kind)).map(object=>object.id));
+  for (const [id, position] of Object.entries(scene.points)) {
+    if (!objectIDs.has(id) || !point(position)) throw new Error(`Ongeldig voorwerpanker ${kind}/${id}`);
+  }
+}
+for (const [alias, scene] of Object.entries(scenes.aliases)) {
+  if (!kinds.has(alias) || !Object.hasOwn(scenes.rooms, scene)) throw new Error("Onbekende kamer of beeld voor " + alias);
+}
+for (const anchor of roomCatalogue.physicalPlaces) {
+  if (!point(scenes.placement[anchor.id]) || anchor.kinds.some(kind => !kinds.has(kind))) {
+    throw new Error("Ongeldig plaatsingsanker " + anchor.id);
+  }
+}
+
+const optional = [...assets.filter(file => /^\/assets\/(miniature|roomScene|taakobjecten|woningvormen|scenes)-/.test(file)), ...artwork];
 const core = ["/", "/manifest.webmanifest", "/icon.svg", ...assets.filter(file => !optional.includes(file))];
 const shellHash = createHash("sha256")
   .update(JSON.stringify({core, optional}))

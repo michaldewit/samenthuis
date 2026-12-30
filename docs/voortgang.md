@@ -236,3 +236,9 @@ Volgende stap naar gelijkwaardigheid: voeg benoemde fysieke plaatsen naast het r
 De geschilderde woonkamer heeft een kamerplank en een vloerplek, de keuken een rek en de buitenruimtes een vrijstaande plek. Elk anker behoort aan één kamerinstantie. De bestaande sleutel van de vensterbank blijft werken. Een vloermeubel past alleen op de vloer. Bij een wissel controleert dezelfde serveractie beide bestemmingen. Een item uit een gearchiveerde kamer kan naar een lege plek. Een wissel die een ander item ongemerkt naar een gearchiveerde plek zou sturen wordt geweigerd. Opslag en undo blijven onderdeel van de bestaande huisrevisie.
 
 De inrichting toont de bevestigde positie en meldt afzonderlijk een offline verplaatsing. Herstel bewaart de nieuwe sleutels. De SQLite-tabellen en het schema blijven gelijk. Oudere clients kennen de nieuwe ankers niet en zien die voorwerpen pas weer op hun eigen plattegrond nadat ze naar een bekende plek zijn verplaatst.
+
+### Scènecatalogus voor alle fysieke kamertypes
+
+Garage, berging, schuur en kelder hebben nu elk een eigen lokaal beeld. De versiecatalogus dekt alle achttien fysieke kamertypes met veertien originele scènes en vier expliciete beeldaliassen. Artankers zijn afzonderlijk van de bewaarde kamer-, beurt- en plaatsings-ID. De build controleert de resoluties, objectsoorten, kamerdekking en plaatsingsankers. De kamerkeuze en gewone taakroute blijven werken bij uitval van de illustratie.
+
+Het gedeelde mobiele Chromium/WebKit-scenario opent de echte schermvullende keuken via Vandaag, controleert de illustratie, terug en focusherstel. De lokale brede catalogusproef configureert en opent de vier nieuwe werkruimtes op 360, 400, 900 en 1280 px. De vervolgstap is de bestaande interieurkeuzes en winkelvoorvertoning in dezelfde geschilderde kamers toe te passen. De klassieke 3D-ingang blijft beschikbaar zolang die meer decoratieve wereldacties biedt.

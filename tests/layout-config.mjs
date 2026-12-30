@@ -44,6 +44,9 @@ try {
   await b.getByLabel("Aantal werkplek",{exact:true}).selectOption("1");
   await b.getByLabel("Aantal wasruimte",{exact:true}).selectOption("1");
   await b.getByLabel("Aantal toilet",{exact:true}).selectOption("1");
+  for (const name of ["garage","berging","schuur","kelder"]) {
+    await b.getByLabel("Aantal "+name,{exact:true}).selectOption("1");
+  }
   await b.getByRole("checkbox",{name:/Archiveer Keuken/}).check();
   await button(b,"Woning opslaan").click();
   const updated = await refresh(b,s => s.layout.revision === 2);
@@ -110,7 +113,22 @@ try {
     assert.ok(await b.locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
     if (images) await b.screenshot({path:images+"/extra-"+art+"-"+width+".png"});
   }
-  console.log("OK woningkeuzes, dubbele slaapkamers, offline replay/undo en herstel van dezelfde keuken");
+  await button(b,"Sluiten").click();
+  for (const [name, art, width] of [
+    ["Garage","garage",360], ["Berging","berging",400], ["Schuur","schuur",900], ["Kelder","kelder",1280],
+  ]) {
+    await b.setViewportSize({width,height:850});
+    await button(b,"Verken je huis").click();
+    await b.locator(".exploreRoomList").getByRole("button",{name,exact:true}).click();
+    const panel = b.getByRole("dialog",{name,exact:true});
+    const img = panel.locator(`.roomSceneArt img[src$="${art}-400.webp"]`);
+    await img.waitFor();
+    assert.ok(await img.evaluate(el => el.decode().then(()=>el.naturalWidth>0)));
+    assert.ok(await panel.locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
+    if (images) await b.screenshot({path:images+"/werkruimte-"+art+"-"+width+".png"});
+    await panel.getByRole("button",{name:"Sluiten",exact:true}).click();
+  }
+  console.log("OK woningkeuzes, dubbele slaapkamers, offline replay/undo, herstel en geschilderde werkruimtes");
 } finally {
   await browser.close();
 }

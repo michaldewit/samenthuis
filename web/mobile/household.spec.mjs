@@ -91,6 +91,24 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(device.viewport.width);
+  const explore = page.getByRole("button",{name:"Verken je huis",exact:true});
+  await explore.tap();
+  const dwelling = page.getByRole("dialog",{name:"Je woning",exact:true});
+  const kitchen = dwelling.locator(".exploreRoomList").getByRole("button",{name:"Keuken",exact:true});
+  await kitchen.tap();
+  const room = page.getByRole("dialog",{name:"Keuken",exact:true});
+  await expect(room).toBeVisible();
+  await expect(room.locator(".roomSceneArt img")).toBeVisible();
+  expect(await room.locator(".roomSceneArt img").evaluate(async image=>{
+    await image.decode();
+    return image.naturalWidth;
+  })).toBeGreaterThan(0);
+  expect(await room.locator(".sheetBody").evaluate(el => el.scrollWidth<=el.clientWidth)).toBe(true);
+  await room.getByRole("button",{name:"Terug naar de woning",exact:true}).tap();
+  await expect(dwelling).toBeVisible();
+  await dwelling.getByRole("button",{name:"Sluiten",exact:true}).tap();
+  await expect(explore).toBeFocused();
+
   const growthSettings = async (tab, name) => {
     await tab.getByLabel("Beheer, " + name).tap();
     await tab.getByText("Plantconditie en de kat", { exact: true }).tap();
