@@ -5,7 +5,7 @@ import { SceneWeather } from "./sceneWeather";
 import { warmFacade } from "./warmFacade";
 import { SceneTabby } from "./tabby";
 import { MasterFinish, proefwoningCamera } from "./proefwoning";
-import type { HouseProjection, PaintedHouse } from "./houseProjection";
+import { proefwoningRoomKinds, type HouseProjection, type PaintedHouse } from "./houseProjection";
 import type { LayoutRoom } from "./features/household-layout";
 
 const furnishings: Readonly<Record<string,string>> = {
@@ -61,9 +61,8 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
   const sources = `/scenes/${shell.id}-${state}`;
   const master = shell.id==="proefwoning";
   // The painted stair bay only opens a real landing on this floor.
-  const masterKinds = [["slaapkamer","hal"],["woonkamer","keuken"]];
   const section = model.floors.flatMap(({windows,level:physicalLevel}, level)=>{
-    const projected = master ? masterKinds[level].map(kind=>
+    const projected = master ? proefwoningRoomKinds[level].map(kind=>
       model.rooms.find(room=>room.kind===kind && room.level===physicalLevel)) : windows.slice(0,shell.left.length);
     return projected.flatMap((room,column)=>room && indoor.has(room.kind) ? [{room,column,level}] : []);
   });

@@ -35,6 +35,8 @@ export function houseProjection(layout: HouseholdLayout) {
   return {form, skin, roof, side, rooms, visible, floors};
 }
 
+export const proefwoningRoomKinds = [["slaapkamer","hal"],["woonkamer","keuken"]] as const;
+
 export type HouseProjection = ReturnType<typeof houseProjection>;
 
 

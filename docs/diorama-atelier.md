@@ -66,3 +66,7 @@ Het hoofdbeeld legt de meetruimte vast, met x naar rechts en y naar beneden. De 
 De beeldgenerator in deze omgeving biedt geen expliciete modelkeuze. Gebruik voor perspectiefgevoelige hoofdplaten de beschikbare beeldgeneratie met één gezamenlijk ontwerp. Eenvoudige materiaalcorrecties en ankers blijven lokaal herbruikbaar. Neem geen door de maker onbevestigde modelnaam op.
 
 Voor het gedeelde camerabeeld hebben de blauwe keramiekpot, kleipot en gieter een transparant geschilderd object met zichtbare bovenkant en een eigen contactschaduw. De canvasvoet ligt op het fysieke anker. Beide renderers gebruiken hetzelfde bestand, en de winkel zet de voorvertoning op het gekozen kameranker. De beelden veranderen eigendom en aankoopregels niet. De bestaande illustratie blijft beschikbaar bij een ontbrekend bestand.
+
+### Geprojecteerde meetpunten voor het brede proefcasco
+
+Meet op de vierkante open beeldplaat van 0 tot 100. De voorste balk loopt bij benadering van (7, 61) naar (84, 61). De zijkant loopt vanaf de voorste rechterhoek rond (84, 94) naar (97, 69). De statische bank, kast, trap en werkbladen zijn in diezelfde plaat getekend, met zichtbare bovenoppervlakken en eigen contactschaduw. `web/proefwoning-camera.json` bewaart de uitsneden, glasopening, zichtbare vloercontouren en de bruikbare objectpunten. De donkere vloer wordt afgekapt om bed en kleed heen. Een geprojecteerde overlap wordt niet opgelost door een bedieningspunt op een willekeurige andere plek te tekenen. Het voorwerp blijft dan in de volledige lijst bereikbaar.

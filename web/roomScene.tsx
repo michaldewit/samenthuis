@@ -22,6 +22,9 @@ import { MasterFinish, RoomCrop, proefwoningCamera, roomPoint } from "./proefwon
 import "./roomScene.css";
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
+const touchSize = 44;
+const visibleTargetFits = (point: number[], taken: readonly number[][], width:number, height:number) =>
+  taken.every(other=>Math.abs(point[0]-other[0])*width/100>=touchSize || Math.abs(point[1]-other[1])*height/100>=touchSize);
 const labelOf = (kind: string) => catalogue.objects.find(object => object.id === kind)?.label ?? "Voorwerp";
 function PhysicalWindowObject({ garden, object, painted = false }: { garden: Garden; object: HouseObject; painted?: boolean }) {
   if (object.Kind === "decor") return painted ? <DioramaDecor item={object.Model}/> : <DecorIcon item={object.Model}/>;
@@ -83,6 +86,18 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   today:string;
 }) {
   const [missing, setMissing] = useState(false);
+  const sceneImage = useRef<HTMLDivElement>(null);
+  const [artSize, setArtSize] = useState({width:320,height:240});
+  useEffect(()=>{
+    const element = sceneImage.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry])=>{
+      const {width,height} = entry.contentRect;
+      if (width && height) setArtSize(old=>old.width===width && old.height===height ? old : {width,height});
+    });
+    observer.observe(element);
+    return ()=>observer.disconnect();
+  },[missing]);
   const [selectedPlaceId, selectPlace] = useState("");
   const [choice, setChoice] = useState("");
   const [move, setMove] = useState<{item:HouseObject; revision:number; destination:string}>();
@@ -107,14 +122,21 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
     ...(room.windowSlot ? [{ id:room.windowSlot, point:camera ? roomPoint(camera,camera.plant) : source.plant, label:"Plantplek", window:true, floor:false }] : []),
     ...(room.places ?? []).map(place => ({id:place.id,point:camera ? (camera.places[place.anchor] ? roomPoint(camera,camera.places[place.anchor]) : undefined) : livingShell ? (place.floor ? [74,84] : [72,67]) : placementPoints[place.anchor],label:place.label,window:false,floor:!!place.floor})),
   ] : [];
-  const picturePlaces = places.filter(place=>place.point).slice(0,3);
-  const uniqueAnchors = new Set<string>();
-  const onPicture = all.filter(item => {
-    const point = points[item.kind]?.join(",");
-    if (!point || uniqueAnchors.has(point)) return false;
-    uniqueAnchors.add(point);
+  const taken: number[][] = [];
+  function fitPoint(point?: number[]) {
+    if (!point || !visibleTargetFits(point,taken,artSize.width,artSize.height)) return false;
+    taken.push(point);
     return true;
-  }).slice(0,Math.min(4,5-picturePlaces.length));
+  }
+  const picturePlaces = places.filter(place=>taken.length<3 && fitPoint(place.point));
+  const known = new Set<string>();
+  const illustrated = all.filter(item => {
+    const key = points[item.kind]?.join(",");
+    if (!key || known.has(key)) return false;
+    known.add(key);
+    return true;
+  });
+  const onPicture = illustrated.filter(item=>taken.length<5 && fitPoint(points[item.kind]));
   const selectedPlace = places.find(place => place.id === selectedPlaceId);
   const placed = house?.Objects.find(item => item.Slot === selectedPlaceId);
   const destinations = house && move ? roomDestinations(physicalRooms,house,move.item,physicalFloors) : [];
@@ -161,7 +183,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const selectedItem = selected ? linked.get(selected) : undefined;
   const showLight = all.some(confirmed) && !tasksInPhysicalRoom(tasks, room.id, room.legacyId).some(isOpen);
   return <section className="roomScene" aria-label={"Kamerbeeld " + room.name}>
-    {!missing && <div className="roomSceneArt" data-confirmed={showLight} data-light={light} data-cloud={cloud}>
+    {!missing && <div ref={sceneImage} className="roomSceneArt" data-confirmed={showLight} data-light={light} data-cloud={cloud}>
       {camera ? <>
         <RoomCrop camera={camera} onError={()=>setMissing(true)}/>
         <MasterFinish room={camera} materials={cameraMaterials}/>
@@ -173,7 +195,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       {garden?.Visible && showCat && (camera ?
         <span className="masterRoomCat" style={position(roomPoint(camera,[27,90]))}><SceneTabby/></span> :
         <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>)}
-      {!camera && onPicture.map(item=>{
+      {!camera && illustrated.map(item=>{
         const finish = materialAt(item);
         return finish && <svg key={item.id} className="roomMaterial" viewBox="0 0 100 100"
           data-kind={item.kind} aria-hidden="true">

@@ -292,3 +292,7 @@ Geschikte kleine raamdecoratie kan ook echt op het fysieke raamanker worden geze
 ### Korte beweging in spelweer
 
 Bij openen van de verkenner en vensterbank komt het virtuele licht zacht binnen, schuiven wolken kort voorbij en beweegt regen maximaal twee keer. Onweer blijft herkenbaar aan een stil bliksemsilhouet. Binnen tekent de app het effect alleen in zichtbare raamvlakken, buiten ook boven het vertrek. Gereduceerde beweging houdt het stille beeld. Vandaag en de bestaande serverregels voor druppels veranderen niet.
+
+### Camerakaders boven en vrije aanraakdoelen
+
+De reeds geschilderde slaapkamer en een daadwerkelijk als bovenruimte ingestelde hal hebben dezelfde beelduitsnede in doorsnede en kamer. Een stille overloop zonder echte kamer heeft geen aanraakdoel. De kamer houdt de illustratieve én tekstuele route. Geregistreerde taakvoorwerpen en plaatsingen gebruiken beschikbare aanraakruimte. Als twee doelen elkaar zouden afdekken, blijft het voorwerp beschikbaar in de volledige lijst en in de gewone taken. Visuele materiaalstatus gebruikt het voorwerp zelf, onafhankelijk van de beschikbare aanraakruimte.

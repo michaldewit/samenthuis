@@ -1,6 +1,6 @@
 import { roomIDs, rooms } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
-import { houseProjection, paintedHouse } from "./houseProjection";
+import { houseProjection, paintedHouse, proefwoningRoomKinds } from "./houseProjection";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
 import type { HouseholdLayout } from "./features/household-layout";
@@ -788,10 +788,10 @@ function App() {
   const layout = state?.layout;
   const physicalHouse = layout?.skins?.[layout.dwelling] ? houseProjection(layout) : undefined;
   const illustratedHouse = physicalHouse && paintedHouse(physicalHouse);
-  const masterRooms = new Set(illustratedHouse?.id==="proefwoning" ? ["woonkamer","keuken"].flatMap(kind=>{
-    const room = physicalHouse?.rooms.find(item=>item.kind===kind && item.level===0);
+  const masterRooms = new Set(illustratedHouse?.id==="proefwoning" ? proefwoningRoomKinds.flatMap((kinds,index)=>kinds.flatMap(kind=>{
+    const room = physicalHouse?.rooms.find(item=>item.kind===kind && item.level===1-index);
     return room ? [room.id] : [];
-  }) : []);
+  })) : []);
   const streetHome = household && {
     physical:physicalHouse,
     planted:new Set(household.Objects.filter(item=>item.Kind==="plant" && item.Slot.startsWith("v:")).map(item=>item.Slot)),
