@@ -23,7 +23,7 @@ const refresh = async (page, predicate) => {
 try {
   const residents = [];
   for (const [name, width] of [["Ada",360],["Bo",400]]) {
-    const page = await browser.newPage({ viewport:{width,height:850}, reducedMotion:"reduce" });
+    const page = await browser.newPage({ viewport:{width,height:850}, reducedMotion:"reduce", timezoneId:"UTC" });
     await page.goto(origin);
     await signInFixture(page,name);
     await button(page,"Kamertaken").waitFor();
@@ -185,14 +185,26 @@ try {
   await inside.waitFor();
   assert.ok(await b.getByRole("dialog").locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
   if (images) await b.screenshot({path:images+"/drie-woonlagen-open-900.png"});
-  await b.clock.setFixedTime(new Date("2026-12-30T22:30:00Z"));
+  const lights = outside.locator(".dollhouseLights span").first();
+  async function expectLight(instant, expected, lit) {
+    await b.clock.setFixedTime(new Date(instant));
+    await b.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+    // Evening and night already have lit windows. Wait for React to commit the
+    // intended light state before inspecting its window layer.
+    await b.locator(`[data-shell="modernhuis"][data-cutaway="gesloten"][data-diorama-light="${expected}"]`).waitFor();
+    await lights.waitFor({state:lit ? "visible" : "detached"});
+  }
+  await b.clock.setFixedTime(new Date("2026-12-30T21:30:00Z"));
   await button(b,"Terug naar buiten").click();
-  await b.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
-  await outside.locator(".dollhouseLights span").first().waitFor();
-  assert.equal(await outside.getAttribute("data-diorama-light"),"nacht");
+  await expectLight("2026-12-30T21:30:00Z","avond",true);
+  await expectLight("2026-12-30T22:30:00Z","nacht",true);
   if (images) await b.screenshot({path:images+"/drie-woonlagen-nacht-900.png"});
+  await expectLight("2026-12-30T12:00:00Z","dag",false);
+  await expectLight("2026-12-30T23:30:00Z","nacht",true);
+  await expectLight("2026-12-30T12:00:00Z","dag",false);
+  await expectLight("2026-06-30T21:30:00Z","nacht",true);
+  await expectLight("2026-12-30T12:00:00Z","dag",false);
   await button(b,"Sluiten").click();
-  await b.clock.setFixedTime(new Date("2026-12-30T12:00:00Z"));
   await b.setViewportSize({width:360,height:800});
   await button(b,"Beheer, Bo").click();
   await button(b,"Woning indelen").click();
