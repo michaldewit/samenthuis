@@ -874,7 +874,7 @@ function App() {
                 setSceneSelection({room:chosen.id,object:value});
                 expandRoomTasks(!!value);
               }}
-              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={illustratedHouse?.id==="proefwoning" && physicalHouse?.rooms.find(room=>room.kind===chosen.kind && room.level===0)?.id===chosen.id} physicalFloors={physicalFloors} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={illustratedHouse?.id==="proefwoning" && physicalHouse?.rooms.find(room=>room.kind===chosen.kind && room.level===0)?.id===chosen.id} physicalFloors={physicalFloors} physicalRooms={taskRooms} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
           </Suspense>
         </SceneBoundary>}
       <div className="exploreTasks">

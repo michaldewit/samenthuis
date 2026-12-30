@@ -2,7 +2,7 @@ import { canPlace } from "./placement";
 import { useContext, useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { Neighbourhood, useLight } from "./facade";
-import { tasksInRoom, RoomTasks } from "./roomTasks";
+import { confirmedOnDay, tasksInRoom, RoomTasks } from "./roomTasks";
 import { Meadow } from "./Meadow";
 import { Street } from "./Street";
 import { workshop } from "./diorama";
@@ -14,7 +14,7 @@ import type { CSSProperties, ReactNode } from "react";
 import "./house.css";
 import "./miniature.css";
 
-type Task = Parameters<typeof tasksInRoom>[0][number] & { day:string };
+type Task = Parameters<typeof tasksInRoom>[0][number];
 type Props = {
   completion:(room:string)=>ReactNode;
   title:(name:string)=>void;
@@ -266,7 +266,7 @@ export default function Miniature({completion,worldBack,title,tasks,today,enter,
   function progressFor(taskRoom:string){
     const relevant=tasksInRoom(tasks,taskRoom);
     return {
-      done:relevant.filter(task=>task.status==="done" && task.day===today).length,
+      done:relevant.filter(task=>task.status==="done" && confirmedOnDay(task.confirmedAt,today)).length,
       open:relevant.filter(task=>task.status==="open" || task.status==="review").length,
     };
   }
