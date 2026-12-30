@@ -282,3 +282,9 @@ De proef geldt voor de passende begane grond met woonkamer en keuken. Andere fys
 ### Verplaatsen vanaf de huidige plek
 
 Selecteer een eigen of samen beheerde plaatsing in de kamer en kies **Verplaatsen**. De aanraakbare plekken in die kamer en de lijst gebruiken dezelfde compatibiliteitsregels. De lijst noemt ook de kamer van de bestemming. Bij een bezette plek zie je wat mee wisselt voordat je bevestigt. Een wijziging door de huisgenoot maakt het gekozen voorstel zichtbaar verouderd. De bestaande wachtrij, opslag en actie om een verplaatsing ongedaan te maken blijven beschikbaar. Geen nieuw plaatsings- of eigendomsregister.
+
+### Winkelbeeld op dezelfde kameraankers
+
+Een winkelvoorvertoning gebruikt het gekalibreerde kamerbeeld als dat voor die echte ruimte beschikbaar is. Bij meerdere geschikte ruimtes kan de bewoner wisselen. De winkel tekent het voorwerp op het bijbehorende fysieke anker en gebruikt het gekozen interieur. Voorvertonen laat huis, bezit en zaden ongemoeid. Andere geschikte ruimtes houden hun bestaande illustratie.
+
+Geschikte kleine raamdecoratie kan ook echt op het fysieke raamanker worden gezet. Een pot, gieter en keramiekvoorbeeld hebben eigen transparante illustraties voor de gedeelde camera. De donkere plaatsingskaart en keuzevelden blijven leesbaar. Een aanschaf gebeurt alleen via de bestaande aparte bevestiging.

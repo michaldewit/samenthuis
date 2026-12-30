@@ -74,3 +74,22 @@
   pointer-events:none;
 }
 .roomSceneArt:has(.roomCrop) .roomPlant[data-placed=true] svg, .masterProp svg { position:relative; }
+.decorPreviewRoom {
+  grid-column:1 / -1;
+  display:grid;
+  gap:.25rem;
+}
+.decorPreviewRoom select { min-height:44px; max-width:100%; }
+.paintingPreview:has(.roomCrop) .paintingPreviewObject { width:11%; }
+.roomSceneArt .dioramaDecorSprite,
+.paintingPreview .dioramaDecorSprite {
+  display:block; width:100%; height:auto; border-radius:0;
+}
+.roomSceneArt .roomPlant .dioramaDecorSprite { width:36px; }
+.roomSceneArt .roomPlant .dioramaDecorSprite {
+  position:absolute; left:50%; bottom:calc(50% - 2px); translate:-50% 0;
+}
+.masterProp:has(.dioramaDecorSprite),
+.paintingPreviewObject:has(.dioramaDecorSprite) { translate:-50% -100%; }
+.roomSceneArt .roomPlant:has(.dioramaDecorSprite) { background:transparent; }
+.roomSceneArt .roomPlant:has(.dioramaDecorSprite)[aria-expanded=true] { border-color:var(--blue); }

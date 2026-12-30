@@ -6,12 +6,14 @@ import { plantSnapshot, starterFor, type Garden, type Tend } from "./features/gr
 import type { PhysicalRoom } from "./features/task-object";
 import type { Task } from "./features/task-detail";
 import catalogue from "../data/taakobjecten.json";
+import decor from "../data/planten-en-decor.json";
 import { paintedHouse, houseProjection } from "./houseProjection";
 import { Neighbourhood, useLight } from "./facade";
 import { tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
 import { SceneTabby } from "./tabby";
 import { SceneWeather } from "./sceneWeather";
 import { DecorIcon } from "./decorArt";
+import { DioramaDecor } from "./dioramaDecor";
 import type { House, HouseObject } from "./house";
 import { PaintedRoom, placementPoints, roomArt, RoomFinish } from "./paintedRoom";
 import { Cutaway, LivingFinish } from "./cutaway";
@@ -25,8 +27,8 @@ const localDay = new Intl.DateTimeFormat("sv-SE", {
   timeZone:"Europe/Amsterdam", year:"numeric", month:"2-digit", day:"2-digit",
 });
 
-function PhysicalWindowObject({ garden, object }: { garden: Garden; object: HouseObject }) {
-  if (object.Kind === "decor") return <DecorIcon item={object.Model}/>;
+function PhysicalWindowObject({ garden, object, painted = false }: { garden: Garden; object: HouseObject; painted?: boolean }) {
+  if (object.Kind === "decor") return painted ? <DioramaDecor item={object.Model}/> : <DecorIcon item={object.Model}/>;
   const starter = starterFor(garden, object);
   if (!starter) return <SpeciesArt name={object.Model} level={5}/>;
   const stage = plantSnapshot(garden, starter);
@@ -50,11 +52,21 @@ function objectMaterial(item:{open:number; confirmedAt:number}, today: string) {
   return item.open===0 && item.confirmedAt>0 && localDay.format(item.confirmedAt)===today;
 }
 
+const sillDecor = new Set(decor.items.filter(item=>["Raam","Vensterbank"].includes(item.Fit)).map(item=>item.ID));
+const fitsSill = (item:HouseObject) => item.Kind==="plant" || sillDecor.has(item.Model);
+
+function fitsRoomPlace(rooms: readonly PhysicalRoom[], house: House, item: HouseObject, slot: string, floors: ReadonlySet<string>) {
+  const other = house.Objects.find(object=>object.Slot===slot);
+  if (rooms.some(room=>room.windowSlot===slot) && !fitsSill(item)) return false;
+  if (other && rooms.some(room=>room.windowSlot===item.Slot) && !fitsSill(other)) return false;
+  return canPlace(house,item,slot,floors);
+}
+
 function roomDestinations(rooms: readonly PhysicalRoom[], house: House, item: HouseObject, floors: ReadonlySet<string>) {
   return rooms.flatMap(room=>[
-    ...(item.Kind==="plant" && room.windowSlot ? [{id:room.windowSlot,label:"Plantplek"}] : []),
+    ...(room.windowSlot ? [{id:room.windowSlot,label:"Plantplek"}] : []),
     ...(room.places ?? []),
-  ].filter(place=>canPlace(house,item,place.id,floors)).map(place=>({...place,room:room.name})));
+  ].filter(place=>fitsRoomPlace(rooms,house,item,place.id,floors)).map(place=>({...place,room:room.name})));
 }
 
 export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, placementWaiting, cloud, showCat, physicalFloors, physicalRooms, paintedPilot, masterCamera, today}: {
@@ -119,8 +131,9 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const starter = garden && starterFor(garden,placed);
   const stage = starter && garden && plantSnapshot(garden,starter);
   const options = house && selectedPlace ? house.Objects.filter(item =>
-    (!selectedPlace.window || item.Kind === "plant") && (!item.Seat || item.Seat === garden?.Seat) &&
-    canPlace(house,item,selectedPlace.id,physicalFloors)) : [];
+    (!item.Seat || item.Seat === garden?.Seat) &&
+    fitsRoomPlace(physicalRooms,house,item,selectedPlace.id,physicalFloors)) : [];
+  const plantOnly = selectedPlace?.window && options.every(item=>item.Kind==="plant");
   const togglePlace = (id: string) => {
     if (move) {
       if (!stale && destinations.some(place=>place.id===id)) setMove({...move,destination:id});
@@ -137,7 +150,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       style={onImage ? position(place.point!) : undefined} aria-label={name} disabled={!available}
       aria-description={occupant ? place.label : undefined}
       aria-expanded={move ? undefined : selectedPlaceId===place.id} aria-pressed={move ? move.destination===place.id : undefined} onClick={()=>togglePlace(place.id)}>
-      {onImage ? occupant && garden ? <PhysicalWindowObject garden={garden} object={occupant}/> :
+      {onImage ? occupant && garden ? <PhysicalWindowObject garden={garden} object={occupant} painted={!!camera}/> :
         <i className="roomPlaceRing" aria-hidden="true"/> : name}
     </button>;
   };
@@ -220,13 +233,13 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       {placementWaiting && <p role="status">Verplaatsing wacht op synchronisatie.</p>}
       {stage && <span>{stage.summary}</span>}
       {options.length > 0 && <>
-        <label>{selectedPlace.window ? "Plant kiezen" : "Voorwerp kiezen"}
+        <label>{plantOnly ? "Plant kiezen" : "Voorwerp kiezen"}
           <select value={choice} onChange={event => setChoice(event.target.value)} required>
-            <option value="">{selectedPlace.window ? "Kies een plant" : "Kies een voorwerp"}</option>
+            <option value="">{plantOnly ? "Kies een plant" : "Kies een voorwerp"}</option>
             {options.map(item => <option value={item.ID} key={item.ID}>{item.Name}</option>)}
           </select>
         </label>
-        <button disabled={!choice || pending}>{placed ? selectedPlace.window ? "Wissel van plant" : "Wissel van voorwerp" : "Plaats in deze kamer"}</button>
+        <button disabled={!choice || pending}>{placed ? plantOnly ? "Wissel van plant" : "Wissel van voorwerp" : "Plaats in deze kamer"}</button>
       </>}
       {placed && (!placed.Seat || placed.Seat === garden?.Seat) && <>
         <button type="button" ref={moveButton} disabled={pending}
@@ -300,7 +313,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
           return anchors.map(({id,point})=>{
             const item = id && windowItems.get(id);
             return item && point ? <span key={item.ID} className="masterProp" aria-hidden="true"
-              style={position([...point])}><PhysicalWindowObject garden={garden} object={item}/></span> : null;
+              style={position([...point])}><PhysicalWindowObject garden={garden} object={item} painted/></span> : null;
           });
         }
         const placements = [room.windowSlot,...(room.places ?? []).map(place=>place.id)];

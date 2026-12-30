@@ -191,3 +191,7 @@
 }
 .roomSceneArt .roomPlant[aria-pressed=true] { outline:2px solid var(--blue); outline-offset:2px; }
 .roomPlantMenu .roomMoveCancel { color:var(--blue); background:transparent; border:1px solid var(--line); }
+@media (prefers-color-scheme:dark) {
+  dialog[data-fullscreen] .roomPlantMenu { background:#232f38; }
+  dialog[data-fullscreen] .roomPlantMenu select { background:var(--panel); }
+}

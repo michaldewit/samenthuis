@@ -38,6 +38,9 @@ for (const width of [400,800]) {
 for (const model of ["zitbank","bed","keukenblok","boekenkast"]) {
   if (!artwork.includes(`/scenes/meubel-${model}.webp`)) throw new Error("Proefmeubel ontbreekt: " + model);
 }
+for (const item of ["blue","clay","can"]) {
+  if (!artwork.includes(`/scenes/inrichting-${item}.webp`)) throw new Error("Geschilderde inrichting ontbreekt: "+item);
+}
 const scenes = JSON.parse(readFileSync("scenes.json", "utf8"));
 const objectCatalogue = JSON.parse(readFileSync("../data/taakobjecten.json", "utf8"));
 const roomCatalogue = JSON.parse(readFileSync("../data/ruimtes.json", "utf8"));

@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { DecorIcon } from "./decorArt";
+import { DioramaDecor } from "./dioramaDecor";
 import { RoomFinish, PaintedRoom, roomArt, placementPoints } from "./paintedRoom";
+import catalogue from "../data/planten-en-decor.json";
+import { MasterFinish, RoomCrop, proefwoningCamera, roomPoint } from "./proefwoning";
 import type { PhysicalRoom } from "./features/task-object";
 export { DecorIcon } from "./decorArt";
 import type { Tend } from "./features/growth";
@@ -22,37 +25,46 @@ const outdoorFit: Readonly<Record<string,string[]>> = {
   Bloemenvaas:["woonkamer","keuken"],
 };
 
-function decorPreview(roomList: readonly PhysicalRoom[], offer: Shop["Catalogue"][number]) {
+function decorPreviews(rooms: readonly PhysicalRoom[], offer: Shop["Catalogue"][number], masterRooms: ReadonlySet<string>) {
+  if (offer.Fit==="Dakrand") return [];
   const order = outdoorFit[offer.Fit] ?? (offer.Fit==="Keuken" ? ["keuken"] : ["woonkamer","keuken","slaapkamer"]);
-  const room = order.map(kind=>roomList.find(item=>item.kind===kind)).find(item=>item!==undefined);
-  if (!room || offer.Fit==="Dakrand") return undefined;
-  const {asset,scene} = roomArt(room.kind);
-  if (!scene) return undefined;
-  const floor = ["chair","zomerstoel"].includes(offer.ID);
+  const floor = catalogue.floorFurniture.includes(offer.ID);
   const window = offer.Fit==="Raam" || offer.Fit==="Vensterbank";
-  const place = window ? undefined : room.places?.find(item=>!!item.floor===floor);
-  if (!place && (floor || !room.windowSlot)) return undefined;
-  const point = place ? placementPoints[place.anchor] : scene.plant;
-  if (!point) return undefined;
-  return { label:room.name, asset, scene, point };
+  return order.flatMap(kind=>rooms.filter(room=>room.kind===kind).flatMap(room=>{
+    const {asset,scene} = roomArt(room.kind);
+    const place = window ? undefined : room.places?.find(item=>!!item.floor===floor);
+    if (!scene || (!place && (floor || !room.windowSlot))) return [];
+    const camera = masterRooms.has(room.id) ? proefwoningCamera(room.kind) : undefined;
+    const point = camera
+      ? (place ? camera.places[place.anchor] : camera.plant)
+      : (place ? placementPoints[place.anchor] : scene.plant);
+    return point ? [{ room,asset,scene,point:camera ? roomPoint(camera,point) : point,camera }] : [];
+  }));
 }
 
-function DecorPreview({ item, target }: { item:string; target:NonNullable<ReturnType<typeof decorPreview>> }) {
+function DecorPreview({ item, target }: { item:string; target:ReturnType<typeof decorPreviews>[number] }) {
   const [missing, setMissing] = useState(false);
   if (missing) return <p>Voorvertoning niet beschikbaar.</p>;
-  return <div className="paintingPreview" role="img" aria-label={"Voorvertoning in " + target.label}>
-    <PaintedRoom asset={target.asset} onError={()=>setMissing(true)}/>
-    <RoomFinish clip={target.scene.finish}/>
-    <span className="paintingPreviewObject" style={{left:target.point[0]+"%",top:target.point[1]+"%"}} aria-hidden="true"><DecorIcon item={item}/></span>
+  return <div className="paintingPreview" role="img" aria-label={"Voorvertoning in " + target.room.name}>
+    {target.camera ? <>
+      <RoomCrop camera={target.camera} onError={()=>setMissing(true)}/>
+      <MasterFinish room={target.camera}/>
+    </> : <>
+      <PaintedRoom asset={target.asset} onError={()=>setMissing(true)}/>
+      <RoomFinish clip={target.scene.finish}/>
+    </>}
+    <span className="paintingPreviewObject" style={{left:target.point[0]+"%",top:target.point[1]+"%"}} aria-hidden="true">{target.camera ? <DioramaDecor item={item}/> : <DecorIcon item={item}/>}</span>
   </div>;
 }
 
-export function GardenShop({ shop, seat, tend, rooms }: {shop:Shop;seat:number;tend:Tend;rooms:readonly PhysicalRoom[]}){
+export function GardenShop({ shop, seat, tend, rooms, masterRooms }: {shop:Shop;seat:number;tend:Tend;rooms:readonly PhysicalRoom[];masterRooms:ReadonlySet<string>}){
   const [item,select] = useState("");
   const [confirming,confirm] = useState("");
   const [preview,setPreview] = useState("");
+  const [previewRoom, choosePreviewRoom] = useState("");
   const offer = shop.Catalogue.find(d=>d.ID===item);
-  const target = offer && decorPreview(rooms,offer);
+  const targets = offer ? decorPreviews(rooms,offer,masterRooms) : [];
+  const target = targets.find(candidate=>candidate.room.id===previewRoom) ?? targets[0];
   const owned = shop.Owned.some(d=>d.Item===item&&d.Seat===seat);
   function editor(reward?:Reward){
     return <form key={reward?.Version} onSubmit={e=>{
@@ -81,6 +93,7 @@ export function GardenShop({ shop, seat, tend, rooms }: {shop:Shop;seat:number;t
       return <div key={d.ID}>
         <button className="decorRow" aria-expanded={chosen} onClick={e=>{
           setPreview("");
+          choosePreviewRoom("");
           select(chosen?"":d.ID);
           const row=e.currentTarget;
           if(!chosen) requestAnimationFrame(()=>row.parentElement?.scrollIntoView({block:"nearest"}));
@@ -91,8 +104,15 @@ export function GardenShop({ shop, seat, tend, rooms }: {shop:Shop;seat:number;t
         {chosen && <div id="decorOffer">
           <DecorIcon item={d.ID}/><p>Past bij {d.Fit.toLowerCase()}.</p>
           {target && <button type="button" className="option" aria-expanded={preview===d.ID}
-            onClick={()=>setPreview(preview===d.ID ? "" : d.ID)}>Bekijk in {target.label}</button>}
-          {target && preview===d.ID && <DecorPreview key={d.ID} item={d.ID} target={target}/>}
+            onClick={()=>setPreview(preview===d.ID ? "" : d.ID)}>Bekijk in {target.room.name}</button>}
+          {target && preview===d.ID && <>
+            {targets.length>1 && <label className="decorPreviewRoom">Ruimte
+              <select aria-label="Ruimte voor de voorvertoning" value={target.room.id} onChange={event=>choosePreviewRoom(event.target.value)}>
+                {targets.map(candidate=><option key={candidate.room.id} value={candidate.room.id}>{candidate.room.name}</option>)}
+              </select>
+            </label>}
+            <DecorPreview key={d.ID+":"+target.room.id} item={d.ID} target={target}/>
+          </>}
           {owned ? <p>Deze decoratie staat in je verzameling.</p> :
             <button className="option" disabled={shop.Personal.Available<d.Cost} onClick={()=>void tend("decor",d.ID,1,{})}>
               {shop.Personal.Available<d.Cost ? "Nog onvoldoende zaden" : `Bevestig · ${shop.Personal.Available-d.Cost} zaden over`}
