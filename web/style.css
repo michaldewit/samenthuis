@@ -1697,3 +1697,49 @@ h1:focus {
   padding: 12px 0 0;
   color: var(--blue);
 }
+
+.roomEntryActions { display:flex; flex-wrap:wrap; gap:.5rem 1rem; }
+.roomEntryActions > .option { min-height:44px; }
+
+dialog[data-fullscreen] > .sheet {
+  inset:0;
+  transform:none;
+  width:100%;
+  height:100%;
+  max-height:none;
+  border-radius:0;
+  background:var(--panel, white);
+}
+dialog[data-fullscreen] .sheetHead {
+  max-width:76rem;
+  width:100%;
+  margin-inline:auto;
+  padding: max(.5rem, env(safe-area-inset-top)) clamp(.75rem, 4vw, 2rem) .5rem;
+}
+dialog[data-fullscreen] .sheetHead h2 {
+  font-size:clamp(1.18rem, 4.8vw, 1.6rem);
+  outline:none;
+}
+dialog[data-fullscreen] .sheetHead .ico { min-width:44px; min-height:44px; }
+dialog[data-fullscreen] .sheetBody {
+  flex:1;
+  padding: 0 clamp(.75rem, 4vw, 2rem) max(1.25rem, env(safe-area-inset-bottom));
+}
+.exploreStage { max-width:72rem; margin-inline:auto; padding-bottom:1rem; }
+.exploreRoom { display:grid; gap:.5rem; }
+.exploreRoom .roomSceneArt { width:min(100%, 37rem); }
+.exploreRoom .roomScene { margin:0; }
+.exploreTasks { min-width:0; }
+.exploreRoomList { display:flex; flex-wrap:wrap; gap:.3rem .7rem; margin-inline:auto; max-width:34rem; }
+.exploreRoomList .option { min-height:44px; width:auto; }
+.exploreStage .roomFacadePicker { width:min(100%, 38rem); margin-inline:auto; }
+@media (min-width: 820px) {
+  .exploreRoom:has(.roomScene) { grid-template-columns: minmax(0, 1.65fr) minmax(16rem, 1fr); gap:1.75rem; align-items:start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .exploreStage { animation: explore-enter 180ms ease-out; }
+}
+@keyframes explore-enter {
+  from { opacity:.65; transform:scale(.988); }
+  to { opacity:1; transform:scale(1); }
+}

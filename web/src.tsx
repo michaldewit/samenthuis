@@ -173,7 +173,7 @@ const Appreciation = lazy(() =>
 const Recap = lazy(() =>
   import("./together").then((module) => ({ default: module.Recap })),
 );
-type TaskOrigin = { kind: "today" } | { kind: "house" | "miniature" | "rooms"; room: string };
+type TaskOrigin = { kind: "today" } | { kind: "house" | "miniature" | "rooms" | "explore-room"; room: string };
 
 function App() {
   const [takeover, setTakeover] = useState<{id: string; version: number}>();
@@ -194,6 +194,8 @@ function App() {
   const [sceneSelection, setSceneSelection] = useState<{ room: string; object?: string }>();
   const [templateDraft, previewTemplate] = useState<{ id: string; title: string }>();
   const roomEntry = useRef<HTMLButtonElement>(null);
+  const exploreEntry = useRef<HTMLButtonElement>(null);
+  const [exploreRoom, setExploreRoom] = useState("");
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
     setTaskRoute(undefined);
@@ -217,7 +219,7 @@ function App() {
   };
   const closeTask = () => {
     const origin = taskRoute?.origin;
-    if (origin && origin.kind !== "today") expandRoomTasks(true);
+    if (origin && origin.kind !== "today" && origin.kind !== "explore-room") expandRoomTasks(true);
     if (origin?.kind === "miniature") {
       setMiniatureRoom(origin.room);
       setTaskRoute(undefined);
@@ -225,7 +227,7 @@ function App() {
     } else {
       if (origin?.kind === "house") chooseRoom(origin.room);
       if (origin?.kind === "rooms") chooseTaskRoom(origin.room);
-      open(origin?.kind === "house" || origin?.kind === "rooms" ? origin.kind : "");
+      open(origin?.kind === "house" || origin?.kind === "rooms" || origin?.kind === "explore-room" ? origin.kind : "");
     }
   };
   const [selected, select] = useState("");
@@ -235,6 +237,11 @@ function App() {
   const closeRooms = () => {
     close();
     requestAnimationFrame(() => roomEntry.current?.focus({ preventScroll: true }));
+  };
+
+  const closeExplore = () => {
+    close();
+    requestAnimationFrame(() => exploreEntry.current?.focus({ preventScroll: true }));
   };
 
   function visit(next: View) {
@@ -811,7 +818,7 @@ function App() {
                   (!light || t.load === "laag"))),
         ) ?? []);
   const taskDetails = (task:Task, current:State) => (
-    <TaskDetail t={task} message={message} close={taskRoute?.origin.kind === "rooms" ? closeRooms : close} cancel={closeTask}
+    <TaskDetail t={task} message={message} close={taskRoute?.origin.kind === "rooms" ? closeRooms : taskRoute?.origin.kind === "explore-room" ? closeTask : close} cancel={closeTask}
       back={taskRoute && taskRoute.origin.kind !== "today" ? closeTask : undefined}
       growthVisible={!!current.garden?.Visible}
       careStatus={careHint(current.templates.find(template=>template.id===task.template))}
@@ -832,7 +839,32 @@ function App() {
       !!task.roomIds?.some(id => retiredAliases.has(id)) && !task.roomIds.some(id => currentAliases.has(id)))) ?? [] : [];
   const showOrphans = (taskRoom === "niet-toegewezen" || archivedIDs.has(taskRoom)) && orphaned.length > 0;
   const activeTaskRoom = taskRooms.find(item => item.id === taskRoom) ?? taskRooms[0];
-  const legacyTaskRoom = rooms.find(name => roomIDs[name] === activeTaskRoom?.legacyId) ?? "";
+  const exploringRoom = sheet === "explore-room" || (sheet === "task-detail" && taskRoute?.origin.kind === "explore-room");
+  const currentExploreRoom = exploringRoom ? taskRooms.find(item => item.id === exploreRoom) : undefined;
+  const roomContent = (model: State, chosen: PhysicalRoom | undefined, origin: "rooms" | "explore-room", unassigned = false) => {
+    const legacy = rooms.find(name => roomIDs[name] === chosen?.legacyId) ?? "";
+    const object = !unassigned && sceneSelection?.room === chosen?.id ? sceneSelection?.object : undefined;
+    return <div className={origin === "explore-room" ? "exploreRoom" : undefined}>
+      {!unassigned && chosen?.windowSlot &&
+        <SceneBoundary key={"scene:" + chosen.id} fallback={null}>
+          <Suspense fallback={null}>
+            <RoomScene room={chosen} tasks={model.tasks} selected={object}
+              pick={value => {
+                setSceneSelection({room:chosen.id,object:value});
+                expandRoomTasks(!!value);
+              }}
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} pending={queue.length > 0 || !!saving || !!failed}/>
+          </Suspense>
+        </SceneBoundary>}
+      <div className="exploreTasks">
+        <RoomTasks key={unassigned ? "niet-toegewezen" : chosen?.id} unassigned={unassigned ? orphaned : undefined}
+          objectId={object} physicalId={chosen?.id} room={legacy} tasks={model.tasks} waiting={blocked}
+          openTask={id => openTask(id, {kind:origin, room:unassigned ? "niet-toegewezen" : chosen?.id ?? ""})} plain
+          expanded={roomTasksExpanded}/>
+        {completionNotice(true, legacy, chosen?.id)}
+      </div>
+    </div>;
+  };
   const completionNotice = (inRoom: boolean, visibleRoom?:string, physicalId?:string) => (
     last && (!inRoom || (last.binding && physicalId ? last.binding.roomId === physicalId : visibleRoom && tasksInRoom([last],visibleRoom).length>0)) && (!last.child || !!earned) && !history && (
       <div role="status" className={inRoom ? "roomCompletion" : "toast"}>
@@ -1164,23 +1196,35 @@ function App() {
                     {orphaned.length > 0 && <option value="niet-toegewezen">Niet toegewezen</option>}
                   </select>
                 </label>
-                {!showOrphans && activeTaskRoom?.windowSlot &&
-                  <SceneBoundary key={"scene:" + activeTaskRoom.id} fallback={null}>
-                    <Suspense fallback={null}>
-                      <RoomScene room={activeTaskRoom} tasks={state.tasks}
-                        selected={sceneSelection?.room === activeTaskRoom.id ? sceneSelection.object : undefined}
-                        pick={object => {
-                          setSceneSelection({room:activeTaskRoom.id,object});
-                          expandRoomTasks(!!object);
-                        }}
-                        garden={state.garden} tend={tend} cloud={state.cloud?.ID} pending={queue.length > 0 || !!saving || !!failed}/>
-                    </Suspense>
-                  </SceneBoundary>}
-                <RoomTasks key={"room-tasks:" + (showOrphans ? "niet-toegewezen" : activeTaskRoom?.id ?? "")} unassigned={showOrphans ? orphaned : undefined}
-                  objectId={!showOrphans && sceneSelection?.room === activeTaskRoom?.id ? sceneSelection?.object : undefined} physicalId={activeTaskRoom?.id} room={legacyTaskRoom} tasks={state.tasks} waiting={blocked}
-                  openTask={id => openTask(id, { kind: "rooms", room: showOrphans ? "niet-toegewezen" : activeTaskRoom?.id ?? "" })} plain
-                  expanded={roomTasksExpanded}/>
-                {completionNotice(true, legacyTaskRoom, activeTaskRoom?.id)}
+                {roomContent(state, activeTaskRoom, "rooms", showOrphans)}
+              </Sheet>
+            )}
+            {(sheet === "explore" || exploringRoom) && state.layout && (
+              <Sheet fullscreen title={currentExploreRoom?.name ?? "Je woning"} message={message}
+                close={closeExplore} back={currentExploreRoom ? () => open("explore") : undefined}
+                backLabel="Terug naar de woning" cancel={currentExploreRoom ? () => open("explore") : closeExplore}>
+                <div className="exploreStage" key={currentExploreRoom?.id ?? "woning"}>
+                  {currentExploreRoom ? roomContent(state, currentExploreRoom, "explore-room") : (() => {
+                    const enter = (id: string) => {
+                      setExploreRoom(id);
+                      expandRoomTasks(false);
+                      open("explore-room");
+                    };
+                    const roomList = <div className="exploreRoomList">
+                      {taskRooms.map(item => <button key={item.id} type="button" className="option" onClick={() => enter(item.id)}>{item.name}</button>)}
+                    </div>;
+                    return <SceneBoundary fallback={roomList}>
+                      <Suspense fallback={roomList}>
+                        <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} openRoom={enter}
+                          focusRoom={exploreRoom} showAll/>
+                      </Suspense>
+                    </SceneBoundary>;
+                  })()}
+                  {!currentExploreRoom && orphaned.length > 0 && <button className="option" onClick={() => {
+                    chooseTaskRoom("niet-toegewezen");
+                    open("rooms");
+                  }}>Niet toegewezen</button>}
+                </div>
               </Sheet>
             )}
             {detailTask && taskDetails(detailTask, state)}
@@ -1635,10 +1679,16 @@ function App() {
                   />
                 )}
                 {view === "Vandaag" && !history && (
-                  <button ref={roomEntry} className="option" aria-haspopup="dialog" onClick={() => {
-                    expandRoomTasks(false);
-                    open("rooms");
-                  }}><House aria-hidden="true"/>Kamertaken</button>
+                  <div className="roomEntryActions">
+                    <button ref={roomEntry} type="button" className="option" aria-haspopup="dialog" onClick={() => {
+                      expandRoomTasks(false);
+                      open("rooms");
+                    }}><House aria-hidden="true"/>Kamertaken</button>
+                    {state.layout && <button ref={exploreEntry} type="button" className="option" aria-haspopup="dialog" onClick={() => {
+                      setExploreRoom("");
+                      open("explore");
+                    }}>Verken je huis</button>}
+                  </div>
                 )}
                 {view === "Vandaag" && !history && state.garden?.Visible && (
                   <SillEntry garden={state.garden} pending={queue.length > 0 || Boolean(message)} open={() => open("sill")}/>
@@ -1936,7 +1986,7 @@ function App() {
                   <button onClick={()=>setTakeover(undefined)}>Later</button>
                 </div>
             )}
-            {sheet !== "house" && sheet !== "miniature" && sheet !== "rooms" && completionNotice(false)}
+            {sheet !== "house" && sheet !== "miniature" && sheet !== "rooms" && sheet !== "explore" && !exploringRoom && completionNotice(false)}
           </>
         )}
       </main>

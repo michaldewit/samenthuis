@@ -1,4 +1,4 @@
-import { useContext, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronRight, Sprout } from "lucide-react";
 import { PlantArt } from "./botany";
 import { SpeciesArt } from "./collection";
@@ -124,10 +124,12 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
 
 // The pilot floor selector uses a shape/grid projection. Painted façade skins
 // can replace these layers without changing the room instances or buttons.
-export function RoomFacade({layout, openRoom, cloud}: {
+export function RoomFacade({layout, openRoom, cloud, focusRoom, showAll = false}: {
   layout: import("./features/household-layout").HouseholdLayout;
   openRoom:(id:string)=>void;
   cloud?: string;
+  focusRoom?: string;
+  showAll?: boolean;
 }) {
   const light = useLight();
   const season = useContext(Neighbourhood)?.season;
@@ -138,27 +140,43 @@ export function RoomFacade({layout, openRoom, cloud}: {
   const floors = Array.from({length:layout.levels}, (_, index) => layout.levels - 1 - index);
   const visible = new Set(floors.flatMap(level=>active.filter(room=>room.level===level).slice(0,width).map(room=>room.id)));
   const inside = active.filter(room => !visible.has(room.id));
+  const focusTarget = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!focusRoom) return;
+    const frame = requestAnimationFrame(() => focusTarget.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [focusRoom]);
   return <div className="roomFacadePicker" data-cloud={cloud} data-light={light}>
-    <div className="roomFacade" data-shape={form.shape} data-style={skin.id} data-light={light} data-cloud={cloud} data-season={season} style={{
-      "--columns":width, "--facade-wood":skin.accent,
-      "--wall-texture":`url(/scenes/wand-${skin.wall}.webp)`,
-      "--roof-texture":`url(/scenes/dak-${skin.roof}.webp)`,
-    } as CSSProperties}>
-      <div className="roomFacadeRoof" aria-hidden="true"/>
-      {floors.map(level => {
-        const rooms = active.filter(room=>room.level===level);
-        return <div key={level} className="roomFacadeFloor" role="group" aria-label={level === 0 ? "Begane grond" : "Verdieping " + level}>
-          {Array.from({length:width}, (_, index) => rooms[index]
-            ? <button key={rooms[index].id} type="button" aria-label={rooms[index].name} title={rooms[index].name} onClick={() => openRoom(rooms[index].id)}>
-              <span aria-hidden="true"/>
-            </button>
-            : <span key={"leeg-"+index} className="roomFacadeSpare" aria-hidden="true"/>)}
-        </div>;
-      })}
-      <div className="roomFacadeEntrance" aria-hidden="true"><span/></div>
-      <div className="roomFacadeBase" aria-hidden="true"/>
+    <div className={showAll ? "exploreLot" : undefined}>
+      {showAll && <img className="exploreLotArt" src="/scenes/straatwerf-440.webp"
+        srcSet="/scenes/straatwerf-440.webp 440w, /scenes/straatwerf-840.webp 840w"
+        sizes="(max-width: 620px) 100vw, 610px" alt="" decoding="async"
+        onError={event => { event.currentTarget.hidden = true; }}/>}
+      <div className="roomFacade" data-shape={form.shape} data-style={skin.id} data-light={light} data-cloud={cloud} data-season={season} style={{
+        "--columns":width, "--facade-wood":skin.accent,
+        "--wall-texture":`url(/scenes/wand-${skin.wall}.webp)`,
+        "--roof-texture":`url(/scenes/dak-${skin.roof}.webp)`,
+      } as CSSProperties}>
+        <div className="roomFacadeRoof" aria-hidden="true"/>
+        {floors.map(level => {
+          const rooms = active.filter(room=>room.level===level);
+          return <div key={level} className="roomFacadeFloor" role="group" aria-label={level === 0 ? "Begane grond" : "Verdieping " + level}>
+            {Array.from({length:width}, (_, index) => rooms[index]
+              ? <button key={rooms[index].id} type="button" ref={rooms[index].id === focusRoom ? focusTarget : undefined} aria-label={rooms[index].name} title={rooms[index].name} onClick={() => openRoom(rooms[index].id)}>
+                <span aria-hidden="true"/>
+              </button>
+              : <span key={"leeg-"+index} className="roomFacadeSpare" aria-hidden="true"/>)}
+          </div>;
+        })}
+        <div className="roomFacadeEntrance" aria-hidden="true"><span/></div>
+        <div className="roomFacadeBase" aria-hidden="true"/>
+      </div>
     </div>
-    {inside.length > 0 && <details><summary>Overige ruimtes</summary>
+    {showAll ? <div className="exploreRoomList" aria-label="Kamers">
+      {active.map(room => <button key={room.id} type="button" className="option"
+        ref={room.id === focusRoom && !visible.has(room.id) ? focusTarget : undefined}
+        onClick={() => openRoom(room.id)}>{room.name}</button>)}
+    </div> : inside.length > 0 && <details><summary>Overige ruimtes</summary>
       {inside.map(room => <button key={room.id} type="button" onClick={() => openRoom(room.id)}>{room.name}</button>)}
     </details>}
   </div>;

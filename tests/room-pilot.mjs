@@ -20,7 +20,6 @@ with sqlite3.connect(sys.argv[1]) as db:
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
 const button = (page, name) => page.getByRole("button",{name,exact:true});
 const snapshot = async page => await (await page.request.get(origin + "/api/v1/snapshot")).json();
-const picker = page => page.getByRole("combobox", {name:"Ruimte",exact:true});
 const role = {keuken:"legacy-keuken", woonkamer:"legacy-woonkamer"};
 async function apply(page, payload) {
   const state = await snapshot(page);
@@ -44,8 +43,20 @@ async function visit(name, width, failImages = false) {
   return {page, context, requests:() => requested};
 }
 async function showRoom(page, name) {
-  if (!await picker(page).count()) await button(page,"Kamertaken").click();
-  await picker(page).selectOption(role[name]);
+  const back = button(page,"Terug naar de woning");
+  if (await back.count()) await back.click();
+  else if (!await page.getByRole("dialog",{name:"Je woning",exact:true}).count()) {
+    await button(page,"Verken je huis").focus();
+    await button(page,"Verken je huis").press("Enter");
+  }
+  const label = name === "keuken" ? "Keuken" : "Woonkamer";
+  const picker = page.locator(".roomFacadePicker");
+  await picker.waitFor();
+  const window = picker.locator(".roomFacade").getByRole("button",{name:label,exact:true});
+  await (await window.count() ? window : picker.locator(".exploreRoomList").getByRole("button",{name:label,exact:true})).click();
+  const dialog = page.getByRole("dialog",{name:label,exact:true});
+  assert.ok(await dialog.evaluate(el => el.getBoundingClientRect().height >= innerHeight - 1));
+  assert.ok(await dialog.locator(".sheetBody").evaluate(el => el.scrollWidth <= el.clientWidth));
 }
 try {
   const {page:a,context:offline} = await visit("Ada",360);
@@ -63,18 +74,35 @@ try {
   const original = before.garden.Plants.find(p=>p.Seat===before.garden.Seat).Total;
   const {page:b} = await visit("Bo",400);
   await showRoom(a,"keuken");
+  await button(a,"Terug naar de woning").click();
+  await a.waitForFunction(() => document.activeElement?.closest('.roomFacadePicker') &&
+    (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent) === 'Keuken');
+  if (images) await a.screenshot({path:images+"/verken-woning-360.png"});
+  const facadeWindow = a.locator(".roomFacadeFloor button").first();
+  const roomLabel = await facadeWindow.getAttribute("aria-label");
+  assert.ok(roomLabel);
+  assert.ok(await facadeWindow.evaluate(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44));
+  await facadeWindow.press("Enter");
+  await a.getByRole("dialog",{name:roomLabel,exact:true}).waitFor();
+  await showRoom(a,"keuken");
   await showRoom(b,"keuken");
   const ring = a.locator(".roomRing").first();
   await ring.waitFor();
   assert.ok(await ring.evaluate(el=>el.getBoundingClientRect().width>=44 && el.getBoundingClientRect().height>=44));
   await ring.focus();
   await ring.press("Enter");
-  await a.locator(".roomWork").getByRole("button",{name:/^Vaatwasser uitruimen/}).click();
+  const turnButton = a.locator(".roomWork").getByRole("button",{name:/^Vaatwasser uitruimen/});
+  await turnButton.focus();
+  await turnButton.press("Enter");
+  await a.getByRole("dialog",{name:"Vaatwasser uitruimen",exact:true}).waitFor();
+  await a.keyboard.press("Escape");
+  assert.equal(await turnButton.evaluate(el => document.activeElement === el),true);
+  await turnButton.press("Enter");
   await offline.setOffline(true);
   await button(a,"Afronden").click();
   await a.locator(".roomWork").getByText("Wacht op synchronisatie",{exact:true}).waitFor();
   assert.notEqual((await snapshot(b)).tasks.find(t=>t.id===turn.id).status,"done");
-  if (images) await a.screenshot({path:images+"/pilot-keuken-offline-360.png"});
+  if (images) await a.screenshot({path:images+"/verken-keuken-offline-360.png"});
   await offline.setOffline(false);
   await a.locator(".roomCompletion").getByText(/druppels voor je plant/).waitFor();
   await b.getByRole("button", {name:"Vaatwasser, 1 open beurten", exact:true}).waitFor();
@@ -91,9 +119,17 @@ try {
   await showRoom(b,"woonkamer");
   await button(b,plant.Name).waitFor();
   assert.equal((await snapshot(b)).garden.House.Objects.find(p=>p.ID===plant.ID).Slot,"v:legacy-woonkamer");
-  if (images) await b.screenshot({path:images+"/pilot-woonkamer-plaatsing-400.png"});
+  if (images) await b.screenshot({path:images+"/verken-woonkamer-plaatsing-400.png"});
   await button(a,"Verplaatsing ongedaan maken").click();
   await button(b,"Plantplek").waitFor();
+  for (const width of [900,1280]) {
+    await b.setViewportSize({width,height:850});
+    const panel = b.getByRole("dialog",{name:"Woonkamer",exact:true});
+    assert.ok(await panel.locator(".sheetBody").evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.equal(await panel.locator(".exploreStage").evaluate(el=>el.getAnimations().length),0);
+  }
+  await button(b,"Sluiten").click();
+  await b.waitForFunction(() => document.activeElement?.textContent === "Verken je huis");
 
   // A cold cache must not fetch illustrations on the normal task route.
   const failing = await visit("Bo",360,true);
@@ -111,7 +147,7 @@ try {
   await failing.page.locator(".roomWork").getByRole("button",{name:/^Vaatwasser inruimen/}).waitFor();
   assert.ok(failing.requests()>0);
   await failing.page.locator(".roomSceneArt").waitFor({state:"detached"});
-  if (images) await failing.page.screenshot({path:images+"/pilot-terugval-360.png"});
+  if (images) await failing.page.screenshot({path:images+"/verken-terugval-360.png"});
   const times = execFileSync("python3", ["-c", `
 import sqlite3,sys
 db=sqlite3.connect(sys.argv[1])
