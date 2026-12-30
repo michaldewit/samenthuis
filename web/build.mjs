@@ -5,7 +5,7 @@ const assets = readdirSync("dist/assets").map(file => "/assets/" + file);
 // The 3D renderer can be downloaded on first use. Its availability must not
 // determine whether the household can install or reopen the task app offline.
 const artwork = readdirSync("dist/scenes").sort().map(file => "/scenes/" + file);
-const optional = [...assets.filter(file => /^\/assets\/(miniature|roomScene)-/.test(file)), ...artwork];
+const optional = [...assets.filter(file => /^\/assets\/(miniature|roomScene|taakobjecten)-/.test(file)), ...artwork];
 const core = ["/", "/manifest.webmanifest", "/icon.svg", ...assets.filter(file => !optional.includes(file))];
 const shellHash = createHash("sha256")
   .update(JSON.stringify({core, optional}))

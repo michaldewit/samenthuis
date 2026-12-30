@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/michaldewit/samenthuis/data"
 )
@@ -13,6 +15,12 @@ type layoutView struct {
 	Levels   int            `json:"levels"`
 	Revision int            `json:"revision"`
 	Rooms    []physicalRoom `json:"rooms"`
+}
+
+type roomEdit struct {
+	Name     string `json:"name"`
+	Level    int    `json:"level"`
+	Position int    `json:"position"`
 }
 
 type layoutChange struct {
@@ -59,10 +67,13 @@ func floorID(level int) string {
 }
 
 func defaultRoomLevel(kind string, levels int) int {
-	if kind == "tuin" {
+	if kind == "tuin" || kind == "terras" {
 		return -1
 	}
-	if kind == "slaapkamer" || kind == "balkon" {
+	if kind == "zolder" {
+		return levels - 1
+	}
+	if kind == "slaapkamer" || kind == "kinderkamer" || kind == "balkon" {
 		return min(1, levels-1)
 	}
 	return 0
@@ -90,9 +101,12 @@ func changeLayout(tx *sql.Tx, a Action) int {
 		return 409
 	}
 	var status int
-	if a.Kind == "layoutRestore" {
+	switch a.Kind {
+	case "layoutRestore":
 		status = restoreLayoutRoom(tx, view, a.Target)
-	} else {
+	case "layoutRoomEdit":
+		status = editLayoutRoom(tx, view, a)
+	default:
 		status = resizeLayout(tx, view, a)
 	}
 	if status != 200 {
@@ -134,15 +148,15 @@ func resizeLayout(tx *sql.Tx, view *layoutView, a Action) int {
 	if a.Target != "home" || next == nil || next.Levels < 1 || !allowedDwelling(next.Dwelling, next.Levels) {
 		return 400
 	}
-	var catalogue struct{ Rooms []struct{ ID, Label string } }
-	if err := json.Unmarshal([]byte(data.Rooms), &catalogue); err != nil {
+	var catalogue struct{ RoomTypes []struct{ ID, Label string } }
+	if err := json.Unmarshal([]byte(data.TaskObjects), &catalogue); err != nil {
 		return 503
 	}
 	total, known := 0, 0
 	var archive []string
 	keep := map[string]int{}
 	active := view.activeRooms()
-	for _, kind := range catalogue.Rooms {
+	for _, kind := range catalogue.RoomTypes {
 		count, ok := next.Counts[kind.ID]
 		if ok {
 			known++
@@ -182,7 +196,7 @@ func resizeLayout(tx *sql.Tx, view *layoutView, a Action) int {
 		(select id from household_floor where level>=?)`, floorID(next.Levels-1), next.Levels); err != nil {
 		return 503
 	}
-	for index, kind := range catalogue.Rooms {
+	for index, kind := range catalogue.RoomTypes {
 		for n := keep[kind.ID]; n < next.Counts[kind.ID]; n++ {
 			name := kind.Label
 			if n > 0 {
@@ -196,6 +210,26 @@ func resizeLayout(tx *sql.Tx, view *layoutView, a Action) int {
 	}
 	if _, err := tx.Exec("update household_layout set dwelling=?,levels=? where id=1", next.Dwelling, next.Levels); err != nil {
 		return 503
+	}
+	return 200
+}
+
+func editLayoutRoom(tx *sql.Tx, view *layoutView, a Action) int {
+	edit := a.RoomEdit
+	if edit == nil || edit.Level < -1 || edit.Level >= view.Levels || edit.Position < 0 || edit.Position > 255 {
+		return 400
+	}
+	name := strings.TrimSpace(edit.Name)
+	if name == "" || utf8.RuneCountInString(name) > 80 {
+		return 400
+	}
+	changed, err := tx.Exec("update household_room set name=?,floor_id=?,position=? where id=? and archived=0",
+		name, floorID(edit.Level), edit.Position, a.Target)
+	if err != nil {
+		return 503
+	}
+	if n, _ := changed.RowsAffected(); n != 1 {
+		return 409
 	}
 	return 200
 }

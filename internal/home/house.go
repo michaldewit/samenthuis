@@ -202,11 +202,15 @@ func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
 		}
 		if a.Title != "opslag" {
 			if room, window := strings.CutPrefix(a.Title, "v:"); window {
-				if err := tx.QueryRow("select 1 from household_room where id=? and archived=0 and kind in ('keuken','woonkamer')", room).Scan(new(int)); err != nil {
+				var kind string
+				if err := tx.QueryRow("select kind from household_room where id=? and archived=0", room).Scan(&kind); err != nil {
 					if err == sql.ErrNoRows {
 						return 409
 					}
 					return 503
+				}
+				if !roomHasWindow(kind) {
+					return 409
 				}
 			} else {
 				pos := slices.IndexFunc(slots, func(s Slot) bool { return s.ID == a.Title })
@@ -272,4 +276,13 @@ func changeHouse(tx *sql.Tx, actor string, a Action, now int64) int {
 		return 503
 	}
 	return 200
+}
+
+func roomHasWindow(kind string) bool {
+	switch kind {
+	case "keuken", "woonkamer", "slaapkamer", "kinderkamer", "badkamer", "hal", "werkplek", "zolder":
+		return true
+	default:
+		return false
+	}
 }

@@ -8,13 +8,15 @@ import (
 )
 
 type physicalRoom struct {
-	ID       string `json:"id"`
-	FloorID  string `json:"floorId"`
-	Kind     string `json:"kind"`
-	Name     string `json:"name"`
-	LegacyID string `json:"legacyId,omitempty"`
-	Archived bool   `json:"archived,omitempty"`
-	Level    int    `json:"level"`
+	ID         string `json:"id"`
+	FloorID    string `json:"floorId"`
+	Kind       string `json:"kind"`
+	Name       string `json:"name"`
+	LegacyID   string `json:"legacyId,omitempty"`
+	Archived   bool   `json:"archived,omitempty"`
+	Level      int    `json:"level"`
+	Position   int    `json:"position"`
+	WindowSlot string `json:"windowSlot,omitempty"`
 }
 
 // Carry the old fixed rooms forward without rewriting plans, historical
@@ -50,7 +52,7 @@ func migrateLayout(d *sql.DB) error {
 }
 
 func readPhysicalRooms(d reader) ([]physicalRoom, error) {
-	rows, err := d.Query(`select r.id,r.floor_id,r.kind,r.name,coalesce(r.legacy_key,''),r.archived,coalesce(f.level,-1)
+	rows, err := d.Query(`select r.id,r.floor_id,r.kind,r.name,coalesce(r.legacy_key,''),r.archived,coalesce(f.level,-1),r.position
 		from household_room r join household_floor f on f.id=r.floor_id
 		order by f.level is null,f.level,r.position,r.id`)
 	if err != nil {
@@ -60,8 +62,11 @@ func readPhysicalRooms(d reader) ([]physicalRoom, error) {
 	rooms := []physicalRoom{}
 	for rows.Next() {
 		var room physicalRoom
-		if err := rows.Scan(&room.ID, &room.FloorID, &room.Kind, &room.Name, &room.LegacyID, &room.Archived, &room.Level); err != nil {
+		if err := rows.Scan(&room.ID, &room.FloorID, &room.Kind, &room.Name, &room.LegacyID, &room.Archived, &room.Level, &room.Position); err != nil {
 			return nil, err
+		}
+		if !room.Archived && roomHasWindow(room.Kind) {
+			room.WindowSlot = "v:" + room.ID
 		}
 		rooms = append(rooms, room)
 	}

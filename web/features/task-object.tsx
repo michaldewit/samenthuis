@@ -2,13 +2,14 @@ import { useState } from "react";
 import catalogue from "../../data/taakobjecten.json";
 
 export type ObjectBinding = { roomId: string; kind: string; label?: string; objectId?: string | null };
-export type PhysicalRoom = { id: string; kind: string; name: string; legacyId?: string };
+export type PhysicalRoom = { id: string; kind: string; name: string; legacyId?: string; windowSlot?: string };
 
 const normal = (text: string) => text.slice(0, 160).normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("nl").replace(/[^a-z0-9]+/g, " ").trim();
 
-export function TaskObjectForm({ rooms, title, saved, save }: {
+export function TaskObjectForm({ rooms, title, template, saved, save }: {
   rooms: readonly PhysicalRoom[];
   title: string;
+  template?: string;
   saved?: ObjectBinding | null;
   save: (value: ObjectBinding) => void;
 }) {
@@ -17,7 +18,14 @@ export function TaskObjectForm({ rooms, title, saved, save }: {
   const selected = rooms.find(room => room.id === roomId);
   const objects = catalogue.objects.filter(object => !selected || object.rooms.includes(selected.kind));
   const titleWords = " " + normal(title) + " ";
-  const suggestions = objects.filter(object => object.words.some(word => titleWords.includes(" " + normal(word) + " ")));
+  const ranked = objects.map(object => ({...object, score: Math.max(0, ...object.words.map(word => {
+    const phrase = normal(word);
+    return titleWords.includes(" " + phrase + " ") ? phrase.length : 0;
+  }))}));
+  const score = Math.max(0, ...ranked.map(object => object.score));
+  const fallback = template ? (catalogue.templates as Record<string, string | null>)[template] : null;
+  const suggestions = ranked.filter(object => score > 0 ? object.score === score : object.id === fallback);
+  const roomHints = !selected ? rooms.filter(room => suggestions.some(object => object.rooms.includes(room.kind))) : [];
   return <form onSubmit={event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -30,7 +38,7 @@ export function TaskObjectForm({ rooms, title, saved, save }: {
         {rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
       </select>
     </label>
-    {suggestions.length > 0 && <small>Voorstel op basis van de taaknaam: {suggestions.map(object => object.label).join(", ")}.</small>}
+    {suggestions.length > 0 && <small>{score ? "Voorstel op basis van de taaknaam" : "Voorstel voor dit sjabloon"}: {suggestions.map(object => object.label).join(", ")}{roomHints.length ? " · " + roomHints.map(room => room.name).join(", ") : ""}.</small>}
     {selected && <label>Voorwerp
       <select aria-label="Voorwerp" value={kind} onChange={event => setKind(event.target.value)}>
         <option value="">Alleen aan de ruimte koppelen</option>
@@ -44,3 +52,5 @@ export function TaskObjectForm({ rooms, title, saved, save }: {
     <button>Ruimte en voorwerp opslaan</button>
   </form>;
 }
+
+export default TaskObjectForm;
