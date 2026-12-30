@@ -9,7 +9,7 @@ import catalogue from "../data/taakobjecten.json";
 import decor from "../data/planten-en-decor.json";
 import { paintedHouse, houseProjection } from "./houseProjection";
 import { Neighbourhood, useLight } from "./facade";
-import { tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
+import { confirmedOnDay, tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
 import { SceneTabby } from "./tabby";
 import { SceneWeather } from "./sceneWeather";
 import { DecorIcon } from "./decorArt";
@@ -26,10 +26,6 @@ const touchSize = 44;
 const visibleTargetFits = (point: number[], taken: readonly number[][], width:number, height:number) =>
   taken.every(other=>Math.abs(point[0]-other[0])*width/100>=touchSize || Math.abs(point[1]-other[1])*height/100>=touchSize);
 const labelOf = (kind: string) => catalogue.objects.find(object => object.id === kind)?.label ?? "Voorwerp";
-const localDay = new Intl.DateTimeFormat("sv-SE", {
-  timeZone:"Europe/Amsterdam", year:"numeric", month:"2-digit", day:"2-digit",
-});
-
 function PhysicalWindowObject({ garden, object, painted = false }: { garden: Garden; object: HouseObject; painted?: boolean }) {
   if (object.Kind === "decor") return painted ? <DioramaDecor item={object.Model}/> : <DecorIcon item={object.Model}/>;
   const starter = starterFor(garden, object);
@@ -52,7 +48,7 @@ function roomObjects(tasks: readonly Task[], roomID: string) {
 }
 
 function objectMaterial(item:{open:number; confirmedAt:number}, today: string) {
-  return item.open===0 && item.confirmedAt>0 && localDay.format(item.confirmedAt)===today;
+  return item.open===0 && confirmedOnDay(item.confirmedAt,today);
 }
 
 const sillDecor = new Set(decor.items.filter(item=>["Raam","Vensterbank"].includes(item.Fit)).map(item=>item.ID));
