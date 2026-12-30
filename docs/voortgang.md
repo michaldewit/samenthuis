@@ -250,3 +250,7 @@ Stel in **Beheer → Woning indelen** een compact rijtjeshuis met twee woonlagen
 **Tuincentrum** toont een lokale kamerpreview bij een ondersteunde decoratie. De voorvertoning verandert bezit, zaden of de huisrevisie niet. De geschilderde kamers houden de bestaande inrichting en winkelacties. Zie [het beeldcontract en de assetlijst](diorama-atelier.md) voor schaal, laagvolgorde en nieuwe cascoregels.
 
 Vervolg vóór verbreding: beoordeel eerst dit exacte cascovergelijk op mobiel. Daarna volgen andere woningvormen, bevestigde materiaaltoestanden per taakvoorwerp en volledige gelijkwaardigheid van decoratieve hoofdstukken en fysieke inrichting. De bestaande 3D-wereld blijft beschikbaar.
+
+### Eerste bevestigde materiaaltoestand
+
+De vaatwasser heeft een eigen rustig afgewerkt paneel als alle gekoppelde open beurten voor dat voorwerp zijn afgehandeld en er op de Amsterdamse dag een afronding is bevestigd. Een losse recente afronding bij andere open beurten gebruikt het bestaande korte signaal. Het materiaal blijft gelijk zolang de bevestiging offline wacht. Ongedaan maken haalt de afwerking weer weg. Dezelfde status verschijnt via SSE bij de huisgenoot. Het beeld rapporteert de geregistreerde beurt. Het meet geen daadwerkelijke netheid en heeft geen eigen beloningsregel.

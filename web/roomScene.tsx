@@ -20,6 +20,9 @@ import "./roomScene.css";
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
 const labelOf = (kind: string) => catalogue.objects.find(object => object.id === kind)?.label ?? "Voorwerp";
+const localDay = new Intl.DateTimeFormat("sv-SE", {
+  timeZone:"Europe/Amsterdam", year:"numeric", month:"2-digit", day:"2-digit",
+});
 
 function PhysicalWindowObject({ garden, object }: { garden: Garden; object: HouseObject }) {
   if (object.Kind === "decor") return <DecorIcon item={object.Model}/>;
@@ -29,7 +32,7 @@ function PhysicalWindowObject({ garden, object }: { garden: Garden; object: Hous
   return <PlantArt seat={starter.Seat} level={stage.level} state={stage.condition?.State}/>;
 }
 
-export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, placementWaiting, cloud, showCat, physicalFloors, paintedPilot}: {
+export default function RoomScene({room, tasks, selected, pick, garden, tend, pending, placementWaiting, cloud, showCat, physicalFloors, paintedPilot, today}: {
   room: PhysicalRoom;
   tasks: readonly Task[];
   selected?: string;
@@ -42,6 +45,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   showCat?: boolean;
   physicalFloors: ReadonlySet<string>;
   paintedPilot?: boolean;
+  today:string;
 }) {
   const [missing, setMissing] = useState(false);
   const [selectedPlaceId, selectPlace] = useState("");
@@ -66,6 +70,8 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   if (!source) return null;
   const confirmed = (item: typeof all[number]) => item.confirmedAt > 0 && item.confirmedAt > recentAfter;
   const isOpen = (task: Task) => task.status === "open" || task.status === "review";
+  const materialAt = (item: typeof all[number]) => item.open===0 && item.confirmedAt>0 &&
+    localDay.format(item.confirmedAt)===today ? source.materials?.[item.kind] : undefined;
   const house = garden?.Visible ? garden.House : undefined;
   const places = house ? [
     ...(room.windowSlot ? [{ id:room.windowSlot, point:source.plant, label:"Plantplek", window:true, floor:false }] : []),
@@ -109,7 +115,15 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       <SceneWeather cloud={cloud} clip={source.glass}/>
       {garden?.Visible && showCat &&
         <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>}
-      {onPicture.filter(confirmed).map(item => <svg key={item.id} className="roomPropConfirmation"
+      {onPicture.map(item=>{
+        const finish = materialAt(item);
+        return finish && <svg key={item.id} className="roomMaterial" viewBox="0 0 100 100"
+          data-kind={item.kind} aria-hidden="true">
+          <path d={finish.panel} fill={finish.color} opacity=".64"/>
+          <path d={finish.grain} stroke="#e6d6b3" strokeWidth=".32" strokeLinecap="round" fill="none" opacity=".6"/>
+        </svg>;
+      })}
+      {onPicture.filter(item=>confirmed(item) && !materialAt(item)).map(item => <svg key={item.id} className="roomPropConfirmation"
         style={position(points[item.kind])} viewBox="0 0 74 74" aria-hidden="true" data-kind={item.kind}>
         <path className="roomPropTrace" d="M7 55q24 7 59-10"/>
         <path d="M55 16l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z M64 11l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5Z"/>
