@@ -14,3 +14,24 @@
 .sceneHighCloud { fill:#f7f5ea; opacity:.40; }
 .exploreLot > .sceneWeather { z-index:2; }
 .sillView > .sceneWeather { inset: 0; }
+
+/* Optional scenery enters briefly. Task routes keep their stationary banner. */
+.sceneWeather[data-glass] .sceneOvercast { opacity:.30; }
+.sceneWeather[data-glass] .sceneHighCloud { opacity:.31; }
+@media (prefers-reduced-motion:no-preference) {
+  :is(.exploreStage,.sillView) .sceneSunwash { animation:scene-light-enter 1.8s ease-out 1 both; }
+  :is(.exploreStage,.sillView) :is(.sceneOvercast,.sceneHighCloud) { animation:scene-cloud-enter 2.6s ease-out 1 both; }
+  :is(.exploreStage,.sillView) .sceneRain { animation:scene-rain-enter 1.3s ease-out 2; }
+}
+@keyframes scene-light-enter {
+  from { opacity:.17; transform:translateX(-2%); }
+  to { transform:translateX(0); }
+}
+@keyframes scene-cloud-enter {
+  from { transform:translateX(-3%); }
+  to { transform:translateX(0); }
+}
+@keyframes scene-rain-enter {
+  from { transform:translate(1.8%,-3.8%); }
+  to { transform:translate(-.8%,1.6%); }
+}

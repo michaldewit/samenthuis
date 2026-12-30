@@ -4,8 +4,8 @@ import "./sceneWeather.css";
 export function SceneWeather({ cloud, clip }: { cloud?: string; clip?: string }) {
   const light = useId();
   if (!cloud) return null;
-  return <svg className="sceneWeather" viewBox="0 0 100 100" preserveAspectRatio="none"
-    data-scene-weather={cloud} style={clip ? {clipPath: clip} : undefined} aria-hidden="true">
+  return <svg key={cloud} className="sceneWeather" viewBox="0 0 100 100" preserveAspectRatio="none"
+    data-scene-weather={cloud} data-glass={clip ? true : undefined} style={clip ? {clipPath: clip} : undefined} aria-hidden="true">
     {cloud === "regen" || cloud === "storm" ? <>
       <path className="sceneOvercast" d="M7 19Q10 11 21 12Q33 4 46 13Q57 15 55 22Q49 26 32 24Q17 27 7 19Z"/>
       <path className="sceneOvercast" d="M41 17Q48 11 60 13Q73 5 82 11Q94 10 95 18Q94 26 82 24Q69 30 53 24Q45 25 41 17Z"/>

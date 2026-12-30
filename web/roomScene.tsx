@@ -156,6 +156,8 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   })).values()];
   const cameraGlass = camera && camera.glass.length ?
     "polygon("+camera.glass.map(point=>roomPoint(camera,point).map(value=>value+"%").join(" ")).join(",")+")" : undefined;
+  const glazing = camera ? cameraGlass : source.glass;
+  const outside = ["balkon","tuin","terras"].includes(room.kind);
   const selectedItem = selected ? linked.get(selected) : undefined;
   const showLight = all.some(confirmed) && !tasksInPhysicalRoom(tasks, room.id, room.legacyId).some(isOpen);
   return <section className="roomScene" aria-label={"Kamerbeeld " + room.name}>
@@ -167,7 +169,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
         <PaintedRoom asset={livingShell?"woonkamer-casco":asset} onError={() => setMissing(true)}/>
         {livingShell ? <LivingFinish/> : <RoomFinish clip={source.finish}/>}
       </>}
-      {(!camera || cameraGlass) && <SceneWeather cloud={cloud} clip={camera ? cameraGlass : source.glass}/>}
+      {(outside || glazing) && <SceneWeather cloud={cloud} clip={glazing}/>}
       {garden?.Visible && showCat && (camera ?
         <span className="masterRoomCat" style={position(roomPoint(camera,[27,90]))}><SceneTabby/></span> :
         <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>)}

@@ -288,3 +288,7 @@ Selecteer een eigen of samen beheerde plaatsing in de kamer en kies **Verplaatse
 Een winkelvoorvertoning gebruikt het gekalibreerde kamerbeeld als dat voor die echte ruimte beschikbaar is. Bij meerdere geschikte ruimtes kan de bewoner wisselen. De winkel tekent het voorwerp op het bijbehorende fysieke anker en gebruikt het gekozen interieur. Voorvertonen laat huis, bezit en zaden ongemoeid. Andere geschikte ruimtes houden hun bestaande illustratie.
 
 Geschikte kleine raamdecoratie kan ook echt op het fysieke raamanker worden gezet. Een pot, gieter en keramiekvoorbeeld hebben eigen transparante illustraties voor de gedeelde camera. De donkere plaatsingskaart en keuzevelden blijven leesbaar. Een aanschaf gebeurt alleen via de bestaande aparte bevestiging.
+
+### Korte beweging in spelweer
+
+Bij openen van de verkenner en vensterbank komt het virtuele licht zacht binnen, schuiven wolken kort voorbij en beweegt regen maximaal twee keer. Onweer blijft herkenbaar aan een stil bliksemsilhouet. Binnen tekent de app het effect alleen in zichtbare raamvlakken, buiten ook boven het vertrek. Gereduceerde beweging houdt het stille beeld. Vandaag en de bestaande serverregels voor druppels veranderen niet.

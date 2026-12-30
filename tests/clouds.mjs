@@ -69,13 +69,27 @@ try {
    await shot("uitleg-"+id);
    await page.keyboard.press("Escape");
    await page.waitForFunction(()=>document.activeElement?.matches(".heroCloud"));
+   await page.emulateMedia({reducedMotion:"no-preference"});
    await page.getByRole("button",{name:"Verken je huis",exact:true}).tap();
    const projected = page.locator(`[data-scene-weather="${id}"]`);
-   await page.locator(".exploreLot").locator(projected).waitFor();
+   const outdoors = page.locator(".exploreLot").locator(projected);
+   await outdoors.waitFor();
+   const movingLayer = id==="zon" ? ".sceneSunwash" : id==="regen" || id==="storm" ? ".sceneRain" : ".sceneHighCloud";
+   const motion = await outdoors.locator(movingLayer).evaluate(el=>{
+     const style = getComputedStyle(el);
+     return {animation:style.animationName, iterations:Number(style.animationIterationCount),duration:parseFloat(style.animationDuration)};
+   });
+   assert.match(motion.animation,/^scene-(light|cloud|rain)-enter$/);
+   assert.ok(motion.iterations>=1 && motion.iterations<=2 && motion.iterations*motion.duration<=3);
+   if (id==="storm") assert.equal(await outdoors.locator(".sceneLightning").evaluate(el=>getComputedStyle(el).animationName),"none");
+   const motionImages = process.env.ST_WEATHER_MOTION_IMAGES;
+   if (motionImages) await page.screenshot({path:motionImages+"/buiten-"+id+".png",scale:"css"});
+   await page.emulateMedia({reducedMotion:"reduce"});
+   assert.equal(await outdoors.evaluate(el=>el.getAnimations({subtree:true}).length),0);
    const kitchen = page.locator(".exploreRoomList").getByRole("button",{name:"Keuken",exact:true});
    await kitchen.tap();
    await page.locator(".roomSceneArt").locator(projected).waitFor();
-   assert.equal(await page.locator(".roomSceneArt").locator(projected).evaluate(el=>el.getAnimations().length),0);
+   assert.equal(await page.locator(".roomSceneArt").locator(projected).evaluate(el=>el.getAnimations({subtree:true}).length),0);
    if (id==="storm" || id==="zon") await shot("kamer-"+id+"-"+width);
    await page.getByRole("button",{name:"Terug naar de woning",exact:true}).tap();
    await page.getByRole("dialog",{name:"Je woning",exact:true}).getByRole("button",{name:"Sluiten",exact:true}).tap();
@@ -100,6 +114,31 @@ try {
    assert.match(await dialog.innerText(),/oorspronkelijke plandatum/);
    await shot("detail-"+id+"-"+width);
    await page.keyboard.press("Escape");
+ }
+ const button = name=>page.getByRole("button",{name,exact:true});
+ await button("Beheer, Ada").tap();
+ await button("Woning indelen").tap();
+ await page.getByText("Uiterlijk van de gevel",{exact:true}).tap();
+ await page.getByLabel("Gevelstijl",{exact:true}).selectOption("jaren30");
+ await button("Woning opslaan").tap();
+ await page.locator('form[data-layout-revision="2"]').waitFor();
+ await button("Sluiten").tap();
+ for (const id of ["regen","zon"]) {
+   hero=id;
+   await page.reload();
+   await page.locator(`[data-weather-cloud="${id}"]`).waitFor({state:"attached"});
+   await button("Verken je huis").tap();
+   const painted = page.locator('.dollhouse[data-shell="proefwoning"]');
+   await painted.locator("img").evaluate(img=>img.decode());
+   await painted.locator(`[data-scene-weather="${id}"]`).waitFor();
+   const motionImages = process.env.ST_WEATHER_MOTION_IMAGES;
+   if (motionImages) await page.screenshot({path:motionImages+"/casco-"+id+".png",scale:"css"});
+   await button("Bekijk binnen").tap();
+   await painted.getByRole("button",{name:"Woonkamer",exact:true}).tap();
+   await page.locator(`.roomSceneArt [data-scene-weather="${id}"][data-glass]`).waitFor();
+   await button("Terug naar de woning").tap();
+   await button("Terug naar buiten").tap();
+   await button("Sluiten").tap();
  }
  hero="helder";
  await page.reload();
