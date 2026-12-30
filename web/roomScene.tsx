@@ -193,7 +193,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       </>}
       {(outside || glazing) && <SceneWeather cloud={cloud} clip={glazing}/>}
       {garden?.Visible && showCat && (camera ?
-        <span className="masterRoomCat" style={position(roomPoint(camera,[27,90]))}><SceneTabby/></span> :
+        camera.cat && <span className="masterRoomCat" style={position(roomPoint(camera,camera.cat))}><SceneTabby/></span> :
         <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>)}
       {!camera && illustrated.map(item=>{
         const finish = materialAt(item);

@@ -123,9 +123,10 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await expect(cutaway.locator("img")).toBeVisible();
   await cutaway.getByRole("button",{name:"Woonkamer",exact:true}).tap();
   const living = page.getByRole("dialog",{name:"Woonkamer",exact:true});
-  const livingCrop = living.locator('.roomSceneArt [data-shared-camera] img[src$="proefwoning-open-880.webp"]');
+  const livingCrop = living.locator('.roomSceneArt [data-shared-camera] .roomCropDetail');
   await expect(livingCrop).toBeVisible();
-  await livingCrop.evaluate(img=>img.decode());
+  expect(await livingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}))
+    .toMatch(/proefwoning-woonkamer-1082\.webp$/);
   await living.getByRole("button",{name:"Terug naar de woning",exact:true}).tap();
   await page.clock.setFixedTime(new Date("2026-12-30T21:30:00Z"));
   await page.getByRole("button",{name:"Terug naar buiten",exact:true}).tap();

@@ -55,26 +55,32 @@
   mix-blend-mode:screen;
 }
 .roomCrop { position:relative; overflow:hidden; border-radius:1rem; }
+.roomCrop .roomCropDetail { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; }
 .masterFinish { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .dollhouse[data-shell="proefwoning"] { width:min(100%, 46rem); }
 .dollhouse[data-shell="proefwoning"] .dollhouseProps { left:0; top:0; }
 .masterInventory { position:absolute; inset:0; pointer-events:none; }
-.masterProp, .masterRoomCat { position:absolute; width:4.4%; translate:-50% -82%; pointer-events:none; }
-.masterRoomCat { width:10.5%; translate:0 0; }
+.masterProp, .masterRoomCat { position:absolute; width:4.4%; translate:-50% -100%; pointer-events:none; }
+.dollhouse[data-shell="proefwoning"] .dollhouseCat { width:3.6%; translate:-50% -100%; }
+.masterRoomCat { width:8.8%; translate:-50% -100%; }
 .masterProp svg, .masterRoomCat svg { display:block; width:100%; height:auto; }
 .masterProp::before, .roomSceneArt:has(.roomCrop) .roomPlant[data-placed=true]::before {
   content:""; position:absolute; bottom:8%; height:10%; width:68%; left:17%;
   background:radial-gradient(ellipse, #3928195a 11%, transparent 70%);
   pointer-events:none;
 }
-.roomSceneArt:has(.roomCrop) .roomPlant[data-placed=true] svg, .masterProp svg { position:relative; }
+.roomSceneArt:has(.roomCrop) .roomPlant[data-placed=true]::before { top:calc(50% - 2px); bottom:auto; }
+.roomSceneArt:has(.roomCrop) .roomPlant[data-placed=true] svg {
+  position:absolute; left:50%; bottom:calc(50% - 2px); translate:-50% 0;
+}
+.masterProp svg { position:relative; }
 .decorPreviewRoom {
   grid-column:1 / -1;
   display:grid;
   gap:.25rem;
 }
 .decorPreviewRoom select { min-height:44px; max-width:100%; }
-.paintingPreview:has(.roomCrop) .paintingPreviewObject { width:11%; }
+.paintingPreview:has(.roomCrop) .paintingPreviewObject { width:11%; translate:-50% -100%; }
 .roomSceneArt .dioramaDecorSprite,
 .paintingPreview .dioramaDecorSprite {
   display:block; width:100%; height:auto; border-radius:0;

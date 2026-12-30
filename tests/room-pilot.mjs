@@ -30,8 +30,8 @@ async function apply(page, payload) {
   });
   assert.equal(response.status(),200, JSON.stringify(payload));
 }
-async function visit(name, width, failImages = false) {
-  const context = await browser.newContext({viewport:{width,height:850},reducedMotion:"reduce"});
+async function visit(name, width, failImages = false, options = {}) {
+  const context = await browser.newContext({viewport:{width,height:850},reducedMotion:"reduce",deviceScaleFactor:2,...options});
   let requested = 0;
   if (failImages) await context.route("**/scenes/**", r => {
     requested++;
@@ -235,6 +235,12 @@ try {
   await failing.page.reload();
   await failing.page.waitForFunction(()=>navigator.serviceWorker.controller !== null);
   assert.equal(failing.requests(),0);
+  const coldPaths = await failing.page.evaluate(async ()=>{
+    const names = await caches.keys();
+    const contents = await Promise.all(names.map(async name=>(await caches.open(name)).keys()));
+    return contents.flat().map(request=>new URL(request.url).pathname);
+  });
+  assert.equal(coldPaths.some(path=>path.startsWith("/assets/proefwoning-")),false);
   await failing.context.setOffline(true);
   await failing.page.reload();
   await button(failing.page,"Kamertaken").waitFor();
@@ -294,6 +300,10 @@ with sqlite3.connect(sys.argv[1]) as db:
   await a.locator('[data-cutaway="open"] img').evaluate(img=>img.decode());
   assert.equal(await button(a,"Sluiten").count(),0);
   if (images) await a.screenshot({path:images+"/casco-open-origineel-360.png"});
+  await a.locator(".dollhouse").getByRole("button",{name:"Woonkamer",exact:true}).click();
+  await a.locator(".roomSceneArt .roomCropDetail").evaluate(img=>img.decode());
+  if (images) await a.screenshot({path:images+"/casco-woonkamer-origineel-360.png"});
+  await a.keyboard.press("Escape");
   const {garden:{House}} = await snapshot(a);
   await apply(a,{Kind:"facade",Target:"home",Version:House.FacadeVersion,Quantity:House.Facade.split(".").slice(0,5).join(".")+".modernpvc"});
   await a.locator('[data-cutaway="open"][data-room-interior="modernpvc"]').waitFor();
@@ -309,8 +319,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await living.press("Enter");
   await a.locator(".roomSceneArt [data-room-interior='modernpvc']").waitFor();
   const livingCrop = a.locator('.roomSceneArt [data-shared-camera] img');
-  await livingCrop.evaluate(img=>img.decode());
-  assert.match(await livingCrop.getAttribute("src"),/proefwoning-open-880/);
+  assert.match(await livingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-woonkamer-1082\.webp$/);
   await a.locator(".roomWork").getByRole("button",{name:/^Meubels en textiel reinigen/}).click();
   await button(a,"Afronden").click();
   const sofaFinish = a.locator('.masterFinish [data-kind="zitbank"]');
@@ -327,8 +336,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   const kitchen = a.locator(".dollhouse").getByRole("button",{name:"Keuken",exact:true});
   await kitchen.click();
   const kitchenCrop = a.locator('.roomSceneArt [data-shared-camera] img');
-  await kitchenCrop.evaluate(img=>img.decode());
-  assert.equal(await kitchenCrop.getAttribute("src"),"/scenes/proefwoning-open-880.webp");
+  assert.match(await kitchenCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-keuken-790\.webp$/);
   const masterTurn = a.locator(".roomWork").getByRole("button",{name:/^Vaatwasser inruimen/});
   await masterTurn.waitFor();
   const kitchenRing = a.locator(".roomSceneArt").getByRole("button",{name:/^Vaatwasser, 1 open/});
@@ -387,6 +395,10 @@ with sqlite3.connect(sys.argv[1]) as db:
   await a.locator('[data-cutaway="open"] img').evaluate(img=>img.decode());
   assert.ok(await a.getByRole("dialog").locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
   if (images) await a.screenshot({path:images+"/casco-open-modern-400.png"});
+  await kitchen.click();
+  await kitchenCrop.evaluate(img=>img.decode());
+  if (images) await a.screenshot({path:images+"/casco-keuken-modern-400.png"});
+  await a.keyboard.press("Escape");
   await a.setViewportSize({width:900,height:850});
   if (images) await a.screenshot({path:images+"/casco-open-modern-900.png"});
   await kitchen.click();
@@ -435,6 +447,18 @@ with sqlite3.connect(sys.argv[1]) as db:
   if (images) await a.screenshot({path:images+"/casco-echte-kleipot-400.png"});
   await button(a,"Verplaatsing ongedaan maken").click();
   await a.locator('.roomSceneArt [data-decor-sprite="clay"]').waitFor({state:"detached"});
+  for (const size of [880,480]) {
+    const detailFailure = await visit("Bo",400,false,{serviceWorkers:"block",deviceScaleFactor:1});
+    const unavailable = route=>route.fulfill({status:503});
+    await detailFailure.context.route("**/scenes/proefwoning-woonkamer-*.webp",unavailable);
+    if (size===480) await detailFailure.context.route("**/scenes/proefwoning-open-880.webp",unavailable);
+    await button(detailFailure.page,"Verken je huis").click();
+    await button(detailFailure.page,"Bekijk binnen").click();
+    await detailFailure.page.locator('.dollhouse').getByRole("button",{name:"Woonkamer",exact:true}).click();
+    const fallbackCrop = detailFailure.page.locator(`.roomSceneArt [data-shared-camera] img[src$="proefwoning-open-${size}.webp"]`);
+    await fallbackCrop.evaluate(img=>img.decode());
+    await detailFailure.context.close();
+  }
   await button(failing.page,"Terug naar de woning").click();
   await button(failing.page,"Sluiten").click();
   await failing.page.reload();

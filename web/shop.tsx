@@ -47,7 +47,7 @@ function DecorPreview({ item, target }: { item:string; target:ReturnType<typeof 
   if (missing) return <p>Voorvertoning niet beschikbaar.</p>;
   return <div className="paintingPreview" role="img" aria-label={"Voorvertoning in " + target.room.name}>
     {target.camera ? <>
-      <RoomCrop camera={target.camera} onError={()=>setMissing(true)}/>
+      <RoomCrop camera={target.camera} sizes="(max-width: 520px) calc(100vw - 64px), 456px" onError={()=>setMissing(true)}/>
       <MasterFinish room={target.camera}/>
     </> : <>
       <PaintedRoom asset={target.asset} onError={()=>setMissing(true)}/>

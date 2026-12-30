@@ -1,4 +1,4 @@
-import { useContext, useId, type CSSProperties } from "react";
+import { useContext, useId, useState } from "react";
 import cameras from "./proefwoning-camera.json";
 import { interiorID, interiors, Neighbourhood } from "./facade";
 
@@ -8,6 +8,8 @@ type RoomCamera = {
   frame: Point;
   target: Point;
   plant: Point;
+  cat?: Point;
+  detail?: {asset:string; width:number; height:number};
   places: Readonly<Record<string, Point>>;
   objects: Readonly<Record<string, Point>>;
   glass: readonly Point[];
@@ -23,13 +25,24 @@ export function roomPoint(camera: RoomCamera, [x,y]: Point): number[] {
   return [100*(x-left)/width,100*(y-top)/height];
 }
 
-export function RoomCrop({camera,onError}:{camera:RoomCamera; onError:()=>void}) {
+export function RoomCrop({camera,onError,sizes="(max-width: 640px) calc(100vw - 32px), 592px"}:{
+  camera:RoomCamera; onError:()=>void; sizes?:string;
+}) {
+  const [failedDetail, setFailedDetail] = useState<string>();
+  const [lowOverview, setLowOverview] = useState(false);
   const [left,top,width,height] = camera.frame;
+  const detail = camera.detail?.asset !== failedDetail ? camera.detail : undefined;
   return <div className="roomCrop" style={{aspectRatio:width+"/"+height}} data-shared-camera>
-    <img src="/scenes/proefwoning-open-880.webp" alt="" onError={onError} style={{
+    {detail ? <img key={detail.asset} className="roomCropDetail"
+      src={`/scenes/${detail.asset}-480.webp`}
+      srcSet={`/scenes/${detail.asset}-480.webp 480w, /scenes/${detail.asset}-${detail.width}.webp ${detail.width}w`}
+      sizes={sizes} width={detail.width} height={detail.height} alt="" onError={()=>setFailedDetail(detail.asset)}/>
+    : <img key={lowOverview ? "overview-480" : "overview-880"}
+      src={`/scenes/proefwoning-open-${lowOverview ? 480 : 880}.webp`} alt=""
+      onError={lowOverview ? onError : ()=>setLowOverview(true)} style={{
       width:10000/width+"%", height:"auto", maxWidth:"none",
       position:"absolute", left:-100*left/width+"%", top:-100*top/height+"%",
-    } as CSSProperties}/>
+    }}/>}
   </div>;
 }
 
@@ -43,9 +56,13 @@ export function MasterFinish({room, materials=[]}: {
   const visible = room ? [room] : Object.values(cameras.rooms) as RoomCamera[];
   return <svg className="masterFinish" viewBox={room?.frame.join(" ") ?? "0 0 100 100"}
     aria-hidden="true" data-room-interior={style} preserveAspectRatio="none">
-    <defs><pattern id={pattern} width="2.1" height="1.2" patternUnits="userSpaceOnUse" patternTransform="matrix(1 .13 -.16 .68 0 0)">
-      <path d="M0 0h2.1v1.2H0Z" fill="#343032"/>
-      <path d="M-.4 .25.55.8l1-.55 1 .55M-.4-.35.55.2l1-.55 1 .55" fill="none" stroke="#9a8d84" strokeWidth=".09"/>
+    <defs><pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="matrix(.4 .065 -.16 .23 0 0)">
+      {/* Two perpendicular courses of planks in the same floor plane. */}
+      <path d="M0 0h6v6H0Z" fill="#433c38"/>
+      <g stroke="#706259" strokeWidth=".075">
+        <path d="M0 0h3v1h-3Z M5 1h3v1h-3Z M-1 1h3v1h-3Z M4 2h3v1h-3Z M-2 2h3v1h-3Z M3 3h3v1h-3Z M2 4h3v1h-3Z M1 5h3v1h-3Z" fill="#393431"/>
+        <path d="M0 3h1v3h-1Z M1 2h1v3h-1Z M2 1h1v3h-1Z M3 0h1v3h-1Z M4 5h1v3h-1Z M4 -1h1v3h-1Z M5 4h1v3h-1Z M5 -2h1v3h-1Z" fill="#403732"/>
+      </g>
     </pattern></defs>
     {visible.map((camera,i)=><g key={i}>
       {style==="modernpvc" && <path d={camera.rug ? camera.floor+" "+camera.rug : camera.floor}
