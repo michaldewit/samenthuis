@@ -1173,7 +1173,7 @@ function App() {
                           setSceneSelection({room:activeTaskRoom.id,object});
                           expandRoomTasks(!!object);
                         }}
-                        garden={state.garden} tend={tend} pending={queue.length > 0 || !!saving || !!failed}/>
+                        garden={state.garden} tend={tend} cloud={state.cloud?.ID} pending={queue.length > 0 || !!saving || !!failed}/>
                     </Suspense>
                   </SceneBoundary>}
                 <RoomTasks key={"room-tasks:" + (showOrphans ? "niet-toegewezen" : activeTaskRoom?.id ?? "")} unassigned={showOrphans ? orphaned : undefined}
@@ -1241,7 +1241,7 @@ function App() {
               <Sheet message={message} title="Bekijk je woning" close={close} back={() => open("layout")}>
                 <SceneBoundary fallback={<button onClick={() => open("rooms")}>Kamertaken</button>}>
                   <Suspense fallback={<p role="status">Woning openen…</p>}>
-                    <RoomFacade layout={state.layout} openRoom={id => {
+                    <RoomFacade layout={state.layout} cloud={state.cloud?.ID} openRoom={id => {
                       chooseTaskRoom(id);
                       expandRoomTasks(false);
                       open("rooms");

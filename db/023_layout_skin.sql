@@ -1,0 +1,7 @@
+BEGIN IMMEDIATE;
+CREATE TABLE layout_skin (
+  dwelling TEXT PRIMARY KEY,
+  skin TEXT NOT NULL
+) STRICT;
+PRAGMA user_version=23;
+COMMIT;

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "styles": [
+    {"id":"trap","label":"Hollands · trapgevel","wall":"brick","roof":"slate","accent":"#59737b"},
+    {"id":"klok","label":"Hollands · klokgevel","wall":"brick","roof":"slate","accent":"#4d6760"},
+    {"id":"jaren30","label":"Jaren dertig","wall":"brick","roof":"tiles","accent":"#53604f"},
+    {"id":"landelijk","label":"Landelijk","wall":"plaster","roof":"tiles","accent":"#8b6050"},
+    {"id":"scandi","label":"Scandinavisch","wall":"timber","roof":"slate","accent":"#546c64"},
+    {"id":"modern","label":"Modern Nederlands","wall":"plaster","roof":"slate","accent":"#375760"}
+  ],
+  "dwellings": [
+    {"id":"studio","label":"Studio","levels":1,"columns":2,"shape":"segment","styles":["modern","scandi","trap","klok","jaren30"]},
+    {"id":"appartement-klein","label":"Klein appartement","levels":2,"columns":2,"shape":"segment","styles":["modern","scandi","trap","klok","jaren30"]},
+    {"id":"appartement-gezin","label":"Gezinsappartement","levels":2,"columns":3,"shape":"segment","styles":["modern","scandi","trap","klok","jaren30"]},
+    {"id":"bungalow","label":"Bungalow","levels":1,"columns":3,"shape":"laag","styles":["landelijk","modern","scandi","jaren30"]},
+    {"id":"rij-compact","label":"Compact rijtjeshuis","levels":3,"columns":2,"shape":"rij","styles":["trap","klok","jaren30","landelijk","scandi","modern"]},
+    {"id":"rij-gezin","label":"Gezinsrijtjeshuis","levels":3,"columns":3,"shape":"rij","styles":["jaren30","trap","klok","landelijk","scandi","modern"]},
+    {"id":"hoekwoning","label":"Hoekwoning","levels":3,"columns":3,"shape":"hoek","styles":["jaren30","trap","klok","landelijk","scandi","modern"]},
+    {"id":"twee-onder-een-kap","label":"Twee-onder-een-kap","levels":3,"columns":3,"shape":"dubbel","styles":["jaren30","landelijk","scandi","modern"]},
+    {"id":"vrijstaand","label":"Vrijstaand huis","levels":3,"columns":3,"shape":"vrij","styles":["jaren30","landelijk","scandi","modern"]},
+    {"id":"woonboerderij","label":"Woonboerderij","levels":2,"columns":3,"shape":"lang","styles":["landelijk","scandi","modern"]}
+  ]
+}

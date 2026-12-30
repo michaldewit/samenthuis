@@ -28,3 +28,4 @@
 !api/action.schema.json
 !data/taakobjecten.json
 !web/public/scenes/**
+!data/woningvormen.json
