@@ -235,6 +235,12 @@ try {
   await failing.page.reload();
   await failing.page.waitForFunction(()=>navigator.serviceWorker.controller !== null);
   assert.equal(failing.requests(),0);
+  const coldPaths = await failing.page.evaluate(async ()=>{
+    const names = await caches.keys();
+    const contents = await Promise.all(names.map(async name=>(await caches.open(name)).keys()));
+    return contents.flat().map(request=>new URL(request.url).pathname);
+  });
+  assert.equal(coldPaths.some(path=>path.startsWith("/assets/proefwoning-")),false);
   await failing.context.setOffline(true);
   await failing.page.reload();
   await button(failing.page,"Kamertaken").waitFor();
