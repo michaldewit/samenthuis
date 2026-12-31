@@ -188,8 +188,7 @@ try {
   await act(b,{Kind:"redemption",Target:order.ID,Version:order.Version,Title:"accepted"});
   await a.getByText(/Ada · 1 zaden · Akkoord/).waitFor();
   await screenshot("fase4-tuincentrum");
-  await close(a);
-  await entry(a);
+  await a.getByRole("dialog",{name:"Tuincentrum"}).getByRole("button",{name:"Terug",exact:true}).tap();
   await a.getByRole("button",{name:"Ons huis",exact:true}).tap();
   await a.locator(".windowTarget").first().tap();
   assert.ok(await a.locator(".roomSlots section[data-selected=true]").innerText().then(t=>t.includes("Linker raam")));

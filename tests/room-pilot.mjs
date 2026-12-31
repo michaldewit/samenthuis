@@ -3,9 +3,11 @@ import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "../web/node_modules/playwright/index.mjs";
 import { signInFixture } from "./fixture-login.mjs";
+import { addGeometryGrid, verifyCamera } from "./diorama-projectie.mjs";
 
 const origin = process.env.ST_ORIGIN;
 const images = process.env.ST_GROWTH_IMAGES;
+verifyCamera();
 assert.equal(origin, "http://127.0.0.1:18080");
 assert.match(process.env.ST_DB, /\/tmp\.[A-Za-z0-9]+\/live\.db$/);
 if (images) await mkdir(images,{recursive:true});
@@ -20,6 +22,13 @@ with sqlite3.connect(sys.argv[1]) as db:
 
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
 const button = (page, name) => page.getByRole("button",{name,exact:true});
+async function gridShot(page,selector,name,kind) {
+  if (!images) return;
+  const scene=page.locator(selector);
+  await addGeometryGrid(scene,kind);
+  await page.screenshot({path:images+"/raster-"+name+".png"});
+  await scene.locator("[data-projection-debug]").evaluate(grid=>grid.remove());
+}
 const snapshot = async page => await (await page.request.get(origin + "/api/v1/snapshot")).json();
 const role = {keuken:"legacy-keuken", woonkamer:"legacy-woonkamer", balkon:"legacy-balkon"};
 async function apply(page, payload) {
@@ -231,7 +240,7 @@ try {
 
   // A cold cache must not fetch illustrations on the normal task route.
   const failing = await visit("Bo",360,true);
-  await failing.page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await failing.page.waitForFunction(async ()=>Boolean((await navigator.serviceWorker.getRegistration())?.active));
   await failing.page.reload();
   await failing.page.waitForFunction(()=>navigator.serviceWorker.controller !== null);
   assert.equal(failing.requests(),0);
@@ -300,9 +309,11 @@ with sqlite3.connect(sys.argv[1]) as db:
   await a.locator('[data-cutaway="open"] img').evaluate(img=>img.decode());
   assert.equal(await button(a,"Sluiten").count(),0);
   if (images) await a.screenshot({path:images+"/casco-open-origineel-360.png"});
+  await gridShot(a,'[data-shell="proefwoning"][data-cutaway="open"]',"open-360");
   await a.locator(".dollhouse").getByRole("button",{name:"Woonkamer",exact:true}).click();
   await a.locator(".roomSceneArt .roomCropDetail").evaluate(img=>img.decode());
   if (images) await a.screenshot({path:images+"/casco-woonkamer-origineel-360.png"});
+  await gridShot(a,".roomSceneArt","woonkamer-360","woonkamer");
   await a.keyboard.press("Escape");
   const {garden:{House}} = await snapshot(a);
   await apply(a,{Kind:"facade",Target:"home",Version:House.FacadeVersion,Quantity:House.Facade.split(".").slice(0,5).join(".")+".modernpvc"});
@@ -319,7 +330,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await living.press("Enter");
   await a.locator(".roomSceneArt [data-room-interior='modernpvc']").waitFor();
   const livingCrop = a.locator('.roomSceneArt [data-shared-camera] img');
-  assert.match(await livingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-woonkamer-1082\.webp$/);
+  assert.match(await livingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-woonkamer-652\.webp$/);
   await a.locator(".roomWork").getByRole("button",{name:/^Meubels en textiel reinigen/}).click();
   await button(a,"Afronden").click();
   const sofaFinish = a.locator('.masterFinish [data-kind="zitbank"]');
@@ -336,7 +347,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   const kitchen = a.locator(".dollhouse").getByRole("button",{name:"Keuken",exact:true});
   await kitchen.click();
   const kitchenCrop = a.locator('.roomSceneArt [data-shared-camera] img');
-  assert.match(await kitchenCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-keuken-790\.webp$/);
+  assert.match(await kitchenCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-keuken-652\.webp$/);
   const masterTurn = a.locator(".roomWork").getByRole("button",{name:/^Vaatwasser inruimen/});
   await masterTurn.waitFor();
   const kitchenRing = a.locator(".roomSceneArt").getByRole("button",{name:/^Vaatwasser, 1 open/});
@@ -398,6 +409,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await kitchen.click();
   await kitchenCrop.evaluate(img=>img.decode());
   if (images) await a.screenshot({path:images+"/casco-keuken-modern-400.png"});
+  await gridShot(a,".roomSceneArt","keuken-400","keuken");
   await a.keyboard.press("Escape");
   await a.setViewportSize({width:900,height:850});
   if (images) await a.screenshot({path:images+"/casco-open-modern-900.png"});
@@ -415,6 +427,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await button(a,"Sluiten").click();
   await a.getByRole("button",{name:/^Onze vensterbank/}).click();
   await button(a,"Tuincentrum").click();
+  assert.equal(await button(a,"Sluiten").count(),0);
   await a.getByRole("button",{name:/Keramieken pot/}).click();
   const beforePreview = (await snapshot(a)).garden;
   await button(a,"Bekijk in Woonkamer").click();
@@ -434,6 +447,8 @@ with sqlite3.connect(sys.argv[1]) as db:
   await a.getByText("Deze decoratie staat in je verzameling.",{exact:true}).waitFor();
   const newPot = (await snapshot(a)).garden.Shop.Owned.find(item=>item.Item==="clay");
   assert.ok(newPot);
+  await a.keyboard.press("Escape");
+  await a.getByRole("dialog",{name:"Onze vensterbank",exact:true}).waitFor();
   await button(a,"Sluiten").click();
   await showRoom(a,"keuken");
   await button(a,"Plantplek").click();

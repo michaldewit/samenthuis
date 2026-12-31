@@ -1,0 +1,19 @@
+{
+  "referenceWidth": 660,
+  "series": [
+    {"name":"Plint voor links", "world":[-0.26,-0.43,-0.22], "open":[30,482], "closed":[34,481]},
+    {"name":"Plint voor rechts", "world":[8.47,-0.43,-0.22], "open":[475,616], "closed":[476,615]},
+    {"name":"Plint achter rechts", "world":[8.47,4.52,-0.22], "open":[622,477], "closed":[622,472]},
+    {"name":"Voorste rand open dak links", "world":[0,1.737,6.472], "open":[105,96]},
+    {"name":"Voorste rand open dak rechts", "world":[8.27,1.737,6.472], "open":[532,222]},
+    {"name":"Goot gesloten links", "world":[0,-0.14,5.29], "closed":[54,203]},
+    {"name":"Goot gesloten rechts", "world":[8.27,-0.14,5.29], "closed":[470,325]},
+    {"name":"Overloop links", "world":[0.18,2.37,2.68], "open":[128,272]},
+    {"name":"Overloop rechts", "world":[8.1,2.37,2.68], "open":[536,395]},
+    {"name":"Zitting", "world":[2.4,3.07,0.57], "open":[267,392]},
+    {"name":"Tafelblad", "world":[2.6,1.93,0.43], "open":[245,431]},
+    {"name":"Vaatwasser", "world":[4.96,3.38,0.47], "open":[406,426]},
+    {"name":"Spoelbak", "world":[5.91,3.49,0.92], "open":[463,414]},
+    {"name":"Vensterbank", "world":[0.34,2.84,1.12], "open":[158,339]}
+  ]
+}

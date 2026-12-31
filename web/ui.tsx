@@ -136,6 +136,7 @@ export function Sheet({
   title,
   close,
   children,
+  backOnly = false,
   fullscreen = false,
 }: {
   back?: () => void;
@@ -145,6 +146,7 @@ export function Sheet({
   title: string;
   close: () => void;
   children: ReactNode;
+  backOnly?: boolean;
   fullscreen?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -179,7 +181,7 @@ export function Sheet({
         <div className="sheetHead">
           {back && <button type="button" className="ico" aria-label={backLabel} onClick={back}><ArrowLeft/></button>}
           <h2 ref={heading} tabIndex={fullscreen ? -1 : undefined}>{title}</h2>
-          {(!fullscreen || !back) && <button
+          {(!back || (!fullscreen && !backOnly)) && <button
             type="button"
             className="ico"
             aria-label="Sluiten"

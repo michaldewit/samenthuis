@@ -76,3 +76,20 @@ Meet op de vierkante open beeldplaat van 0 tot 100. De voorste balk loopt bij be
 De begane grond heeft één oorspronkelijk geschilderde bron van 2022 × 778 px. De hele laag wordt uniform teruggebracht naar 678 × 261 px op (68, 565) in het overzicht van 880 px. Het bestaande tuingroen ligt vóór die laag. De woonkamer en keuken gebruiken respectievelijk de bronuitsneden `1082x707+54+47` en `790x707+1187+47`. De 480px-varianten gebruiken dezelfde uitsneden. De bank, lamp, kast, keukenkastjes en vloer blijven daardoor bij inzoomen op hun plek. Voor positie, materiaal en glas zet de camera dezelfde bronpunten om naar overzichtscoördinaten. De kat deelt één vloeranker.
 
 De app vraagt een scherpe uitsnede aan bij het openen van de kamer of de gerichte winkelvoorvertoning. Als dat bestand faalt, gebruikt de kamer de overeenkomstige uitsnede uit het overzicht. Bij een onbereikbaar overzicht blijft de taak- en plaatsingslijst bruikbaar. De bronplaat zelf is geen onderdeel van het app-pakket. Slaapkamer en hal houden hun bestaande uitsneden.
+
+## Vaste axonometrische proef voor het jaren-dertighuis
+
+De warm geschilderde begane grond gebruikt een orthografische camera op 30° zijwaartse draaiing en 32° elevatie. Wereldmaten zijn meters, x loopt langs de gevel, y loopt naar achteren en z omhoog. Op het vierkante tekenvlak van 1000 eenheden geldt:
+
+```text
+beelden = (86, 703) + 89 × [ 0,866025  0,500000  0,000000 ] × (x, y, z)
+                          [ 0,264960 -0,458924 -0,848048 ]
+```
+
+Parallelle wereldlijnen blijven parallel. De twee rijen zijn eenheidsvectoren en staan loodrecht op elkaar. Daardoor zijn vloerdelen in beide kamers onder dezelfde hoek geprojecteerd en blijven deur, werkblad en verticale contactpunten verticaal. Het decor staat op één vloer van z = 0. De overloop ligt op z = 2,68, de daknok op 6,87. De ramen, drempel, plinten, balken, dak, vloercontouren en alle dynamische ankers worden vanaf dezelfde wereldmaten getekend. De lamp, bank, tafel en keuken zijn geauteurd op diezelfde ondergrond; de scene bevat geen losse meubelfoto's. De lichtkant is linksboven. Contactschaduw valt naar achter/rechts, met een zachte rand.
+
+`art/projectie.mjs` bevat de gemeten punten. `art/warme-woning.mjs` maakt de geometrische bron en de kamermaskers reproduceerbaar. De originele verfplaten zijn gebaseerd op die bron. De gesloten verfplaat kreeg een uniforme registratie van 14 px rechts en 27 px omlaag, zonder rek of rotatie. `art/exporteer-warme-woning.mjs` exporteert een aangepast transparant voorblad en de normale WebP-varianten. Dit is gereedschap voor beeldbewerking buiten runtime. Alle kamerbeelden worden rechtstreeks uit de open verfplaat van 1254 × 1254 geknipt, zonder kunstmatige vergroting. De woonkamer en keuken krijgen beide 652 horizontale bronpixels. Dat is voldoende voor circa 326 CSS-pixels bij DPR 2 en beperkt de scherpte bij grotere dichtheid. De vorige proef had scherpere cameradetails en een frontalere compositie.
+
+Met de testen wordt de gemeten rasterplaat gecontroleerd op een basismaat van 660 px. De grens voor deze proef is 14 px, ook bij dak, plint en overloop. Het schermraster bestaat alleen in de Playwright-proef. Het tekent exact dezelfde vloer, voorwerpen, plant en kat in het volledige beeld en in de ingezoomde kamer. De berekende uitsnede en fysieke maskers voorkomen dat de bank naast de keuken als los tweede voorwerp in de keukenweergave blijft staan. Optionele interieurafwerking volgt dezelfde vloercontouren. De woonlaag boven deze proef behoudt de bestaande kamerillustraties en taken. Voor de andere woonvormen blijft de bestaande weergave beschikbaar.
+
+De lokale beeldgenerator bood geen expliciete modelnaam of modelkeuze. Gebruik de hoogst passende beschikbare kwaliteit voor de geometrisch gecontroleerde hoofdplaat, en deterministische lokale export voor de eenvoudige beeldlagen. De oorspronkelijke gebruikersreferenties blijven privé.

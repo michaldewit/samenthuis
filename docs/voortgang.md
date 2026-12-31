@@ -310,3 +310,11 @@ Woonkamer en keuken delen een nieuw geschilderde bronplaat van 2022 × 778 px. D
 De scherpe afbeelding wordt per kamer aangevraagd. Bij een mislukte aanvraag kan dezelfde scène op 880 of 480 px worden weergegeven. Tijdelijke of permanente uitval van de illustratie blokkeert de taakroute niet. De twee hoogste speelkamerbestanden zijn ongeveer 191 en 98 kB. De 480px-varianten zijn ongeveer 36 en 31 kB en het open overzicht is circa 16 tot 25 kB kleiner. De koude route vraagt geen kamerbeelden aan. De hoofdstartbundel blijft circa 113 kB gzip.
 
 Vervolg: gebruik de gedeelde beeldplaat, het grondvlak en bevestigde materiaalankers ook voor een tweede casco. Houd de eerdere wereld beschikbaar tot winkel, inrichting, bezit en hoofdstukacties aantoonbaar gelijkwaardig zijn. Een fysieke telefoontest blijft apart.
+
+### Warme pilot met gemeten ¾-projectie
+
+De jaren-dertigproef gebruikt een geschilderde gesloten woning en doorsnede op dezelfde orthografische hoofdvorm. Woonkamer en keuken delen vloerassen, meubelprojectie, plant- en kataanraakpunten en één warm geschilderde bronplaat. De optionele bestaande afwerkingen werken met diezelfde kamercontour. Beginnen en afronden kan vanuit Vandaag of de echte kamer. De bovenruimtes blijven beschikbaar via hun bestaande beelden en kamerlijst.
+
+De brongeometrie, export, handgemeten referentiepunten en testoverlay staan bij het beeldcontract. De taakinterface gebruikt bij het Tuincentrum één terugactie. In de proef gaat Escape eveneens terug naar de vensterbank.
+
+Vervolg na goedkeuring van de vloer, meubelvorm en galerij: bekijk de fysieke aansluiting van de bovenwoonlaag en pas de bewezen camera toe op een tweede casco. Voor bredere uitrol staan fysieke telefoons, andere casco's en volledige gelijkwaardigheid van de oude wereld nog open.
