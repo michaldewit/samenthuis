@@ -70,17 +70,22 @@ function glazedWall(x) {
   art+=box(x,2.42,1.05,.34,1.44,.07,linen);
   return art;
 }
+function roomShell(x,width,leftWall,full) {
+  let art=full ? box(x,-.035,-.15,width,depth+.035,.15,oak) : "";
+  art+=planks(x,width,0);
+  art+=poly(xz(x,4.26,0,width,2.62),"url(#wall)");
+  if (leftWall) art+=poly(yz(x,0,0,4.26,2.62),"url(#wallside)");
+  art+=poly(xz(x,4.24,0,width,.11),x<1?"#ba9a76":"#b49773");
+  if (leftWall) art+=poly(yz(x+.01,0,0,4.25,.11),"#ab8a69");
+  return art;
+}
 const shadow=(p,w,d)=>softEllipse(p,w,d,"#80614638");
 const knob=point=>{
   const [cx,cy]=project(point).map(round);
   return `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#c49c63" stroke="#806045" stroke-width=".55"/>`;
 };
-function living() {
-  let a=planks(.18,4,0);
-  a+=poly(xz(.18,4.26,0,4,2.62),"url(#wall)");
-  a+=poly(yz(.18,0,0,4.26,2.62),"url(#wallside)");
-  a+=poly(xz(.18,4.24,0,4,.11),"#ba9a76");
-  a+=poly(yz(.19,0,0,4.25,.11),"#ab8a69");
+function living(full=false) {
+  let a=roomShell(.18,4,true,full);
   a+=glazedWall(.19);
   a+=frame(1.22,4.23,1.58,.71,.51)+frame(2.02,4.23,1.68,.38,.37);
   a+=rug(1.31,.84,.014,2.63,2.26);
@@ -113,10 +118,8 @@ function living() {
   return a;
 }
 const cabinet=["#bcc0a4","#8a987b","#75846c"];
-function kitchen() {
-  let a=planks(4.28,3.82,0);
-  a+=poly(xz(4.28,4.26,0,3.82,2.62),"url(#wall)");
-  a+=poly(xz(4.28,4.24,0,3.82,.11),"#b49773");
+function kitchen(full=false) {
+  let a=roomShell(4.28,3.82,full,full);
   for(let row=0;row<4;row++) for(let col=0;col<14;col++){
     a+=poly(xz(4.39+col*.25,4.232,.93+row*.13,.25,.13),
       mix(["#f0ddbb","#e6ceb0","#eddbc0"],col+row*2),"#c9ac8d",.48);
@@ -395,6 +398,24 @@ for (const [kind,scene] of Object.entries(room)) {
   };
   landmarks.rooms[kind]={floor:floorCorners(x,width),plant,cat,objects};
 }
+const complete = Object.entries(room).map(([kind,{x,width}])=>{
+  const [left,top,right,bottom]=bounds([...xy(x,-.035,-.15,width,depth+.035),...xy(x,0,2.62,width,depth)],14);
+  return {
+    kind, left,top,width:right-left,height:bottom-top,
+    art:kind==="woonkamer" ? living(true) : kitchen(true),
+  };
+});
+const atlasWidth=complete.reduce((total,entry)=>total+entry.width,0);
+const atlasHeight=Math.max(...complete.map(entry=>entry.height));
+let panelLeft=0;
+const panels=complete.map(({kind,left,top,width,height,art})=>{
+  const y=(atlasHeight-height)/2;
+  const panel={kind,frame:[left,top,width,height],atlas:[panelLeft,y,width,height]};
+  panelLeft+=width;
+  return {panel,art:`<g transform="translate(${panel.atlas[0]-left} ${y-top})">${art}</g>`};
+});
+save("volledige-kamers.svg",svg(panels.map(entry=>entry.art).join(""),[0,0,atlasWidth,atlasHeight],1.5));
+save("volledige-kamers.json",JSON.stringify({width:atlasWidth,height:atlasHeight,rooms:panels.map(entry=>entry.panel)},null,2)+"\n");
 for(const [kind,{x,width,plant,target,objects}] of Object.entries(upperRooms)) {
   const front=2.36, rear=4.26, floor=2.69;
   const tile=xy(x,front,floor,width,rear-front);

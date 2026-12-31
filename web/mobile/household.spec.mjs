@@ -142,7 +142,7 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   const livingCrop = living.locator('.roomSceneArt [data-shared-camera] .roomCropDetail');
   await expect(livingCrop).toBeVisible();
   expect(await livingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}))
-    .toMatch(/proefwoning-woonkamer-652\.webp$/);
+    .toMatch(/proefwoning-woonkamer-schil-910\.webp$/);
   await living.getByRole("button",{name:"Terug naar de woning",exact:true}).tap();
   await page.clock.setFixedTime(new Date("2026-12-30T21:30:00Z"));
   await page.getByRole("button",{name:"Terug naar buiten",exact:true}).tap();

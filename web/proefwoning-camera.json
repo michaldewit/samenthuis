@@ -98,6 +98,19 @@
           "color": "#bac3a2",
           "opacity": 0.31
         }
+      },
+      "full": {
+        "frame": [
+          8.4,
+          31.9,
+          53,
+          51
+        ],
+        "detail": {
+          "asset": "proefwoning-woonkamer-schil",
+          "width": 910,
+          "height": 876
+        }
       }
     },
     "keuken": {
@@ -184,6 +197,19 @@
           "grain": "M74.0608 64.8225 82.4621 67.3929",
           "color": "#e4b789",
           "opacity": 0.46
+        }
+      },
+      "full": {
+        "frame": [
+          40,
+          41.6,
+          51.6,
+          50.5
+        ],
+        "detail": {
+          "asset": "proefwoning-keuken-schil",
+          "width": 886,
+          "height": 867
         }
       }
     },

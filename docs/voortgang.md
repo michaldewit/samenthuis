@@ -330,3 +330,9 @@ De regressie loopt via de woninginstellingen, een aanvankelijk ontbrekende hal, 
 De nieuwe passende gezinswoning heeft drie woonlagen, een geschilderd plat dak en een open aanzicht op dezelfde assen als de jaren-dertigproef. Woonkamer en keuken komen uit diezelfde moderne doorsnede. Een echte slaapkamer of hal gebruikt een geprojecteerde bovenlaag zonder nieuw kamertype of inventarisregister. De oude route blijft beschikbaar voor andere fysieke indelingen.
 
 De lokale gezinsproef begint bij fysieke woninginstellingen en controleert beide kameruitsneden, keuze van een echte logeerkamer, koud laden van de miniatuur en nachtlicht. Werken naar volgende combinaties vereist beoordeling van de echte schermbeelden. De overige gevelvarianten, volledige nieuwe-winkel/wereldpariteit en fysieke telefoons blijven open.
+
+### Volledige woonkamer en keuken vanuit hetzelfde huis
+
+De jaren-dertigproef heeft twee afzonderlijk geschilderde kamerschillen op hetzelfde geometrische raster. In de doorsnede zitten de bouwkundige afdekkingen vóór die schillen. In de kamer wordt de volledige achterwand, zijwand, lamp en vloerrand zichtbaar zonder hertekening van de meubels. De gewone taakroute, plantplaatsingen en winkel gebruiken dezelfde gegevens.
+
+De bovenlaag en de overige casco's krijgen pas eenzelfde behandeling nadat deze twee kamers in de echte app zijn gecontroleerd. Dit is geen verwijdering van de eerdere 3D-wereld.

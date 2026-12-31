@@ -83,5 +83,5 @@ export async function addGeometryGrid(node,kind) {
     if (getComputedStyle(overlay).position!=="absolute" || Math.abs(height-container.getBoundingClientRect().height)>.5) {
       throw new Error("Het tijdelijke raster verandert het getoonde kader");
     }
-  },{frame:kind?catalogue[kind].frame:[0,0,100,100],grid:lines.map(line=>line.map(map)),points:markers.map(map)});
+  },{frame:kind?(catalogue[kind].full?.frame ?? catalogue[kind].frame):[0,0,100,100],grid:lines.map(line=>line.map(map)),points:markers.map(map)});
 }

@@ -74,6 +74,17 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
         <span key={`${x}:${y}`} style={{left:x+"%",top:y+"%",width:width+"%",height:height+"%"}}/>)}
     </div>}
     {open ? <>
+      {section.map(({room,key})=>{
+        const camera=proefwoningCamera(key ?? "");
+        if (!camera?.full || !camera.visible) return null;
+        const [left,top,width,height]=camera.full.frame;
+        const occlusion="polygon("+camera.visible.map(point=>point.map(n=>n+"%").join(" ")).join(",")+")";
+        return <span key={room.id} className="dollhouseSurface" style={{clipPath:occlusion}}>
+          <img className="dollhouseSurfaceArt" src={`/scenes/${camera.full.detail.asset}-256.webp`} alt=""
+            style={{left:left+"%",top:top+"%",width:width+"%",height:height+"%"}}
+            onError={event=>{event.currentTarget.style.visibility="hidden";}}/>
+        </span>;
+      })}
       {master && section.map(({room,key})=>{
         const camera=proefwoningCamera(key ?? "");
         if (!camera?.structure || !camera.overview) return null;

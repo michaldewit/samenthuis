@@ -53,6 +53,15 @@ for (const [key,camera] of Object.entries(master.rooms)) {
   const [x,y,width,height] = camera.frame;
   const inside = value => point(value) && value[0]>x && value[0]<x+width && value[1]>y && value[1]<y+height;
   const detail = camera.detail;
+  if (camera.full) {
+    const {frame,detail:full}=camera.full;
+    if (frame.length!==4 || frame.some(n=>!Number.isFinite(n) || n<=0) ||
+        frame[0]+frame[2]>100 || frame[1]+frame[3]>100 ||
+        Math.abs(frame[2]/frame[3]-full.width/full.height)>.006 ||
+        full.width<800 || ![256,480,full.width].every(size=>artwork.includes(`/scenes/${full.asset}-${size}.webp`))) {
+      throw new Error("Onvolledige kamerschil: "+kind);
+    }
+  }
   if (camera.overview && ![480,880].every(size=>artwork.includes(`/scenes/${camera.overview}-${size}.webp`))) {
     throw new Error("Casco voor kameruitsnede ontbreekt: "+kind);
   }
