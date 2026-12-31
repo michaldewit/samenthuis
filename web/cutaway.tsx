@@ -79,7 +79,17 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
         <span key={`${x}:${y}`} style={{left:x+"%",top:y+"%",width:width+"%",height:height+"%"}}/>)}
     </div>}
     {open ? <>
-      {master ? <MasterFinish materials={materials}/> : <svg className="dollhouseLayers" viewBox="0 0 100 100" aria-hidden="true">
+      {master && section.map(({room})=>{
+        const camera=proefwoningCamera(room.kind);
+        if (!camera?.structure || !camera.overview) return null;
+        const path=`/scenes/${camera.overview}`;
+        const mask="polygon("+camera.structure.map(point=>point.map(n=>n+"%").join(" ")).join(",")+")";
+        return <img key={room.id} className="dollhouseImage dollhouseRoomLayer" data-art-room={room.id} alt=""
+          src={path+"-480.webp"} srcSet={path+"-480.webp 480w, "+path+"-880.webp 880w"}
+          sizes="(max-width: 540px) 100vw, 600px" style={{clipPath:mask}}
+          onError={event=>{event.currentTarget.style.visibility="hidden";}}/>;
+      })}
+      {master ? <MasterFinish kinds={section.map(({room})=>room.kind)} materials={materials}/> : <svg className="dollhouseLayers" viewBox="0 0 100 100" aria-hidden="true">
         {modern && <FloorPattern id={floor}/>}
         {section.map(({room,column,level})=>{
           const x = shell.left[column];

@@ -318,3 +318,9 @@ De jaren-dertigproef gebruikt een geschilderde gesloten woning en doorsnede op d
 De brongeometrie, export, handgemeten referentiepunten en testoverlay staan bij het beeldcontract. De taakinterface gebruikt bij het Tuincentrum één terugactie. In de proef gaat Escape eveneens terug naar de vensterbank.
 
 Vervolg na goedkeuring van de vloer, meubelvorm en galerij: bekijk de fysieke aansluiting van de bovenwoonlaag en pas de bewezen camera toe op een tweede casco. Voor bredere uitrol staan fysieke telefoons, andere casco's en volledige gelijkwaardigheid van de oude wereld nog open.
+
+### Bovenlaag van de warme proefwoning
+
+Een daadwerkelijk ingestelde slaapkamer op de bovenlaag krijgt een geschilderd bed en kastje. Een hal op die woonlaag krijgt de overloop met de bestaande toegangsroute naar taken. De betreffende plek blijft neutraal als zo'n kamer ontbreekt. De binnenkaarten meten dezelfde vaste camera. Er worden geen nieuwe taken, voorraaditems of woonlagen aangemaakt door de tekening.
+
+De regressie loopt via de woninginstellingen, een aanvankelijk ontbrekende hal, het toevoegen en omhoog verplaatsen van die echte ruimte, en het openen van de bijbehorende kameruitsnede. Andere woningvormen, de virtuele wereld en bestaande groei blijven bereikbaar. De volgende stap is dezelfde camera met werkelijk geconfigureerde kamers toepassen op een tweede casco.

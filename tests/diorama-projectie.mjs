@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {axes, camera, depth, percent, room} from "../art/projectie.mjs";
+import {axes, camera, depth, percent, room, upperRooms} from "../art/projectie.mjs";
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),"utf8"));
 const survey=read("../art/warme-woning-meetpunten.json");
 const catalogue=read("../web/proefwoning-camera.json").rooms;
@@ -20,7 +20,7 @@ export function verifyCamera() {
       assert.ok(error<=14,`${point.name} (${state}): ${error.toFixed(1)} px afwijking bij ${survey.referenceWidth}px`);
     }
   }
-  for(const [kind,model] of Object.entries(room)) {
+  for(const [kind,model] of Object.entries({...room,...upperRooms})) {
     const scene=catalogue[kind];
     assert.deepEqual(scene.plant,percent(model.plant));
     assert.deepEqual(scene.objects,Object.fromEntries(Object.entries(model.objects).map(([id,p])=>[id,percent(p)])));
@@ -32,13 +32,15 @@ export function verifyCamera() {
 export async function addGeometryGrid(node,kind) {
   const lines=[];
   const markers=[];
-  for(const [name,model] of Object.entries(room)) {
+  for(const [name,model] of Object.entries({...room,...upperRooms})) {
     if (kind && kind!==name) continue;
     const end=model.x+model.width;
-    for(let x=model.x;x<end+.01;x+=.5) lines.push([[x,0,0],[x,depth,0]]);
-    for(let y=0;y<=depth;y+=.5) lines.push([[model.x,y,0],[end,y,0]]);
-    lines.push([[model.x,depth,0],[model.x,depth,2.62]]);
-    markers.push(model.plant,...Object.values(model.places),...Object.values(model.objects));
+    const front=name in upperRooms ? 2.36 : 0;
+    const floor=name in upperRooms ? 2.69 : 0;
+    for(let x=model.x;x<end+.01;x+=.5) lines.push([[x,front,floor],[x,depth,floor]]);
+    for(let y=front;y<=depth;y+=.5) lines.push([[model.x,y,floor],[end,y,floor]]);
+    lines.push([[model.x,depth,floor],[model.x,depth,floor+2.62]]);
+    markers.push(model.plant,...Object.values(model.places ?? {}),...Object.values(model.objects));
     if(model.cat) markers.push(model.cat);
   }
   return node.evaluate((container,{frame,grid,points})=>{
