@@ -12,6 +12,8 @@ async function login(page, name) {
   await page.waitForFunction(() => localStorage.getItem("active"));
 }
 async function item(page, qty) {
+  // Continue on the resident's screen, especially after reloading the other tab.
+  await page.bringToFront();
   await page
     .getByRole("navigation")
     .getByRole("button", { name: "Boodschappen" })
@@ -20,17 +22,31 @@ async function item(page, qty) {
   await page.getByLabel("Hoeveelheid").fill(qty);
   await page.locator("form.addProduct").evaluate(form=>{
     window.shoppingSubmission = null;
-    form.addEventListener("submit",()=>{
-      const values=new FormData(form);
-      window.shoppingSubmission=[values.get("label"),values.get("qty")];
-    },{capture:true,once:true});
+    window.shoppingTouch = [];
+    for (const type of ["touchstart","touchend","click","invalid","submit"]) {
+      form.addEventListener(type,event=>{
+        window.shoppingTouch.push({type,target:event.target.tagName,active:document.activeElement?.tagName});
+        if (type==="submit") {
+          const values=new FormData(form);
+          window.shoppingSubmission=[values.get("label"),values.get("qty")];
+        }
+      },{capture:true,once:true});
+    }
   });
   const add = page.getByRole("button", { name: "Toevoegen", exact: true });
   // Finish the text field interaction before exercising the actual touch submit.
   await add.focus();
   await expect(add).toBeFocused();
-  await add.tap();
-  await expect.poll(()=>page.evaluate(()=>window.shoppingSubmission)).toEqual(["Proefmelk",qty]);
+  try {
+    await add.tap();
+    await expect.poll(()=>page.evaluate(()=>window.shoppingSubmission)).toEqual(["Proefmelk",qty]);
+  } catch (error) {
+    console.log("Aanraakproef boodschappen",await page.evaluate(()=>({
+      events:window.shoppingTouch, focused:document.hasFocus(), visibility:document.visibilityState,
+      active:document.activeElement?.tagName,
+    })));
+    throw error;
+  }
 }
 async function race(page, task) {
   return page.evaluate(async ({ id, version }) => {
