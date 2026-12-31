@@ -1,0 +1,297 @@
+import {mkdirSync, writeFileSync} from "node:fs";
+import {join} from "node:path";
+import {project, percent, outline, trace, round, room, depth, bounds} from "./projectie.mjs";
+
+const out=process.argv[2];
+if (!out) throw new Error("Geef een map voor beeldplaat, uitsneden en meetpunten.");
+mkdirSync(out,{recursive:true});
+const save=(name,text)=>writeFileSync(join(out,name),text);
+const ink="#785744";
+const fmt=point=>project(point).map(round).join(" ");
+function poly(points,fill,stroke=ink,width=.9) {
+  const alpha=/^#[0-9a-f]{8}$/i.test(fill) ? parseInt(fill.slice(7),16)/255 : 1;
+  return `<path d="M${points.map(fmt).join(" ")}Z" fill="${alpha===1 ? fill : fill.slice(0,7)}" fill-opacity="${alpha}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round"/>`;
+}
+const line=(p,c=ink,w=.9)=>`<path d="M${p.map(fmt).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const xy=(x,y,z,w,d)=>[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]];
+const xz=(x,y,z,w,h)=>[[x,y,z],[x+w,y,z],[x+w,y,z+h],[x,y,z+h]];
+const yz=(x,y,z,d,h)=>[[x,y,z],[x,y+d,z],[x,y+d,z+h],[x,y,z+h]];
+const oak=["#d7aa73","#b27d50","#96704f"];
+const lime=["#f7e7ca","#e3c8a0","#c7a784"];
+const sage=["#a8ad8c","#8d9578","#737b60"];
+const linen=["#f5e2c0","#ded0ac","#b9ad8b"];
+const brick=["#bd876e","#a96754","#925b4c"];
+const tile=["#ca8667","#b36c55","#8f5449"];
+function box(x,y,z,w,d,h,[top,front,side]) {
+  return poly(xz(x,y,z,w,h),front)+poly(yz(x+w,y,z,d,h),side)+poly(xy(x,y,z+h,w,d),top);
+}
+function softEllipse([x,y,z],rx,ry,fill) {
+  const p = Array.from({length:32},(_,i)=>{const a=i*Math.PI/16;return [x+rx*Math.cos(a),y+ry*Math.sin(a),z];});
+  return poly(p,fill,"none");
+}
+const mix=(colors,n)=>colors[n%colors.length];
+function planks(x,w,z) {
+  let art=poly(xy(x,0,z,w,depth),"#d6af7d");
+  for (let row=0;row<14;row++) {
+    const y=row*.3;
+    const colors=["#deba8b","#d9b17c","#d3aa78","#e5c195","#dcb684"];
+    art+=poly(xy(x,y,z,w,.3),mix(colors,row*7),"#a7815f",.43);
+    for(let p=(row%3)*.47+.32;p<w;p+=1.57) art+=line([[x+p,y,z],[x+p,y+.3,z]],"#aa7e51",.54);
+    for(let j=0;j<6;j++){
+      const p=x+(.43+((row+1)*(j+3)*13%71)/86)*(w-.6);
+      art+=line([[p,y+.055*(j+1),z],[Math.min(x+w-.06,p+.34+j*.02),y+.054*(j+1),z]],"#aa825e",.27);
+    }
+  }
+  return art;
+}
+function rug(x,y,z,w,d) {
+  let art=poly(xy(x,y,z,w,d),"#e3c790","#a88261",1.15);
+  art+=poly(xy(x+.09,y+.09,z,w-.18,d-.18),"#ecd9af","#aa8367",.65);
+  for(let i=1;i<=8;i++) {
+    const t=w*i/9;
+    art+=line([[x+t-.12,y+.1,z],[x+t,y+.25,z],[x+t+.12,y+.1,z]],"#ae7860",.95);
+    art+=line([[x+t-.12,y+d-.1,z],[x+t,y+d-.25,z],[x+t+.12,y+d-.1,z]],"#ae7860",.95);
+  }
+  for(let i=1;i<31;i++) art+=line([[x+w*i/31,y,z],[x+w*i/31,y-.055,z]],"#ad8f6b",.6);
+  return art;
+}
+function frame(x,y,z,w,h) {
+  return poly(xz(x,y,z,w,h),"#af8a63")+poly(xz(x+.055,y-.012,z+.055,w-.11,h-.11),"#e4c495")+
+    poly(xz(x+.09,y-.015,z+.09,w-.18,h-.18),"#b5bc96")+
+    poly([[x+.10,y-.017,z+.12],[x+w-.1,y-.017,z+.11],[x+w-.1,y-.017,z+h*.57],[x+.32,y-.017,z+h*.33]],"#8f9e79","none");
+}
+function glazedWall(x) {
+  let art=poly(yz(x,2.41,.91,1.45,1.45),"#ae8058");
+  art+=poly(yz(x+.021,2.48,.99,1.31,1.27),"#e8d4a0");
+  art+=poly(yz(x+.026,2.54,1.06,1.19,1.13),"#afc4ad");
+  art+=poly([[x+.027,2.54,1.06],[x+.027,3.73,1.06],[x+.027,3.73,1.58],[x+.027,2.91,1.24]],"#879e7d","none");
+  for(const y of [2.54,2.936,3.332,3.73]) art+=line([[x+.029,y,1.06],[x+.029,y,2.21]],"#f8e3be",3.4);
+  art+=line([[x+.03,2.54,1.72],[x+.03,3.73,1.72]],"#e6c79f",3.3);
+  art+=box(x,2.42,1.05,.34,1.44,.07,linen);
+  return art;
+}
+const shadow=(p,w,d)=>softEllipse(p,w,d,"#80614638");
+const knob=point=>{
+  const [cx,cy]=project(point).map(round);
+  return `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#c49c63" stroke="#806045" stroke-width=".55"/>`;
+};
+function living() {
+  let a=planks(.18,4,0);
+  a+=poly(xz(.18,4.26,0,4,2.62),"url(#wall)");
+  a+=poly(yz(.18,0,0,4.26,2.62),"url(#wallside)");
+  a+=poly(xz(.18,4.24,0,4,.11),"#ba9a76");
+  a+=poly(yz(.19,0,0,4.25,.11),"#ab8a69");
+  a+=glazedWall(.19);
+  a+=frame(1.22,4.23,1.58,.71,.51)+frame(2.02,4.23,1.68,.38,.37);
+  a+=rug(1.31,.84,.014,2.63,2.26);
+  a+=shadow([2.55,3.52,.018],1.24,.64);
+  for(const x of [1.55,3.35]) for(const y of [3.09,3.75]) a+=box(x,y,0,.083,.08,.15,oak);
+  a+=box(1.48,3.03,.14,2.1,.9,.31,sage);
+  a+=box(1.5,3.74,.45,2.07,.21,.55,sage);
+  for(const x of [1.72,2.55]) {
+    a+=box(x,3.08,.45,.78,.65,.11,["#b2b79a","#a1a887","#838c72"]);
+    a+=line([[x+.04,3.10,.55],[x+.74,3.10,.55]],"#6a755e",.5);
+  }
+  a+=box(1.48,3.05,.13,.22,.86,.55,sage)+box(3.36,3.05,.13,.22,.87,.55,sage);
+  a+=box(1.84,3.57,.56,.46,.12,.34,["#e1ad7d","#bf8459","#aa754f"]);
+  a+=box(2.85,3.62,.56,.36,.13,.29,linen);
+  a+=poly([[3.35,3.14,.68],[3.57,3.14,.68],[3.57,3.69,.68],[3.35,3.69,.68]],"#debca6","#a08066",.55);
+  for(let i=0;i<7;i++) a+=line([[3.35,3.16+i*.07,.68],[3.57,3.16+i*.07,.68],[3.57,3.16+i*.07,.45]],"#9d735c",.47);
+  a+=shadow([.85,3.8,.016],.5,.38)+box(.37,3.64,.13,.78,.53,.91,oak);
+  for(const z of [.3,.57,.83]){
+    a+=poly(xz(.41,3.635,z,.69,.18),"#bc905f","#9b704b",.7)+knob([.746,3.63,z+.1]);
+  }
+  a+=box(.52,3.83,1.04,.21,.19,.035,oak);
+  a+=box(.60,3.89,1.07,.04,.04,.37,oak);
+  a+=poly([[.4,3.83,1.36],[.77,3.83,1.36],[.71,3.83,1.64],[.46,3.83,1.64]],"#f1d598","#9e784d",1);
+  a+=shadow([2.52,1.86,.018],.7,.45);
+  for(const [x,y] of [[2,1.64],[3.02,1.67],[2.19,2.13],[2.87,2.13]])a+=box(x,y,.02,.07,.074,.37,oak);
+  a+=softEllipse([2.54,1.93,.43],.71,.46,"#926643")+softEllipse([2.54,1.93,.47],.71,.46,"#c49466");
+  a+=line([[2.06,1.82,.471],[2.96,1.82,.471]],"#935e3f",.55);
+  a+=box(2.34,1.82,.47,.29,.23,.04,["#be7b58","#9b533e","#884e3e"]);
+  a+=box(2.53,2.00,.48,.23,.17,.038,["#d3bc8a","#a78358","#806b51"]);
+  return a;
+}
+const cabinet=["#bcc0a4","#8a987b","#75846c"];
+function kitchen() {
+  let a=planks(4.28,3.82,0);
+  a+=poly(xz(4.28,4.26,0,3.82,2.62),"url(#wall)");
+  a+=poly(xz(4.28,4.24,0,3.82,.11),"#b49773");
+  for(let row=0;row<4;row++) for(let col=0;col<14;col++){
+    a+=poly(xz(4.39+col*.25,4.232,.93+row*.13,.25,.13),
+      mix(["#f0ddbb","#e6ceb0","#eddbc0"],col+row*2),"#c9ac8d",.48);
+  }
+  a+=shadow([6.24,3.6,.017],1.76,.58);
+  a+=box(4.48,3.35,.08,3.23,.76,.78,cabinet);
+  a+=box(4.44,3.31,.86,3.34,.84,.06,oak);
+  for(const x of [5.37,6.02,6.7,7.22]){
+    a+=poly(xz(x,3.339,.16,.46,.57),"#9aa589","#697b63",.74);
+    a+=knob([x+.39,3.331,.68]);
+  }
+  a+=poly(xz(4.56,3.334,.15,.68,.65),"#777c6d","#545c55",1.2);
+  a+=poly(xz(4.59,3.326,.2,.62,.5),"#878b79","#5a655a",.6);
+  a+=line([[4.65,3.318,.726],[5.14,3.318,.726]],"#c1bc9b",3.2);
+  a+=box(5.63,3.37,.84,.68,.56,.09,["#eedec4","#e2c7a8","#b99a7f"]);
+  a+=poly(xy(5.72,3.46,.935,.49,.36),"#afaa8b","#f6e6ce",2);
+  a+=line([[5.98,3.90,.93],[5.98,3.90,1.18],[5.98,3.76,1.18],[5.98,3.73,1.11]],"#936e46",3);
+  a+=box(6.78,3.6,.922,.34,.32,.035,oak);
+  a+=box(5.02,3.84,1.63,2.77,.44,.075,oak);
+  a+=box(5.05,3.91,2.03,1.66,.35,.49,oak);
+  for(const x of [5.11,5.65,6.19]){
+    a+=poly(xz(x,3.898,2.09,.46,.36),"#c49b6e","#9f7250",.8)+knob([x+.39,3.89,2.17]);
+  }
+  for(let i=0;i<3;i++) a+=softEllipse([7.27,3.95,1.73+i*.032],.24,.16,"#e4c69e");
+  a+=box(7.78,3.58,0,.17,.6,.9,oak);
+  return a;
+}
+function topRooms() {
+  // The cut leaves a rear landing. The full ground floor is visible below it.
+  let art=poly(xy(.18,2.37,2.68,7.92,1.89),"#c7a979");
+  for(let y=2.52;y<4.2;y+=.29)art+=line([[.18,y,2.681],[8.1,y,2.681]],"#a18462",.65);
+  art+=poly(xz(.18,4.26,2.68,7.92,2.53),"url(#wall)");
+  art+=poly(yz(.18,2.37,2.68,1.89,2.53),"url(#wallside)");
+  art+=box(3.95,3.8,2.68,.14,.46,2.53,lime);
+  return art;
+}
+function masonry() {
+  let a=poly(yz(8.15,0,0,depth,5.29),"#9b6958");
+  for(let row=0;row<36;row++) {
+    const z=row*.146;
+    const offset=row%2 ? -.23 : 0;
+    for(let start=offset,i=0;start<depth;start+=.47,i++){
+      const y=Math.max(0,start), d=Math.min(depth,start+.47)-y;
+      if(d>0) a+=poly(yz(8.153,y,z,d,.146),mix(["#9e6654","#a67560","#b17a66","#ad725b","#966451"],row*13+i*3),"#dec2a3",.55);
+    }
+  }
+  return a;
+}
+function roof(open=false) {
+  const a=[[0,-.1,5.28],[8.24,-.1,5.28],[8.24,2.35,6.87],[0,2.35,6.87]];
+  const b=[[8.24,-.1,5.28],[8.24,2.35,6.87],[8.24,4.43,5.28]];
+  let art=poly(b,"#aa6b55",ink,1.5);
+  if (!open) art+=poly(a,"#b87358",ink,2);
+  for(let r=open ? 9 : 0;r<12;r++){
+    const at=i=>[-.1+2.45*i/12,5.28+1.59*i/12];
+    const [yf,zf]=at(r),[yb,zb]=at(r+1);
+    for(let i=0;i<26;i++){
+      const x=Math.max(0,(i-(r%2)*.5)*.33), t=Math.min(8.24,x+.33);
+      if(t<=x) continue;
+      art+=poly([[x,yf,zf],[t,yf,zf],[t,yb,zb],[x,yb,zb]],
+        mix(["#ba7359","#c78265","#aa6652","#cf8868","#bd7a60","#b06d57"],r*17+i*7),"#7a503e",.51);
+      if(i%2===0) art+=line([[x+.03,yf,zf+.016],[x+.06,yb,zb+.016]],"#e9aa7e",.66);
+    }
+  }
+  art+=box(.8,2.40,6.65,.43,.38,.68,brick);
+  art+=box(.76,2.36,7.33,.52,.45,.09,oak);
+  const eave=open ? [1.737,6.472] : [-.14,5.29];
+  art+=line([[0,...eave],[8.27,...eave]],"#ebca9c",5.6);
+  if(open) art+=line([[8.24,eave[0],eave[1]],[8.24,-.10,5.28]],"#b08c6c",1.45);
+  return art;
+}
+function frontage() {
+  let a=poly(xz(0,-.02,0,8.15,5.28),"#aa6f58");
+  for(let row=0;row<31;row++){
+    for(let j=-1;j<21;j++){
+      const x=Math.max(0,(j-(row%2)*.5)*.42), t=Math.min(8.15,(j+1-(row%2)*.5)*.42);
+      if(t>x) a+=poly(xz(x,-.024,row*.17,t-x,.17),mix(["#b37761","#ac6f59","#b7826c","#9d6150","#bc816a"],row*11+j+1),"#dfbf9e",.62);
+    }
+  }
+  for(const [x,z,w] of [[.74,1.02,2.15],[.75,3.61,2.0],[4.7,3.61,2.13],[6.42,1.02,.99]]){
+    a+=poly(xz(x,-.03,z,w,1.21),"#c8a382",ink,1.3);
+    a+=poly(xz(x+.06,-.035,z+.065,w-.12,1.08),"#778a7a","#473f32",.88);
+    a+=poly([[x+.07,-.038,z+.08],[x+w-.07,-.038,z+.08],[x+w-.07,-.038,z+.63],[x+.17,-.038,z+.34]],"#a6b29b","none");
+    for(const t of [.06,w/2,w-.06])a+=line([[x+t,-.04,z+.065],[x+t,-.04,z+1.15]],"#eaca9c",2.8);
+    a+=box(x-.10,-.16,z-.06,w+.2,.23,.07,lime);
+  }
+  a+=poly(xz(4.51,-.03,0,1.24,2.35),"#e7bf8f",ink,1)+poly(xz(4.58,-.04,.03,1.1,2.22),"#687766",ink,1);
+  a+=poly(xz(4.69,-.045,1.50,.88,.56),"#d5bb88",ink,1);
+  a+=knob([5.51,-.05,1.04]);
+  return a;
+}
+function ground() {
+  let art=softEllipse([4.35,1.54,-.11],5.14,3.08,"#c2a98242");
+  art+=box(-.26,-.43,-.22,8.73,4.95,.19,lime);
+  for(let i=0;i<19;i++)art+=line([[i*.46-.23,-.43,-.025],[i*.46-.23,0,-.025]],"#a89271",.6);
+  art+=line([[-.23,-.18,-.02],[8.44,-.18,-.02]],"#a89271",.7);
+  return art;
+}
+function planting(){
+  let a="";
+  for(const [b,x] of [[0,.16],[1,7.52]]) {
+    a+=shadow([x+.22,-.25,.007],.41,.13);
+    for(let i=0;i<42;i++) {
+      const px=x+(i*13%37)*.018, py=-.39+(i*7%13)*.027;
+      const z=.12+(i*17%41)*.012;
+      const reach=Math.sin(i*1.3)*.17;
+      a+=line([[px,py,0],[px+reach*.52,py,z*.57],[px+reach,py,z]],mix(["#7a8a53","#667b4d","#7a874f"],i),.83);
+      if(i%4===0) {
+        for(let petal=0;petal<5;petal++){
+          const angle=petal*Math.PI*2/5;
+          a+=softEllipse([px+reach+.027*Math.cos(angle),py,z+.027*Math.sin(angle)],.034,.022,
+            mix(b===0?["#d6a091","#ba7f78","#e1b4a0"]:["#e1d1a0","#d5b47b","#ead7ac"],petal+i));
+        }
+      } else {
+        a+=poly([[px+reach*.55,py,z*.58],[px+reach,py-.07,z*.83],[px+reach*1.25,py,z],[px+reach,py+.07,z*.83]],
+          mix(["#798350","#9da474","#849067","#a1a77a"],i),"#6e754e",.4);
+      }
+    }
+  }
+  return a;
+}
+const livingArt=living();
+const kitchenArt=kitchen();
+const downstairs=livingArt+kitchenArt+box(4.16,3.96,0,.105,.28,2.62,lime);
+const cut=ground()+masonry()+downstairs+topRooms()+
+  box(0,2.36,2.60,8.18,.15,.095,lime)+box(0,2.36,5.20,8.18,.17,.12,lime)+roof(true)+planting();
+const closed=ground()+masonry()+frontage()+roof()+planting();
+const defs=`<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6e4c6"/><stop offset="1" stop-color="#d7b790"/></linearGradient>
+<linearGradient id="wallside" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7e9d0"/><stop offset="1" stop-color="#e8cba6"/></linearGradient>
+<filter id="paper"><feTurbulence baseFrequency=".72" numOctaves="3" seed="12" type="fractalNoise"/><feColorMatrix type="saturate" values="0"/></filter>
+</defs>`;
+function svg(content,[x1,y1,x2,y2]=[0,0,1000,1000],ratio=2.5) {
+  const width=x2-x1, height=y2-y1;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(width*ratio)}" height="${Math.round(height*ratio)}" viewBox="${x1} ${y1} ${width} ${height}">
+  ${defs}<path fill="#f6efdf" d="M${x1} ${y1}h${width}v${height}h-${width}Z"/>${content}
+  <path fill="#b79974" d="M${x1} ${y1}h${width}v${height}h-${width}Z" filter="url(#paper)" opacity=".14" style="mix-blend-mode:multiply"/></svg>`;
+}
+function floorCorners(x,w) {return xy(x,0,0,w,depth);}
+const cameraModel={version:1,rooms:{}};
+const landmarks={version:1,rooms:{}};
+for (const [kind,scene] of Object.entries(room)) {
+  const {x,width,plant,cat,target,places,objects}=scene;
+  const right=x+width;
+  const visible = [
+    [x,0,0],[right,0,0],[right,4.26,0],[right,4.26,2.62],
+    [right,2.36,2.62],[x,2.36,2.62],
+    ...(kind==="woonkamer" ? [[x,0,2.62]] : [[x,4.26,2.62],[x,4.26,0]]),
+  ];
+  const extents=bounds(visible,10);
+  const [x1,y1,x2,y2]=extents;
+  const raw=kind==="woonkamer"?livingArt:kitchenArt;
+  // These are the exact same authored paths in both exports. Omit the other room
+  // and the wall in front of the cropped one, without changing the camera.
+  save(kind+".svg",svg(raw,extents));
+  const floors=kind==="woonkamer" ? [[.18,0,0],[4.18,0,0],[4.18,3.03,0],[1.47,3.03,0],[1.47,3.66,0],[.18,3.66,0]] :
+    [[4.28,0,0],[8.1,0,0],[8.1,3.33,0],[4.28,3.33,0]];
+  const rugOutline=kind==="woonkamer"?outline(xy(1.31,.84,0,2.63,2.26)):undefined;
+  const materials=kind==="woonkamer" ?
+    {zitbank:{panel:outline(xy(1.76,3.09,.562,1.56,.63)),grain:trace([[1.82,3.12,.565],[3.23,3.12,.565]]),color:"#bac3a2",opacity:.31}} :
+    {vaatwasser:{panel:outline(xz(4.59,3.32,.2,.62,.5)),grain:trace([[4.65,3.31,.7],[5.14,3.31,.7]]),color:"#9ca186",opacity:.46},
+      aanrecht:{panel:outline(xy(6.33,3.34,.922,1.4,.77)),grain:trace([[6.53,3.40,.926],[7.62,3.40,.926]]),color:"#e4b789",opacity:.46}};
+  const mapped=points=>Object.fromEntries(Object.entries(points).map(([id,point])=>[id,percent(point)]));
+  cameraModel.rooms[kind]={
+    frame:[x1/10,y1/10,(x2-x1)/10,(y2-y1)/10],
+    detail:{asset:"proefwoning-"+kind,width:Math.round((x2-x1)*2.5),height:Math.round((y2-y1)*2.5)},
+    target:percent(target),plant:percent(plant),cat:cat&&percent(cat),visible:visible.map(percent),
+    places:mapped(places),objects:mapped(objects),
+    glass:kind==="woonkamer"?yz(.218,2.55,1.08,1.17,.84).map(percent):[],
+    floor:outline(floors),rug:rugOutline,materials,
+  };
+  landmarks.rooms[kind]={floor:floorCorners(x,width),plant,cat,objects};
+}
+save("open.svg",svg(cut));
+save("gesloten.svg",svg(closed));
+save("silhouet.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1000 1000">${closed.replaceAll("url(#wall)","#000")}</svg>`);
+save("camera.json",JSON.stringify(cameraModel,null,2)+"\n");
+save("meetpunten.json",JSON.stringify(landmarks,null,2)+"\n");

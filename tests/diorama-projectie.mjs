@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {axes, camera, depth, percent, room} from "../art/projectie.mjs";
+const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),"utf8"));
+const survey=read("../art/warme-woning-meetpunten.json");
+const catalogue=read("../web/proefwoning-camera.json").rooms;
+
+export function verifyCamera() {
+  const [horizontal, vertical] = [0,1].map(axis=>axes.map(vector=>vector[axis]));
+  const dot = (a,b)=>a.reduce((total,item,i)=>total+item*b[i],0);
+  assert.ok(Math.abs(dot(horizontal,horizontal)-1)<1e-12);
+  assert.ok(Math.abs(dot(vertical,vertical)-1)<1e-12);
+  assert.ok(Math.abs(dot(horizontal,vertical))<1e-12);
+  for (const point of survey.series) {
+    const projected=percent(point.world).map(value=>value*survey.referenceWidth/100);
+    for(const state of ["open","closed"]) {
+      const observed=point[state];
+      if (!observed) continue;
+      const error=Math.hypot(observed[0]-projected[0],observed[1]-projected[1]);
+      assert.ok(error<=14,`${point.name} (${state}): ${error.toFixed(1)} px afwijking bij ${survey.referenceWidth}px`);
+    }
+  }
+  for(const [kind,model] of Object.entries(room)) {
+    const scene=catalogue[kind];
+    assert.deepEqual(scene.plant,percent(model.plant));
+    assert.deepEqual(scene.objects,Object.fromEntries(Object.entries(model.objects).map(([id,p])=>[id,percent(p)])));
+    if (model.cat) assert.deepEqual(scene.cat,percent(model.cat));
+    assert.ok(scene.detail.width>=640 && scene.detail.width/camera.canvas<1);
+  }
+}
+
+export async function addGeometryGrid(node,kind) {
+  const lines=[];
+  const markers=[];
+  for(const [name,model] of Object.entries(room)) {
+    if (kind && kind!==name) continue;
+    const end=model.x+model.width;
+    for(let x=model.x;x<end+.01;x+=.5) lines.push([[x,0,0],[x,depth,0]]);
+    for(let y=0;y<=depth;y+=.5) lines.push([[model.x,y,0],[end,y,0]]);
+    lines.push([[model.x,depth,0],[model.x,depth,2.62]]);
+    markers.push(model.plant,...Object.values(model.places),...Object.values(model.objects));
+    if(model.cat) markers.push(model.cat);
+  }
+  return node.evaluate((container,{frame,grid,points})=>{
+    const ns="http://www.w3.org/2000/svg";
+    const overlay=document.createElementNS(ns,"svg");
+    overlay.dataset.projectionDebug="";
+    overlay.setAttribute("viewBox",frame.join(" "));
+    overlay.setAttribute("aria-hidden","true");
+    overlay.setAttribute("style","position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:9");
+    for(const [from,to] of grid){
+      const line=document.createElementNS(ns,"path");
+      line.setAttribute("d",`M${from.join(" ")}L${to.join(" ")}`);
+      line.setAttribute("stroke","#107796");
+      line.setAttribute("stroke-width",".15");
+      line.setAttribute("opacity",".68");
+      overlay.append(line);
+    }
+    for(const [x,y] of points){
+      const marker=document.createElementNS(ns,"circle");
+      marker.setAttribute("cx",x);
+      marker.setAttribute("cy",y);
+      marker.setAttribute("r",".4");
+      marker.setAttribute("fill","#f3d586");
+      marker.setAttribute("stroke","#18364d");
+      marker.setAttribute("stroke-width",".13");
+      overlay.append(marker);
+    }
+    container.append(overlay);
+  },{frame:kind?catalogue[kind].frame:[0,0,100,100],grid:lines.map(line=>line.map(percent)),points:markers.map(percent)});
+}

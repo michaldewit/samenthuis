@@ -1299,7 +1299,7 @@ function App() {
               </Suspense></Sheet>
             )}
             {sheet === "shop" && state.garden?.Visible && state.garden.Shop && (
-              <Sheet back={()=>open("sill")} title="Tuincentrum" close={close} message={message}><Suspense fallback={<p role="status">Tuincentrum openen…</p>}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend} rooms={taskRooms} masterRooms={masterRooms}/></Suspense></Sheet>
+              <Sheet back={()=>open("sill")} cancel={()=>open("sill")} backOnly title="Tuincentrum" close={close} message={message}><Suspense fallback={<p role="status">Tuincentrum openen…</p>}><GardenShop shop={state.garden.Shop} seat={state.garden.Seat} tend={tend} rooms={taskRooms} masterRooms={masterRooms}/></Suspense></Sheet>
             )}
             {sheet === "realPlants" && state.garden?.Visible && state.garden.Shop && (
               <Sheet back={fromGarden ? ()=>open(fromGarden) : undefined} title="Echte planten" close={close} message={message}><Suspense fallback={<p role="status">Planten openen…</p>}><RealPlants shop={state.garden.Shop} today={state.today} tend={tend} photo={photo}/></Suspense></Sheet>

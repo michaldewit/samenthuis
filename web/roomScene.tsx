@@ -164,8 +164,12 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
     const occupant = house?.Objects.find(item=>item.Slot===place.id);
     const name = occupant?.Name || place.label;
     const available = !move || (!stale && destinations.some(target=>target.id===place.id));
+    const imageStyle = onImage ? position(place.point!) : undefined;
+    if (imageStyle && camera && artSize.width>0) {
+      Object.assign(imageStyle,{"--room-prop-size":artSize.width*4.4/camera.frame[2]+"px"});
+    }
     return <button key={place.id} type="button" className={onImage ? "roomPlant" : undefined} data-placed={!!occupant}
-      style={onImage ? position(place.point!) : undefined} aria-label={name} disabled={!available}
+      style={imageStyle} aria-label={name} disabled={!available}
       aria-description={occupant ? place.label : undefined}
       aria-expanded={move ? undefined : selectedPlaceId===place.id} aria-pressed={move ? move.destination===place.id : undefined} onClick={()=>togglePlace(place.id)}>
       {onImage ? occupant && garden ? <PhysicalWindowObject garden={garden} object={occupant} painted={!!camera}/> :
@@ -328,7 +332,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
         if (!garden) return null;
         const camera = pilot.id==="proefwoning" ? proefwoningCamera(room.kind) : undefined;
         if (camera) {
-          const anchors = [{id:room.windowSlot,point:camera.plant},
+          const anchors = [{id:room.windowSlot,point:camera.cutawayPlant ?? camera.plant},
             ...(room.places ?? []).map(place=>({id:place.id,point:camera.places[place.anchor]}))];
           return anchors.map(({id,point})=>{
             const item = id && windowItems.get(id);

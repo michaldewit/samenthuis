@@ -52,6 +52,9 @@ for (const [kind,camera] of Object.entries(master.rooms)) {
   const [x,y,width,height] = camera.frame;
   const inside = value => point(value) && value[0]>x && value[0]<x+width && value[1]>y && value[1]<y+height;
   const detail = camera.detail;
+  if (camera.overview && ![480,880].every(size=>artwork.includes(`/scenes/${camera.overview}-${size}.webp`))) {
+    throw new Error("Casco voor kameruitsnede ontbreekt: "+kind);
+  }
   if (detail && (detail.asset!==`proefwoning-${kind}` ||
       !Number.isInteger(detail.width) || detail.width<640 ||
       !Number.isInteger(detail.height) || detail.height<=0 ||
@@ -62,6 +65,8 @@ for (const [kind,camera] of Object.entries(master.rooms)) {
   if (camera.frame.length!==4 || camera.frame.some(value=>!Number.isFinite(value) || value<=0) ||
       x+width>100 || y+height>100 ||
       (camera.cat && !inside(camera.cat)) ||
+      (camera.cutawayPlant && !point(camera.cutawayPlant)) ||
+      (camera.visible && (camera.visible.length<3 || !camera.visible.every(inside))) ||
       ![camera.target,camera.plant,...camera.glass,...Object.values(camera.objects),...Object.values(camera.places)].every(inside) ||
       Object.keys(camera.places).some(id=>!roomCatalogue.physicalPlaces.some(place=>place.id===id && place.kinds.includes(kind))) ||
       Object.entries(camera.materials ?? {}).some(([id,layer])=>!Object.hasOwn(camera.objects,id) ||

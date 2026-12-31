@@ -9,6 +9,9 @@ type RoomCamera = {
   target: Point;
   plant: Point;
   cat?: Point;
+  cutawayPlant?: Point;
+  overview?: string;
+  visible?: readonly Point[];
   detail?: {asset:string; width:number; height:number};
   places: Readonly<Record<string, Point>>;
   objects: Readonly<Record<string, Point>>;
@@ -32,17 +35,20 @@ export function RoomCrop({camera,onError,sizes="(max-width: 640px) calc(100vw - 
   const [lowOverview, setLowOverview] = useState(false);
   const [left,top,width,height] = camera.frame;
   const detail = camera.detail?.asset !== failedDetail ? camera.detail : undefined;
+  const clip = camera.visible && "polygon("+camera.visible.map(point=>roomPoint(camera,point).map(n=>n+"%").join(" ")).join(",")+")";
   return <div className="roomCrop" style={{aspectRatio:width+"/"+height}} data-shared-camera>
-    {detail ? <img key={detail.asset} className="roomCropDetail"
+    <div className="roomCropInk" style={{clipPath:clip}}>
+      {detail ? <img key={detail.asset} className="roomCropDetail"
       src={`/scenes/${detail.asset}-480.webp`}
       srcSet={`/scenes/${detail.asset}-480.webp 480w, /scenes/${detail.asset}-${detail.width}.webp ${detail.width}w`}
       sizes={sizes} width={detail.width} height={detail.height} alt="" onError={()=>setFailedDetail(detail.asset)}/>
     : <img key={lowOverview ? "overview-480" : "overview-880"}
-      src={`/scenes/proefwoning-open-${lowOverview ? 480 : 880}.webp`} alt=""
+      src={`/scenes/${camera.overview ?? "proefwoning-open"}-${lowOverview ? 480 : 880}.webp`} alt=""
       onError={lowOverview ? onError : ()=>setLowOverview(true)} style={{
       width:10000/width+"%", height:"auto", maxWidth:"none",
       position:"absolute", left:-100*left/width+"%", top:-100*top/height+"%",
     }}/>}
+    </div>
   </div>;
 }
 
@@ -53,7 +59,7 @@ export function MasterFinish({room, materials=[]}: {
 }) {
   const pattern = useId();
   const style = interiorID(useContext(Neighbourhood)?.facade);
-  const visible = room ? [room] : Object.values(cameras.rooms) as RoomCamera[];
+  const visible = room ? [room] : (Object.values(cameras.rooms) as RoomCamera[]).filter(camera=>!camera.overview);
   return <svg className="masterFinish" viewBox={room?.frame.join(" ") ?? "0 0 100 100"}
     aria-hidden="true" data-room-interior={style} preserveAspectRatio="none">
     <defs><pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="matrix(.4 .065 -.16 .23 0 0)">

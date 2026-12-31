@@ -55,6 +55,8 @@
   mix-blend-mode:screen;
 }
 .roomCrop { position:relative; overflow:hidden; border-radius:1rem; }
+.roomCrop:has(.roomCropInk[style*="polygon"]) { background:#f5eedf; }
+.roomCropInk { position:absolute; inset:0; }
 .roomCrop .roomCropDetail { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; }
 .masterFinish { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .dollhouse[data-shell="proefwoning"] { width:min(100%, 46rem); }
@@ -72,6 +74,7 @@
 .roomSceneArt:has(.roomCrop) .roomPlant[data-placed=true]::before { top:calc(50% - 2px); bottom:auto; }
 .roomSceneArt:has(.roomCrop) .roomPlant[data-placed=true] svg {
   position:absolute; left:50%; bottom:calc(50% - 2px); translate:-50% 0;
+  width:var(--room-prop-size, 43px); height:auto;
 }
 .masterProp svg { position:relative; }
 .decorPreviewRoom {
@@ -85,7 +88,7 @@
 .paintingPreview .dioramaDecorSprite {
   display:block; width:100%; height:auto; border-radius:0;
 }
-.roomSceneArt .roomPlant .dioramaDecorSprite { width:36px; }
+.roomSceneArt .roomPlant .dioramaDecorSprite { width:var(--room-prop-size, 36px); }
 .roomSceneArt .roomPlant .dioramaDecorSprite {
   position:absolute; left:50%; bottom:calc(50% - 2px); translate:-50% 0;
 }
