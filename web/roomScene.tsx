@@ -18,7 +18,7 @@ import type { House, HouseObject } from "./house";
 import { PaintedRoom, placementPoints, roomArt, RoomFinish } from "./paintedRoom";
 import { Cutaway, LivingFinish } from "./cutaway";
 import { canPlace } from "./placement";
-import { MasterFinish, RoomCrop, proefwoningCamera, roomPoint } from "./proefwoning";
+import { completeRoom, MasterFinish, RoomCrop, proefwoningCamera, roomPoint } from "./proefwoning";
 import "./roomScene.css";
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
@@ -104,7 +104,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const moveButton = useRef<HTMLButtonElement>(null);
   const light = useLight();
   const {asset,scene} = roomArt(room.kind);
-  const camera = proefwoningCamera(masterCamera ?? "");
+  const camera = completeRoom(proefwoningCamera(masterCamera ?? ""));
   const livingShell = paintedPilot && !camera && room.kind==="woonkamer";
   const source = livingShell ? {...scene,glass:"polygon(10% 32%,20% 37%,20% 66%,10% 70%)",plant:[18,69],
     points:{zitbank:[47,80],salontafel:[56,83],eettafel:[65,78]}} : scene;

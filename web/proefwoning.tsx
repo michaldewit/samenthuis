@@ -14,6 +14,8 @@ type RoomCamera = {
   visible?: readonly Point[];
   structure?: readonly Point[];
   detail?: {asset:string; width:number; height:number};
+  full?: {frame:Point;detail:{asset:string;width:number;height:number}};
+  unmask?: boolean;
   places: Readonly<Record<string, Point>>;
   objects: Readonly<Record<string, Point>>;
   glass: readonly Point[];
@@ -23,6 +25,8 @@ type RoomCamera = {
 };
 const rooms: Readonly<Record<string,RoomCamera | undefined>> = cameras.rooms;
 export const proefwoningCamera = (kind: string) => rooms[kind];
+export const completeRoom = (camera?:RoomCamera): RoomCamera | undefined =>
+  camera?.full ? {...camera,...camera.full,unmask:true} : camera;
 
 export function roomPoint(camera: RoomCamera, [x,y]: Point): number[] {
   const [left, top, width, height] = camera.frame;
@@ -36,7 +40,9 @@ export function RoomCrop({camera,onError,sizes="(max-width: 640px) calc(100vw - 
   const [lowOverview, setLowOverview] = useState(false);
   const [left,top,width,height] = camera.frame;
   const detail = camera.detail?.asset !== failedDetail ? camera.detail : undefined;
-  const clip = camera.visible && "polygon("+camera.visible.map(point=>roomPoint(camera,point).map(n=>n+"%").join(" ")).join(",")+")";
+  const clip = (!camera.unmask || !detail) && camera.visible
+    ? "polygon("+camera.visible.map(point=>roomPoint(camera,point).map(n=>n+"%").join(" ")).join(",")+")"
+    : undefined;
   return <div className="roomCrop" style={{aspectRatio:width+"/"+height}} data-shared-camera>
     <div className="roomCropInk" style={{clipPath:clip}}>
       {detail ? <img key={detail.asset} className="roomCropDetail"

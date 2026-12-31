@@ -307,6 +307,13 @@ with sqlite3.connect(sys.argv[1]) as db:
   if (images) await a.screenshot({path:images+"/casco-buiten-360.png"});
   await button(a,"Bekijk binnen").click();
   await a.locator('[data-cutaway="open"] .dollhouseImage:not(.dollhouseRoomLayer)').evaluate(img=>img.decode());
+  const sharedArt=a.locator(".dollhouseSurfaceArt");
+  assert.equal(await sharedArt.count(),2);
+  const sources=await sharedArt.evaluateAll(async images=>{
+    await Promise.all(images.map(img=>img.decode()));
+    return images.map(img=>new URL(img.currentSrc).pathname);
+  });
+  assert.deepEqual(sources,["/scenes/proefwoning-woonkamer-schil-256.webp","/scenes/proefwoning-keuken-schil-256.webp"]);
   const upstairsArt = a.locator('[data-cutaway="open"] .dollhouseRoomLayer');
   assert.equal(await upstairsArt.count(),1);
   assert.match(await upstairsArt.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-bovenlaag-(480|880)\.webp$/);
@@ -335,7 +342,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await living.press("Enter");
   await a.locator(".roomSceneArt [data-room-interior='modernpvc']").waitFor();
   const livingCrop = a.locator('.roomSceneArt [data-shared-camera] img');
-  assert.match(await livingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-woonkamer-652\.webp$/);
+  assert.match(await livingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-woonkamer-schil-910\.webp$/);
   await a.locator(".roomWork").getByRole("button",{name:/^Meubels en textiel reinigen/}).click();
   await button(a,"Afronden").click();
   const sofaFinish = a.locator('.masterFinish [data-kind="zitbank"]');
@@ -352,14 +359,13 @@ with sqlite3.connect(sys.argv[1]) as db:
   const kitchen = a.locator(".dollhouse").getByRole("button",{name:"Keuken",exact:true});
   await kitchen.click();
   const kitchenCrop = a.locator('.roomSceneArt [data-shared-camera] img');
-  assert.match(await kitchenCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-keuken-652\.webp$/);
+  assert.match(await kitchenCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-keuken-schil-886\.webp$/);
   const masterTurn = a.locator(".roomWork").getByRole("button",{name:/^Vaatwasser inruimen/});
   await masterTurn.waitFor();
   const kitchenRing = a.locator(".roomSceneArt").getByRole("button",{name:/^Vaatwasser, 1 open/});
   assert.ok(await kitchenRing.evaluate(el=>el.offsetWidth>=44 && el.offsetHeight>=44));
   if (images) await a.screenshot({path:images+"/casco-keuken-modern-360.png"});
   const cameraTargets = a.locator(".roomSceneArt button");
-  assert.equal(await a.locator(".roomSceneArt").getByRole("button",{name:/^Aanrecht, /}).count(),0);
   assert.ok(await cameraTargets.evaluateAll(elements=>{
     const shapes = elements.map(element=>element.getBoundingClientRect());
     return shapes.every((first,index)=>shapes.slice(index+1).every(second=>

@@ -3,7 +3,7 @@ import { DecorIcon } from "./decorArt";
 import { DioramaDecor } from "./dioramaDecor";
 import { RoomFinish, PaintedRoom, roomArt, placementPoints } from "./paintedRoom";
 import catalogue from "../data/planten-en-decor.json";
-import { MasterFinish, RoomCrop, proefwoningCamera, roomPoint } from "./proefwoning";
+import { completeRoom, MasterFinish, RoomCrop, proefwoningCamera, roomPoint } from "./proefwoning";
 import type { PhysicalRoom } from "./features/task-object";
 export { DecorIcon } from "./decorArt";
 import type { Tend } from "./features/growth";
@@ -34,7 +34,7 @@ function decorPreviews(rooms: readonly PhysicalRoom[], offer: Shop["Catalogue"][
     const {asset,scene} = roomArt(room.kind);
     const place = window ? undefined : room.places?.find(item=>!!item.floor===floor);
     if (!scene || (!place && (floor || !room.windowSlot))) return [];
-    const camera = proefwoningCamera(masterRooms.get(room.id) ?? "");
+    const camera = completeRoom(proefwoningCamera(masterRooms.get(room.id) ?? ""));
     const point = camera
       ? (place ? camera.places[place.anchor] : camera.plant)
       : (place ? placementPoints[place.anchor] : scene.plant);
