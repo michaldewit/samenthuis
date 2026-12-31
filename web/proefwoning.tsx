@@ -77,7 +77,7 @@ export function MasterFinish({room, kinds=[], materials=[]}: {
     </pattern></defs>
     {visible.map((camera,i)=><g key={i}>
       {style==="modernpvc" && <path d={camera.rug ? camera.floor+" "+camera.rug : camera.floor}
-        fillRule="evenodd" fill={`url(#${pattern})`} opacity=".8"/>}
+        fillRule="evenodd" fill={`url(#${pattern})`} opacity={camera.structure ? ".34" : ".8"}/>}
       {style!=="basis" && style!=="modernpvc" && camera.rug && <path d={camera.rug}
         fill={interiors[style].fabric} opacity=".27" style={{mixBlendMode:"multiply"}}/>}
     </g>)}

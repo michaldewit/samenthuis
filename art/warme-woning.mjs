@@ -342,7 +342,7 @@ for(const [kind,{x,width,plant,target,objects}] of Object.entries(upperRooms)) {
   const detailTop=xy(x,front,4.86,width,rear-front);
   const visible=kind==="slaapkamer"
     ? [...tile.slice(0,3),detailTop[1],detailTop[0]]
-    : [...tile.slice(0,3),[x+width,rear,4.15],detailTop[1],detailTop[3],tile[3]];
+    : [...tile.slice(0,3),[x+width,rear,4.15],[8.24,-.10,5.23],[x,rear,4.20],tile[3]];
   const [x1,y1,x2,y2]=bounds([...structure,...visible],10);
   const walking=kind==="slaapkamer" ? xy(3.11,front,floor,.99,.30) : xy(4.31,front,floor,.89,1.28);
   cameraModel.rooms[kind]={
