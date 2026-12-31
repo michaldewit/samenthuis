@@ -47,7 +47,7 @@ export async function addGeometryGrid(node,kind) {
     overlay.dataset.projectionDebug="";
     overlay.setAttribute("viewBox",frame.join(" "));
     overlay.setAttribute("aria-hidden","true");
-    overlay.setAttribute("style","position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:9");
+    Object.assign(overlay.style,{position:"absolute",inset:"0",width:"100%",height:"100%",pointerEvents:"none",zIndex:"9"});
     for(const [from,to] of grid){
       const line=document.createElementNS(ns,"path");
       line.setAttribute("d",`M${from.join(" ")}L${to.join(" ")}`);
@@ -66,6 +66,10 @@ export async function addGeometryGrid(node,kind) {
       marker.setAttribute("stroke-width",".13");
       overlay.append(marker);
     }
+    const height=container.getBoundingClientRect().height;
     container.append(overlay);
+    if (getComputedStyle(overlay).position!=="absolute" || Math.abs(height-container.getBoundingClientRect().height)>.5) {
+      throw new Error("Het tijdelijke raster verandert het getoonde kader");
+    }
   },{frame:kind?catalogue[kind].frame:[0,0,100,100],grid:lines.map(line=>line.map(percent)),points:markers.map(percent)});
 }

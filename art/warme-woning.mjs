@@ -266,7 +266,7 @@ for (const [kind,scene] of Object.entries(room)) {
     [x,front,0],[right,front,0],[right,4.26,0],
     ...(kind==="keuken" ? [[right,4.26,2.1]] : []),
     [right,2.36,2.56],[x,2.36,2.56],
-    ...(kind==="woonkamer" ? [[x,0,2.62]] : [[x,4.26,0]]),
+    ...(kind==="woonkamer" ? [[x,0,2.62]] : [[x,2.36,0]]),
   ];
   const extents=bounds(visible,10);
   const [x1,y1,x2,y2]=extents;
