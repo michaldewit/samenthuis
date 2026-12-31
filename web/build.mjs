@@ -67,6 +67,7 @@ for (const [kind,camera] of Object.entries(master.rooms)) {
       (camera.cat && !inside(camera.cat)) ||
       (camera.cutawayPlant && !point(camera.cutawayPlant)) ||
       (camera.visible && (camera.visible.length<3 || !camera.visible.every(inside))) ||
+      (camera.structure && (!camera.overview || !camera.structure.every(inside))) ||
       ![camera.target,camera.plant,...camera.glass,...Object.values(camera.objects),...Object.values(camera.places)].every(inside) ||
       Object.keys(camera.places).some(id=>!roomCatalogue.physicalPlaces.some(place=>place.id===id && place.kinds.includes(kind))) ||
       Object.entries(camera.materials ?? {}).some(([id,layer])=>!Object.hasOwn(camera.objects,id) ||

@@ -1,6 +1,6 @@
 import {mkdirSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {project, percent, outline, trace, round, room, depth, bounds} from "./projectie.mjs";
+import {project, percent, outline, trace, round, room, upperRooms, depth, bounds} from "./projectie.mjs";
 
 const out=process.argv[2];
 if (!out) throw new Error("Geef een map voor beeldplaat, uitsneden en meetpunten.");
@@ -153,6 +153,45 @@ function topRooms() {
   art+=box(3.95,3.8,2.68,.14,.46,2.53,lime);
   return art;
 }
+function bedroom() {
+  const floor=2.69;
+  let a=shadow([1.7,3.36,floor],1.3,.76);
+  a+=rug(.63,2.53,floor+.012,2.5,1.40);
+  for(const p of [[.91,2.86],[2.83,2.86],[.91,3.88],[2.83,3.88]]) {
+    a+=box(...p,floor,.075,.075,.17,oak);
+  }
+  a+=box(.81,2.76,floor+.16,2.22,1.27,.23,oak);
+  a+=box(.85,2.78,floor+.38,2.14,1.21,.16,linen);
+  a+=box(.8,2.76,floor+.15,.14,1.27,.79,oak);
+  a+=box(.96,3.50,floor+.54,.53,.38,.11,linen);
+  a+=box(.95,2.92,floor+.54,.54,.38,.125,linen);
+  a+=box(1.49,2.81,floor+.53,1.49,1.15,.065,["#c5b58f","#ae9469","#9f8761"]);
+  a+=poly(xy(2.53,2.80,floor+.596,.36,1.17),"#9fa98a","#737e60",.65);
+  for(let i=0;i<9;i++) {
+    const y=2.83+i*.125;
+    a+=line([[2.55,y,floor+.599],[2.87,y,floor+.599]],"#788269",.52);
+  }
+  a+=box(3.23,3.68,floor+.08,.61,.45,.61,oak);
+  for(const z of [floor+.23,floor+.45]){
+    a+=poly(xz(3.27,3.671,z,.51,.15),"#ba9267","#9b704b",.66)+knob([3.53,3.66,z+.08]);
+  }
+  a+=frame(1.84,4.233,4.18,.88,.47);
+  return a;
+}
+function landing() {
+  const floor=2.69;
+  let a=rug(4.67,2.63,floor+.012,2.63,.68);
+  a+=box(7.12,3.81,floor+.08,.69,.34,.54,oak);
+  for(const x of [5.47,6.39,7.31]) a+=box(x,2.49,floor,.075,.085,.64,oak);
+  a+=box(5.47,2.49,floor+.64,1.91,.087,.07,oak);
+  for(const x of [5.7,5.95,6.17,6.64,6.91,7.12]) a+=box(x,2.51,floor+.06,.028,.035,.59,oak);
+  a+=poly(xz(5.73,4.23,floor,.91,1.96),"#d6bd94","#9f815e",1.6);
+  a+=poly(xz(5.81,4.215,floor+.13,.74,1.75),"#e8d4aa","#ac8d61",.74);
+  a+=poly(xz(5.93,4.204,floor+.28,.49,.60),"#ddc39b","#bc9b70",.56);
+  a+=poly(xz(5.93,4.204,floor+1.03,.49,.60),"#ddc39b","#bc9b70",.56);
+  a+=knob([6.39,4.195,floor+.92]);
+  return a;
+}
 function masonry() {
   let a=poly(yz(8.15,0,0,depth,5.29),"#9b6958");
   for(let row=0;row<36;row++) {
@@ -241,8 +280,11 @@ function planting(){
 const livingArt=living();
 const kitchenArt=kitchen();
 const downstairs=livingArt+kitchenArt+box(4.16,3.96,0,.105,.28,2.62,lime);
-const cut=ground()+masonry()+downstairs+topRooms()+
-  box(0,2.36,2.60,8.18,.15,.095,lime)+box(0,2.36,5.20,8.18,.17,.12,lime)+roof(true)+planting();
+function buildCut(furnishings="") {
+  return ground()+masonry()+downstairs+topRooms()+furnishings+
+    box(0,2.36,2.60,8.18,.15,.095,lime)+box(0,2.36,5.20,8.18,.17,.12,lime)+roof(true)+planting();
+}
+const cut=buildCut();
 const closed=ground()+masonry()+frontage()+roof()+planting();
 const defs=`<defs>
 <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6e4c6"/><stop offset="1" stop-color="#d7b790"/></linearGradient>
@@ -292,7 +334,30 @@ for (const [kind,scene] of Object.entries(room)) {
   };
   landmarks.rooms[kind]={floor:floorCorners(x,width),plant,cat,objects};
 }
+for(const [kind,{x,width,plant,target,objects}] of Object.entries(upperRooms)) {
+  const front=2.36, rear=4.26, floor=2.69;
+  const tile=xy(x,front,floor,width,rear-front);
+  const top=xy(x,front,5.23,width,rear-front);
+  const structure=[...tile.slice(0,3),top[2],top[1],top[0]];
+  const detailTop=xy(x,front,4.86,width,rear-front);
+  const visible=kind==="slaapkamer"
+    ? [...tile.slice(0,3),detailTop[1],detailTop[0]]
+    : [...tile.slice(0,3),[x+width,rear,4.15],[8.24,-.10,5.23],[x,rear,4.20],tile[3]];
+  const [x1,y1,x2,y2]=bounds([...structure,...visible],10);
+  const walking=kind==="slaapkamer" ? xy(3.11,front,floor,.99,.30) : xy(4.31,front,floor,.89,1.28);
+  cameraModel.rooms[kind]={
+    frame:[x1/10,y1/10,(x2-x1)/10,(y2-y1)/10],
+    overview:"proefwoning-bovenlaag",
+    structure:structure.map(percent),visible:visible.map(percent),
+    target:percent(target),plant:percent(plant),
+    places:{},objects:Object.fromEntries(Object.entries(objects).map(([id,p])=>[id,percent(p)])),
+    glass:[],
+    floor:outline(walking),
+  };
+  landmarks.rooms[kind]={floor:tile,plant,objects};
+}
 save("open.svg",svg(cut));
+save("open-bovenlaag.svg",svg(buildCut(bedroom()+landing())));
 save("gesloten.svg",svg(closed));
 save("silhouet.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1000 1000">${closed.replaceAll("url(#wall)","#000")}</svg>`);
 save("camera.json",JSON.stringify(cameraModel,null,2)+"\n");

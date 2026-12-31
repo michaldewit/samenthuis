@@ -12,6 +12,7 @@ type RoomCamera = {
   cutawayPlant?: Point;
   overview?: string;
   visible?: readonly Point[];
+  structure?: readonly Point[];
   detail?: {asset:string; width:number; height:number};
   places: Readonly<Record<string, Point>>;
   objects: Readonly<Record<string, Point>>;
@@ -53,13 +54,17 @@ export function RoomCrop({camera,onError,sizes="(max-width: 640px) calc(100vw - 
 }
 
 // The master layer is shared by the full house and the rectangular room view.
-export function MasterFinish({room, materials=[]}: {
+export function MasterFinish({room, kinds=[], materials=[]}: {
   room?: RoomCamera;
+  kinds?: readonly string[];
   materials?: ReadonlyArray<MaterialFinish & {kind:string}>;
 }) {
   const pattern = useId();
   const style = interiorID(useContext(Neighbourhood)?.facade);
-  const visible = room ? [room] : (Object.values(cameras.rooms) as RoomCamera[]).filter(camera=>!camera.overview);
+  const visible = room ? [room] : kinds.flatMap(kind=>{
+    const camera=proefwoningCamera(kind);
+    return camera ? [camera] : [];
+  });
   return <svg className="masterFinish" viewBox={room?.frame.join(" ") ?? "0 0 100 100"}
     aria-hidden="true" data-room-interior={style} preserveAspectRatio="none">
     <defs><pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="matrix(.4 .065 -.16 .23 0 0)">
@@ -72,7 +77,7 @@ export function MasterFinish({room, materials=[]}: {
     </pattern></defs>
     {visible.map((camera,i)=><g key={i}>
       {style==="modernpvc" && <path d={camera.rug ? camera.floor+" "+camera.rug : camera.floor}
-        fillRule="evenodd" fill={`url(#${pattern})`} opacity=".8"/>}
+        fillRule="evenodd" fill={`url(#${pattern})`} opacity={camera.structure ? ".34" : ".8"}/>}
       {style!=="basis" && style!=="modernpvc" && camera.rug && <path d={camera.rug}
         fill={interiors[style].fabric} opacity=".27" style={{mixBlendMode:"multiply"}}/>}
     </g>)}

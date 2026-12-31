@@ -20,6 +20,16 @@ export const room = {
   woonkamer:{x:0.18,width:4.0,plant:[.34,2.84,1.12],cat:[2.97,1.02,0.01],target:[2.2,1.15,0],places:{kamerplank:[1.07,3.95,1.03],boekenkasthoek:[.83,.67,.01]},objects:{zitbank:[2.4,3.07,.57],salontafel:[2.6,1.93,.43]}},
   keuken:{x:4.28,width:3.82,plant:[7.42,3.32,.92],target:[6.13,1.05,0],places:{keukenrek:[7.68,4.06,1.67]},objects:{vaatwasser:[4.96,3.38,.47],aanrecht:[6.9,3.43,.92],gootsteen:[5.91,3.49,.92]}},
 };
+export const upperRooms = {
+  slaapkamer:{
+    x:.18,width:3.98,plant:[3.56,3.83,3.39],target:[2.44,3.1,3.28],
+    objects:{bed:[2.18,3.26,3.285],nachtkast:[3.59,3.68,3.12]},
+  },
+  hal:{
+    x:4.16,width:3.94,plant:[7.5,3.98,3.31],target:[5.21,3.15,2.70],
+    objects:{deurmat:[5.14,2.98,2.704]},
+  },
+};
 export const depth = 4.3;
 export const bounds = (points, padding=0) => {
   const projected = points.map(project);
