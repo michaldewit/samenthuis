@@ -48,14 +48,15 @@ const point = value => Array.isArray(value) && value.length === 2 &&
   value.every(coordinate => Number.isFinite(coordinate) && coordinate > 0 && coordinate < 100);
 const master = JSON.parse(readFileSync("proefwoning-camera.json", "utf8"));
 if (master.version!==1) throw new Error("Onbekende versie van de woningcamera");
-for (const [kind,camera] of Object.entries(master.rooms)) {
+for (const [key,camera] of Object.entries(master.rooms)) {
+  const kind = camera.kind ?? key;
   const [x,y,width,height] = camera.frame;
   const inside = value => point(value) && value[0]>x && value[0]<x+width && value[1]>y && value[1]<y+height;
   const detail = camera.detail;
   if (camera.overview && ![480,880].every(size=>artwork.includes(`/scenes/${camera.overview}-${size}.webp`))) {
     throw new Error("Casco voor kameruitsnede ontbreekt: "+kind);
   }
-  if (detail && (detail.asset!==`proefwoning-${kind}` ||
+  if (detail && ((!detail.asset.match(/^[a-z]+(?:-[a-z0-9]+)+$/) || !detail.asset.endsWith(`-${kind}`)) ||
       !Number.isInteger(detail.width) || detail.width<640 ||
       !Number.isInteger(detail.height) || detail.height<=0 ||
       Math.abs(detail.width/detail.height-width/height)>.005 ||

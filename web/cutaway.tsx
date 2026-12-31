@@ -5,7 +5,7 @@ import { SceneWeather } from "./sceneWeather";
 import { warmFacade } from "./warmFacade";
 import { SceneTabby } from "./tabby";
 import { MasterFinish, proefwoningCamera } from "./proefwoning";
-import { proefwoningRoomKinds, type HouseProjection, type PaintedHouse } from "./houseProjection";
+import { paintedSection, type HouseProjection, type PaintedHouse } from "./houseProjection";
 import type { LayoutRoom } from "./features/household-layout";
 
 const furnishings: Readonly<Record<string,string>> = {
@@ -59,15 +59,10 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
   const floor = useId();
   const state = open ? "open" : "gesloten";
   const sources = `/scenes/${shell.id}-${state}`;
-  const master = shell.id==="proefwoning";
-  // The painted stair bay only opens a real landing on this floor.
-  const section = model.floors.flatMap(({windows,level:physicalLevel}, level)=>{
-    const projected = master ? proefwoningRoomKinds[level].map(kind=>
-      model.rooms.find(room=>room.kind===kind && room.level===physicalLevel)) : windows.slice(0,shell.left.length);
-    return projected.flatMap((room,column)=>room && indoor.has(room.kind) ? [{room,column,level}] : []);
-  });
-  const catRoom = cat && section.find(({room})=>room.kind==="woonkamer");
-  const catCamera = catRoom && master ? proefwoningCamera(catRoom.room.kind) : undefined;
+  const section = paintedSection(shell,model).filter(({room})=>indoor.has(room.kind));
+  const master = section.some(({key})=>key);
+  const catRoom = cat && (section.find(({key})=>proefwoningCamera(key ?? "")?.cat) ?? section.find(({room})=>room.kind==="woonkamer"));
+  const catCamera = catRoom ? proefwoningCamera(catRoom.key ?? "") : undefined;
   const catPoint = catCamera?.cat;
   return <div className="dollhouse" data-cutaway={state} data-diorama-light={light} data-shell={shell.id} data-cutaway-levels={shell.levels} data-room-interior={style}>
     <img key={state} className="dollhouseImage" src={sources+"-480.webp"}
@@ -79,8 +74,8 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
         <span key={`${x}:${y}`} style={{left:x+"%",top:y+"%",width:width+"%",height:height+"%"}}/>)}
     </div>}
     {open ? <>
-      {master && section.map(({room})=>{
-        const camera=proefwoningCamera(room.kind);
+      {master && section.map(({room,key})=>{
+        const camera=proefwoningCamera(key ?? "");
         if (!camera?.structure || !camera.overview) return null;
         const path=`/scenes/${camera.overview}`;
         const mask="polygon("+camera.structure.map(point=>point.map(n=>n+"%").join(" ")).join(",")+")";
@@ -89,7 +84,7 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
           sizes="(max-width: 540px) 100vw, 600px" style={{clipPath:mask}}
           onError={event=>{event.currentTarget.style.visibility="hidden";}}/>;
       })}
-      {master ? <MasterFinish kinds={section.map(({room})=>room.kind)} materials={materials}/> : <svg className="dollhouseLayers" viewBox="0 0 100 100" aria-hidden="true">
+      {master ? <MasterFinish kinds={section.flatMap(({key})=>key ? [key] : [])} materials={materials}/> : <svg className="dollhouseLayers" viewBox="0 0 100 100" aria-hidden="true">
         {modern && <FloorPattern id={floor}/>}
         {section.map(({room,column,level})=>{
           const x = shell.left[column];
@@ -108,22 +103,22 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
           </g>;
         })}
       </svg>}
-      {catRoom && <div className="dollhouseCat" style={{
+      {catRoom && <div className="dollhouseCat" data-shared={!!catPoint} style={{
         left:(catPoint?.[0] ?? shell.left[catRoom.column]+7)+"%",
         top:(catPoint?.[1] ?? shell.top[catRoom.level]+22)+"%",
         width:catCamera ? catCamera.frame[2]*.088+"%" : undefined,
       }}>
         <SceneTabby/>
       </div>}
-      {section.map(({room,column,level})=>{
-        const target = master ? proefwoningCamera(room.kind)?.target : undefined;
+      {section.map(({room,column,level,key})=>{
+        const target = proefwoningCamera(key ?? "")?.target;
         return <div key={room.id} className="dollhouseAnchor"
         style={{left:(target?.[0] ?? shell.targetX[column])+"%",top:(target?.[1] ?? shell.targetY[level])+"%"}}>
-        {!master && plant(room)}
+        {!key && plant(room)}
         <button className="dollhouseTarget" data-room-progress={progress(room.id)}
           type="button" aria-label={room.name} aria-description={progress(room.id)==="confirmed"?"Beurt afgerond":undefined} onClick={()=>onRoom(room.id)}><span aria-hidden="true"/></button>
       </div>;})}
-      {master && section.map(({room})=><div key={room.id} className="masterInventory">{plant(room)}</div>)}
+      {section.filter(({key})=>key).map(({room})=><div key={room.id} className="masterInventory">{plant(room)}</div>)}
     </> : <button type="button" className="dollhouseEnter" onClick={onOpen}>
       <span><ArrowUpRight aria-hidden="true"/>Bekijk binnen</span>
     </button>}

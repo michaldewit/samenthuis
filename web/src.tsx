@@ -1,6 +1,6 @@
 import { roomIDs, rooms } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
-import { houseProjection, paintedHouse, proefwoningRoomKinds } from "./houseProjection";
+import { houseProjection, paintedHouse, sharedRooms } from "./houseProjection";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
 import type { HouseholdLayout } from "./features/household-layout";
@@ -788,10 +788,7 @@ function App() {
   const layout = state?.layout;
   const physicalHouse = layout?.skins?.[layout.dwelling] ? houseProjection(layout) : undefined;
   const illustratedHouse = physicalHouse && paintedHouse(physicalHouse);
-  const masterRooms = new Set(illustratedHouse?.id==="proefwoning" ? proefwoningRoomKinds.flatMap((kinds,index)=>kinds.flatMap(kind=>{
-    const room = physicalHouse?.rooms.find(item=>item.kind===kind && item.level===1-index);
-    return room ? [room.id] : [];
-  })) : []);
+  const masterRooms = sharedRooms(illustratedHouse,physicalHouse);
   const streetHome = household && {
     physical:physicalHouse,
     planted:new Set(household.Objects.filter(item=>item.Kind==="plant" && item.Slot.startsWith("v:")).map(item=>item.Slot)),
@@ -865,7 +862,8 @@ function App() {
   const currentExploreRoom = exploringRoom ? taskRooms.find(item => item.id === exploreRoom) : undefined;
   const placementWaiting = queue.some(action => action.Kind === "homeMove" || action.Kind === "homeUndo");
   const physicalFloors = new Set(taskRooms.flatMap(room => room.places?.filter(place=>place.floor).map(place=>place.id) ?? []));
-  const catRoom = taskRooms.find(item => item.kind === "woonkamer");
+  const catRoom = taskRooms.find(item=>item.kind==="woonkamer" && masterRooms.has(item.id)) ??
+    taskRooms.find(item=>item.kind==="woonkamer");
   const roomContent = (model: State, chosen: PhysicalRoom | undefined, origin: "rooms" | "explore-room", unassigned = false) => {
     const legacy = rooms.find(name => roomIDs[name] === chosen?.legacyId) ?? "";
     const object = !unassigned && sceneSelection?.room === chosen?.id ? sceneSelection?.object : undefined;
@@ -879,7 +877,7 @@ function App() {
                 setSceneSelection({room:chosen.id,object:value});
                 expandRoomTasks(!!value);
               }}
-              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={masterRooms.has(chosen.id)} physicalFloors={physicalFloors} physicalRooms={taskRooms} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={masterRooms.get(chosen.id)} physicalFloors={physicalFloors} physicalRooms={taskRooms} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
           </Suspense>
         </SceneBoundary>}
       <div className="exploreTasks">

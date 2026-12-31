@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {axes, camera, depth, percent, room, upperRooms} from "../art/projectie.mjs";
+import {axes, camera, depth, familyProjection, percent, room, round, upperRooms} from "../art/projectie.mjs";
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),"utf8"));
 const survey=read("../art/warme-woning-meetpunten.json");
 const catalogue=read("../web/proefwoning-camera.json").rooms;
+const familyPoint = point=>percent(point).map((coordinate,index)=>
+  round(coordinate*familyProjection.scale+familyProjection.origin[index]/10));
 
 export function verifyCamera() {
   const [horizontal, vertical] = [0,1].map(axis=>axes.map(vector=>vector[axis]));
@@ -26,14 +28,22 @@ export function verifyCamera() {
     assert.deepEqual(scene.objects,Object.fromEntries(Object.entries(model.objects).map(([id,p])=>[id,percent(p)])));
     if (model.cat) assert.deepEqual(scene.cat,percent(model.cat));
     assert.ok(scene.detail.width>=640 && scene.detail.width/camera.canvas<1);
+    if (kind in room) {
+      const family=catalogue["gezinsrijhuis-"+kind];
+      assert.deepEqual(family.plant,familyPoint(model.plant));
+      assert.deepEqual(family.objects,Object.fromEntries(Object.entries(model.objects).map(([id,p])=>[id,familyPoint(p)])));
+    }
   }
 }
 
 export async function addGeometryGrid(node,kind) {
   const lines=[];
   const markers=[];
+  const family=kind?.startsWith("gezinsrijhuis-");
+  const selected=family ? kind.split("-").at(-1) : kind;
+  const map=family ? familyPoint : percent;
   for(const [name,model] of Object.entries({...room,...upperRooms})) {
-    if (kind && kind!==name) continue;
+    if (selected && selected!==name) continue;
     const end=model.x+model.width;
     const front=name in upperRooms ? 2.36 : 0;
     const floor=name in upperRooms ? 2.69 : 0;
@@ -73,5 +83,5 @@ export async function addGeometryGrid(node,kind) {
     if (getComputedStyle(overlay).position!=="absolute" || Math.abs(height-container.getBoundingClientRect().height)>.5) {
       throw new Error("Het tijdelijke raster verandert het getoonde kader");
     }
-  },{frame:kind?catalogue[kind].frame:[0,0,100,100],grid:lines.map(line=>line.map(percent)),points:markers.map(percent)});
+  },{frame:kind?catalogue[kind].frame:[0,0,100,100],grid:lines.map(line=>line.map(map)),points:markers.map(map)});
 }
