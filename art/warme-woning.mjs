@@ -261,10 +261,12 @@ const landmarks={version:1,rooms:{}};
 for (const [kind,scene] of Object.entries(room)) {
   const {x,width,plant,cat,target,places,objects}=scene;
   const right=x+width;
+  const front=kind==="woonkamer" ? 0 : .16;
   const visible = [
-    [x,0,0],[right,0,0],[right,4.26,0],[right,4.26,2.62],
-    [right,2.36,2.62],[x,2.36,2.62],
-    ...(kind==="woonkamer" ? [[x,0,2.62]] : [[x,4.26,2.62],[x,4.26,0]]),
+    [x,front,0],[right,front,0],[right,4.26,0],
+    ...(kind==="keuken" ? [[right,4.26,2.1]] : []),
+    [right,2.36,2.56],[x,2.36,2.56],
+    ...(kind==="woonkamer" ? [[x,0,2.62]] : [[x,4.26,0]]),
   ];
   const extents=bounds(visible,10);
   const [x1,y1,x2,y2]=extents;
@@ -273,7 +275,7 @@ for (const [kind,scene] of Object.entries(room)) {
   // and the wall in front of the cropped one, without changing the camera.
   save(kind+".svg",svg(raw,extents));
   const floors=kind==="woonkamer" ? [[.18,0,0],[4.18,0,0],[4.18,3.03,0],[1.47,3.03,0],[1.47,3.66,0],[.18,3.66,0]] :
-    [[4.28,0,0],[8.1,0,0],[8.1,3.33,0],[4.28,3.33,0]];
+    [[4.28,front,0],[8.1,front,0],[8.1,3.33,0],[4.28,3.33,0]];
   const rugOutline=kind==="woonkamer"?outline(xy(1.31,.84,0,2.63,2.26)):undefined;
   const materials=kind==="woonkamer" ?
     {zitbank:{panel:outline(xy(1.76,3.09,.562,1.56,.63)),grain:trace([[1.82,3.12,.565],[3.23,3.12,.565]]),color:"#bac3a2",opacity:.31}} :
