@@ -64,7 +64,7 @@
 .dollhouse[data-shell="proefwoning"] .dollhouseProps { left:0; top:0; }
 .masterInventory { position:absolute; inset:0; pointer-events:none; }
 .masterProp, .masterRoomCat { position:absolute; width:4.4%; translate:-50% -100%; pointer-events:none; }
-.dollhouse[data-shell="proefwoning"] .dollhouseCat { width:3.6%; translate:-50% -100%; }
+.dollhouseCat[data-shared="true"] { translate:-50% -100%; }
 .masterRoomCat { width:8.8%; translate:-50% -100%; }
 .masterProp svg, .masterRoomCat svg { display:block; width:100%; height:auto; }
 .masterProp::before, .roomSceneArt:has(.roomCrop) .roomPlant[data-placed=true]::before {

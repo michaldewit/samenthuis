@@ -35,7 +35,39 @@ export function houseProjection(layout: HouseholdLayout) {
   return {form, skin, roof, side, rooms, visible, floors};
 }
 
-export const proefwoningRoomKinds = [["slaapkamer","hal"],["woonkamer","keuken"]] as const;
+const bedroomFloor = ["slaapkamer","hal"] as const;
+const groundFloor = ["woonkamer","keuken"] as const;
+const projectedKinds: Readonly<Record<string, readonly (readonly string[] | undefined)[]>> = {
+  proefwoning:[bedroomFloor,groundFloor],
+  gezinsrijhuis:[bedroomFloor,bedroomFloor,groundFloor],
+};
+
+export function sharedRooms(shell: PaintedHouse | undefined, model: HouseProjection | undefined) {
+  const byID = new Map<string,string>();
+  if (!shell || !model) return byID;
+  projectedKinds[shell.id]?.forEach((kinds,floor)=>{
+    for (const kind of kinds ?? []) {
+      const room=model.rooms.find(entry=>entry.kind===kind && entry.level===model.floors[floor]?.level);
+      if (room) {
+        const familyKey = room.level===0 ? `${shell.id}-${kind}` : `${shell.id}-${room.level}-${kind}`;
+        byID.set(room.id,shell.id==="proefwoning" ? kind : familyKey);
+      }
+    }
+  });
+  return byID;
+}
+
+export function paintedSection(shell: PaintedHouse, model: HouseProjection) {
+  const roomKeys=sharedRooms(shell,model);
+  return model.floors.flatMap(({windows,level:physicalLevel},level)=>{
+    const calibrated=projectedKinds[shell.id]?.[level];
+    const selected=calibrated?.map(kind=>model.rooms.find(room=>room.kind===kind && room.level===physicalLevel));
+    const ordinary=windows.slice(0,shell.left.length);
+    const spare=ordinary.filter(room=>room && !selected?.includes(room));
+    const visible=shell.id==="gezinsrijhuis" && selected ? selected.map(room=>room ?? spare.shift()) : selected ?? ordinary;
+    return visible.flatMap((room,column)=>room ? [{room,column,level,key:roomKeys.get(room.id)}] : []);
+  });
+}
 
 export type HouseProjection = ReturnType<typeof houseProjection>;
 
@@ -43,7 +75,7 @@ export type HouseProjection = ReturnType<typeof houseProjection>;
 export function paintedHouse(model: HouseProjection) {
   return shells.cases.find(shell=>shell.dwelling===model.form.id &&
     shell.skin===model.skin.id && shell.levels===model.floors.length &&
-    (shell.id!=="proefwoning" || ["woonkamer","keuken"].every(kind=>
+    (!projectedKinds[shell.id] || groundFloor.every(kind=>
       model.rooms.some(room=>room.level===0 && room.kind===kind))));
 }
 export type PaintedHouse = NonNullable<ReturnType<typeof paintedHouse>>;

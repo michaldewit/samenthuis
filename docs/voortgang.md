@@ -324,3 +324,9 @@ Vervolg na goedkeuring van de vloer, meubelvorm en galerij: bekijk de fysieke aa
 Een daadwerkelijk ingestelde slaapkamer op de bovenlaag krijgt een geschilderd bed en kastje. Een hal op die woonlaag krijgt de overloop met de bestaande toegangsroute naar taken. De betreffende plek blijft neutraal als zo'n kamer ontbreekt. De binnenkaarten meten dezelfde vaste camera. Er worden geen nieuwe taken, voorraaditems of woonlagen aangemaakt door de tekening.
 
 De regressie loopt via de woninginstellingen, een aanvankelijk ontbrekende hal, het toevoegen en omhoog verplaatsen van die echte ruimte, en het openen van de bijbehorende kameruitsnede. Andere woningvormen, de virtuele wereld en bestaande groei blijven bereikbaar. De volgende stap is dezelfde camera met werkelijk geconfigureerde kamers toepassen op een tweede casco.
+
+### Tweede casco op de vaste projectie
+
+De nieuwe passende gezinswoning heeft drie woonlagen, een geschilderd plat dak en een open aanzicht op dezelfde assen als de jaren-dertigproef. Woonkamer en keuken komen uit diezelfde moderne doorsnede. Een echte slaapkamer of hal gebruikt een geprojecteerde bovenlaag zonder nieuw kamertype of inventarisregister. De oude route blijft beschikbaar voor andere fysieke indelingen.
+
+De lokale gezinsproef begint bij fysieke woninginstellingen en controleert beide kameruitsneden, keuze van een echte logeerkamer, koud laden van de miniatuur en nachtlicht. Werken naar volgende combinaties vereist beoordeling van de echte schermbeelden. De overige gevelvarianten, volledige nieuwe-winkel/wereldpariteit en fysieke telefoons blijven open.

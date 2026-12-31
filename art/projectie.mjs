@@ -3,6 +3,7 @@ const radians = degrees => degrees * Math.PI / 180;
 const yaw = radians(30);
 const pitch = radians(32);
 export const camera = {yaw:30,pitch:32,scale:89,origin:[86,703],canvas:1000};
+export const familyProjection = {scale:.88, origin:[25,80], floors:[0,2.55,5.10]};
 export const axes = [
   [Math.cos(yaw), Math.sin(pitch)*Math.sin(yaw)],
   [Math.sin(yaw), -Math.sin(pitch)*Math.cos(yaw)],

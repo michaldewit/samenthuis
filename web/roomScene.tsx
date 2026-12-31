@@ -7,7 +7,7 @@ import type { PhysicalRoom } from "./features/task-object";
 import type { Task } from "./features/task-detail";
 import catalogue from "../data/taakobjecten.json";
 import decor from "../data/planten-en-decor.json";
-import { paintedHouse, houseProjection } from "./houseProjection";
+import { paintedHouse, houseProjection, sharedRooms } from "./houseProjection";
 import { Neighbourhood, useLight } from "./facade";
 import { confirmedOnDay, tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
 import { SceneTabby } from "./tabby";
@@ -82,7 +82,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   physicalFloors: ReadonlySet<string>;
   physicalRooms: readonly PhysicalRoom[];
   paintedPilot?: boolean;
-  masterCamera?: boolean;
+  masterCamera?: string;
   today:string;
 }) {
   const [missing, setMissing] = useState(false);
@@ -104,7 +104,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const moveButton = useRef<HTMLButtonElement>(null);
   const light = useLight();
   const {asset,scene} = roomArt(room.kind);
-  const camera = masterCamera ? proefwoningCamera(room.kind) : undefined;
+  const camera = proefwoningCamera(masterCamera ?? "");
   const livingShell = paintedPilot && !camera && room.kind==="woonkamer";
   const source = livingShell ? {...scene,glass:"polygon(10% 32%,20% 37%,20% 66%,10% 70%)",plant:[18,69],
     points:{zitbank:[47,80],salontafel:[56,83],eettafel:[65,78]}} : scene;
@@ -296,11 +296,12 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
   const { form, skin, roof, side, rooms: active, visible, floors } = model;
   const [missingHouse,setMissingHouse] = useState(false);
   const pilot = showAll && !!onOpenCutaway && !missingHouse ? paintedHouse(model) : undefined;
-  const masterMaterials = pilot?.id==="proefwoning" && cutaway && today && tasks ?
-    [...new Map(active.filter(room=>room.level===0).flatMap(room=>{
-      const materials = proefwoningCamera(room.kind)?.materials;
-      if (!materials || active.find(first=>first.kind===room.kind && first.level===0)?.id!==room.id) return [];
-      return [...roomObjects(tasks,room.id).values()].flatMap(item=>{
+  const cameras = sharedRooms(pilot,model);
+  const masterMaterials = cutaway && today && tasks ?
+    [...new Map([...cameras].flatMap(([id,key])=>{
+      const materials = proefwoningCamera(key)?.materials;
+      if (!materials) return [];
+      return [...roomObjects(tasks,id).values()].flatMap(item=>{
         const layer = materials[item.kind];
         return layer && objectMaterial(item,today) ? [[item.kind,{...layer,kind:item.kind}] as const] : [];
       });
@@ -330,7 +331,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
     {pilot ? <Cutaway model={model} shell={pilot} open={!!cutaway} onOpen={onOpenCutaway!} onRoom={openRoom}
       failed={()=>setMissingHouse(true)} sky={cloud} light={light} cat={garden?.Visible} materials={masterMaterials} progress={roomProgress} plant={room=>{
         if (!garden) return null;
-        const camera = pilot.id==="proefwoning" ? proefwoningCamera(room.kind) : undefined;
+        const camera = proefwoningCamera(cameras.get(room.id) ?? "");
         if (camera) {
           const anchors = [{id:room.windowSlot,point:camera.cutawayPlant ?? camera.plant},
             ...(room.places ?? []).map(place=>({id:place.id,point:camera.places[place.anchor]}))];

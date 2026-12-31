@@ -1,6 +1,6 @@
 import {mkdirSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {project, percent, outline, trace, round, room, upperRooms, depth, bounds} from "./projectie.mjs";
+import {project, percent, outline, trace, round, room, upperRooms, familyProjection, depth, bounds} from "./projectie.mjs";
 
 const out=process.argv[2];
 if (!out) throw new Error("Geef een map voor beeldplaat, uitsneden en meetpunten.");
@@ -286,6 +286,67 @@ function buildCut(furnishings="") {
 }
 const cut=buildCut();
 const closed=ground()+masonry()+frontage()+roof()+planting();
+const family={
+  ...familyProjection,height:7.68,width:8.15,
+};
+function familySide() {
+  let art=poly(yz(family.width,0,0,depth,family.height),"#a08c77");
+  for(let row=0;row<41;row++) {
+    const offset=row%2 ? -.26 : 0;
+    for(let start=offset,i=0;start<depth;start+=.51,i++){
+      const y=Math.max(0,start), d=Math.min(depth,start+.51)-y;
+      if(d>0) art+=poly(yz(family.width+.003,y,row*.185,d,.185),
+        mix(["#c4aa8d","#b09a80","#baa286","#b09a7d","#ad947b"],row*11+i),"#d9c6aa",.51);
+    }
+  }
+  return art;
+}
+function familyGlazing(x,z,width,height) {
+  let art=poly(xz(x,-.024,z,width,height),"#837d71",ink,1.2);
+  art+=poly(xz(x+.065,-.034,z+.07,width-.13,height-.14),"#a6b8a5","#6b6b5d",.9);
+  art+=poly([[x+.075,-.036,z+.09],[x+width-.074,-.036,z+.09],[x+width-.074,-.036,z+height*.59],
+    [x+.33,-.036,z+height*.31]],"#768f80","none");
+  for(const t of [.069,width/2,width-.069]) {
+    art+=line([[x+t,-.043,z+.07],[x+t,-.043,z+height-.07]],"#ccc2a8",1.8);
+  }
+  return art+box(x-.05,-.10,z-.06,width+.10,.15,.066,lime);
+}
+function familyFront() {
+  let art=poly(xz(0,0,0,family.width,family.height),"#cbb39a");
+  for(let row=0;row<41;row++) {
+    const offset=row%2 ? -.23 : 0;
+    for(let start=offset,i=0;start<family.width;start+=.46,i++){
+      const x=Math.max(0,start), w=Math.min(family.width,start+.46)-x;
+      if(w>0) art+=poly(xz(x,-.003,row*.185,w,.185),
+        mix(["#d7c0a5","#cfb297","#cca88c","#c3a78d","#d3b79a"],row*9+i),"#ead6b5",.55);
+    }
+  }
+  for(const floor of family.floors) {
+    art+=familyGlazing(.67,floor+.63,2.62,1.46);
+    art+=familyGlazing(floor===0 ? 6.03 : 4.8,floor+.67,floor===0 ? 1.20 : 2.41,1.42);
+  }
+  art+=poly(xz(4.40,-.033,0,1.15,2.19),"#698477","#575b50",1.26);
+  art+=poly(xz(4.52,-.043,1.22,.90,.79),"#8ea394","#57685d",.95);
+  art+=knob([5.39,-.049,1.04]);
+  return art;
+}
+function familyLevel(floor){
+  let art=poly(xy(.18,2.25,floor,7.93,2.0),"#d9b183");
+  for(let y=2.34;y<4.21;y+=.285) art+=line([[.18,y,floor+.003],[8.1,y,floor+.003]],"#b28a64",.74);
+  art+=poly(xz(.18,4.26,floor,7.92,2.43),"url(#wall)");
+  art+=poly(yz(.18,2.25,floor,2.01,2.43),"url(#wallside)");
+  art+=box(4.15,3.94,floor,.13,.32,2.43,lime);
+  return art+box(0,2.23,floor-.085,8.16,.17,.086,lime);
+}
+function familyRoof(open) {
+  const y=open?3.49:-.12;
+  return box(-.11,y,family.height-.047,8.36,4.5-y,.15,["#a69b87","#665e54","#766b5e"])+
+    line([[-.11,y,family.height+.105],[8.25,y,family.height+.105]],"#b7aa93",2);
+}
+const familyFrame=content=>`<g transform="translate(${family.origin.join(" ")}) scale(${family.scale})">${content}</g>`;
+const familyBase=ground()+familySide();
+const familyOpen=familyBase+downstairs+familyLevel(family.floors[1])+familyLevel(family.floors[2])+familyRoof(true)+planting();
+const familyClosed=familyBase+familyFront()+familyRoof(false)+planting();
 const defs=`<defs>
 <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6e4c6"/><stop offset="1" stop-color="#d7b790"/></linearGradient>
 <linearGradient id="wallside" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7e9d0"/><stop offset="1" stop-color="#e8cba6"/></linearGradient>
@@ -359,6 +420,9 @@ for(const [kind,{x,width,plant,target,objects}] of Object.entries(upperRooms)) {
 save("open.svg",svg(cut));
 save("open-bovenlaag.svg",svg(buildCut(bedroom()+landing())));
 save("gesloten.svg",svg(closed));
+save("gezinsrijhuis-open.svg",svg(familyFrame(familyOpen)));
+save("gezinsrijhuis-gesloten.svg",svg(familyFrame(familyClosed)));
+save("gezinsrijhuis-silhouet.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1000 1000">${familyFrame(familyClosed)}</svg>`);
 save("silhouet.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1000 1000">${closed.replaceAll("url(#wall)","#000")}</svg>`);
 save("camera.json",JSON.stringify(cameraModel,null,2)+"\n");
 save("meetpunten.json",JSON.stringify(landmarks,null,2)+"\n");

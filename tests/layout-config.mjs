@@ -3,8 +3,10 @@ import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "../web/node_modules/playwright/index.mjs";
 import { signInFixture } from "./fixture-login.mjs";
+import { addGeometryGrid, verifyCamera } from "./diorama-projectie.mjs";
 
 const origin = process.env.ST_ORIGIN;
+verifyCamera();
 assert.equal(origin, "http://127.0.0.1:18080");
 assert.match(process.env.ST_DB, /\/tmp\.[A-Za-z0-9]+\/live\.db$/);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
@@ -23,7 +25,7 @@ const refresh = async (page, predicate) => {
 try {
   const residents = [];
   for (const [name, width] of [["Ada",360],["Bo",400]]) {
-    const page = await browser.newPage({ viewport:{width,height:850}, reducedMotion:"reduce", timezoneId:"UTC" });
+    const page = await browser.newPage({ viewport:{width,height:850}, deviceScaleFactor:2, reducedMotion:"reduce", timezoneId:"UTC" });
     await page.goto(origin);
     await signInFixture(page,name);
     await button(page,"Kamertaken").waitFor();
@@ -135,7 +137,7 @@ try {
   const revision = Number(await b.locator("form[data-layout-revision]").getAttribute("data-layout-revision"));
   const miniatureRequests = [];
   b.on("request", request=>{
-    if (new URL(request.url()).pathname.endsWith("/modernhuis-mini-280.webp")) miniatureRequests.push(request.url());
+    if (new URL(request.url()).pathname.endsWith("/gezinsrijhuis-mini-280.webp")) miniatureRequests.push(request.url());
   });
   await b.getByLabel("Woningtype",{exact:true}).selectOption("rij-gezin");
   await b.getByText("Uiterlijk van de gevel",{exact:true}).click();
@@ -148,11 +150,11 @@ try {
   await b.locator('.hero [data-physical-facade="rij-gezin"]').waitFor({state:"attached"});
   const fromHero = button(b,"Open ons huis");
   await fromHero.press("Enter");
-  const outside = b.locator('[data-shell="modernhuis"][data-cutaway="gesloten"]');
+  const outside = b.locator('[data-shell="gezinsrijhuis"][data-cutaway="gesloten"]');
   await outside.locator("img").evaluate(img=>img.decode());
-  const mini = b.locator('.hero [data-painted-miniature="modernhuis"] image');
+  const mini = b.locator('.hero [data-painted-miniature="gezinsrijhuis"] image');
   await mini.waitFor({state:"attached"});
-  assert.equal(await mini.getAttribute("href"),"/scenes/modernhuis-mini-280.webp");
+  assert.equal(await mini.getAttribute("href"),"/scenes/gezinsrijhuis-mini-280.webp");
   assert.ok(await mini.evaluate(async element=>{
     const probe = new Image();
     probe.src = element.getAttribute("href");
@@ -165,21 +167,43 @@ try {
   assert.equal(await fromHero.evaluate(el=>document.activeElement===el),true);
   if (images) await b.screenshot({path:images+"/geschilderde-gevel-vandaag-400.png"});
   await b.getByRole("button",{name:/^Onze vensterbank/}).click();
-  await b.locator('.sillView [data-painted-miniature="modernhuis"]').waitFor();
+  await b.locator('.sillView [data-painted-miniature="gezinsrijhuis"]').waitFor();
   if (images) await b.screenshot({path:images+"/geschilderde-gevel-vensterbank-400.png"});
   await button(b,"Sluiten").click();
   await fromHero.press("Enter");
   await button(b,"Bekijk binnen").click();
-  const inside = b.locator('[data-shell="modernhuis"][data-cutaway="open"][data-cutaway-levels="3"]');
-  await inside.locator("img").evaluate(img=>img.decode());
+  const inside = b.locator('[data-shell="gezinsrijhuis"][data-cutaway="open"][data-cutaway-levels="3"]');
+  await inside.locator(".dollhouseImage:not(.dollhouseRoomLayer)").evaluate(img=>img.decode());
   assert.ok(await inside.locator("button").count()<=6);
   const upstairs = inside.getByRole("button",{name:"Logeerkamer boven",exact:true});
   await upstairs.focus();
   const upstairsHeight = await upstairs.evaluate(element=>element.offsetHeight);
   assert.ok(upstairsHeight>=44);
   if (images) await b.screenshot({path:images+"/drie-woonlagen-open-400.png"});
+  for (const [name,kind] of [["Keuken","keuken"],["Woonkamer","woonkamer"]]) {
+    await inside.getByRole("button",{name,exact:true}).click();
+    const detail = b.getByRole("dialog",{name,exact:true});
+    const image = detail.locator(".roomCropDetail");
+    const source = await image.evaluate(async img=>{await img.decode();return img.currentSrc;});
+    assert.ok(source.endsWith(`/gezinsrijhuis-${kind}-652.webp`));
+    assert.ok(await detail.locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
+    if (name==="Keuken") await detail.getByRole("button",{name:/^Vaatwasser uitruimen/}).waitFor();
+    if (images) {
+      await b.screenshot({path:images+`/gezinsrijhuis-${kind}-400.png`});
+      const scene=detail.locator(".roomSceneArt");
+      await addGeometryGrid(scene,"gezinsrijhuis-"+kind);
+      await b.screenshot({path:images+`/gezinsrijhuis-raster-${kind}-400.png`});
+      await scene.locator("[data-projection-debug]").evaluate(grid=>grid.remove());
+    }
+    await button(b,"Terug naar de woning").click();
+  }
   await upstairs.press("Enter");
-  await b.getByRole("dialog",{name:"Logeerkamer boven",exact:true}).waitFor();
+  const upstairsRoom = b.getByRole("dialog",{name:"Logeerkamer boven",exact:true});
+  await upstairsRoom.waitFor();
+  assert.match(await upstairsRoom.locator(".roomCropDetail").evaluate(async img=>{
+    await img.decode();
+    return img.currentSrc;
+  }),/proefwoning-slaapkamer-652\.webp$/);
   await button(b,"Terug naar de woning").click();
   await b.setViewportSize({width:900,height:850});
   await inside.waitFor();
@@ -191,7 +215,7 @@ try {
     await b.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
     // Evening and night already have lit windows. Wait for React to commit the
     // intended light state before inspecting its window layer.
-    await b.locator(`[data-shell="modernhuis"][data-cutaway="gesloten"][data-diorama-light="${expected}"]`).waitFor();
+    await b.locator(`[data-shell="gezinsrijhuis"][data-cutaway="gesloten"][data-diorama-light="${expected}"]`).waitFor();
     await lights.waitFor({state:lit ? "visible" : "detached"});
   }
   await b.clock.setFixedTime(new Date("2026-12-30T21:30:00Z"));

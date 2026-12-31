@@ -25,7 +25,7 @@ const outdoorFit: Readonly<Record<string,string[]>> = {
   Bloemenvaas:["woonkamer","keuken"],
 };
 
-function decorPreviews(rooms: readonly PhysicalRoom[], offer: Shop["Catalogue"][number], masterRooms: ReadonlySet<string>) {
+function decorPreviews(rooms: readonly PhysicalRoom[], offer: Shop["Catalogue"][number], masterRooms: ReadonlyMap<string,string>) {
   if (offer.Fit==="Dakrand") return [];
   const order = outdoorFit[offer.Fit] ?? (offer.Fit==="Keuken" ? ["keuken"] : ["woonkamer","keuken","slaapkamer"]);
   const floor = catalogue.floorFurniture.includes(offer.ID);
@@ -34,7 +34,7 @@ function decorPreviews(rooms: readonly PhysicalRoom[], offer: Shop["Catalogue"][
     const {asset,scene} = roomArt(room.kind);
     const place = window ? undefined : room.places?.find(item=>!!item.floor===floor);
     if (!scene || (!place && (floor || !room.windowSlot))) return [];
-    const camera = masterRooms.has(room.id) ? proefwoningCamera(room.kind) : undefined;
+    const camera = proefwoningCamera(masterRooms.get(room.id) ?? "");
     const point = camera
       ? (place ? camera.places[place.anchor] : camera.plant)
       : (place ? placementPoints[place.anchor] : scene.plant);
@@ -57,7 +57,7 @@ function DecorPreview({ item, target }: { item:string; target:ReturnType<typeof 
   </div>;
 }
 
-export function GardenShop({ shop, seat, tend, rooms, masterRooms }: {shop:Shop;seat:number;tend:Tend;rooms:readonly PhysicalRoom[];masterRooms:ReadonlySet<string>}){
+export function GardenShop({ shop, seat, tend, rooms, masterRooms }: {shop:Shop;seat:number;tend:Tend;rooms:readonly PhysicalRoom[];masterRooms:ReadonlyMap<string,string>}){
   const [item,select] = useState("");
   const [confirming,confirm] = useState("");
   const [preview,setPreview] = useState("");

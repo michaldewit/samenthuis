@@ -97,3 +97,9 @@ De lokale beeldgenerator bood geen expliciete modelnaam of modelkeuze. Gebruik d
 ### Bovenlaag op hetzelfde raster
 
 De slaapkamer en overloop gebruiken dezelfde projectiematrix op z = 2,69. Het zichtbare stuk van hun vloer loopt van y = 2,36 tot y = 4,26. De gemeten positie van bed, kastje, loper en balustrade komt uit `art/projectie.mjs`. De bovenste verflaag wordt alleen per gekozen fysieke kamer over de bestaande neutrale doorsnede getekend. Uitsneden van de slaapkamer en hal gebruiken dezelfde rasterplaat en dezelfde geprojecteerde kamercontour. De vierde optionele invoer van `art/exporteer-warme-woning.mjs` is de geschilderde bovenlaag. De andere echte kamers blijven in de lijst en houden hun ID, taken en bestaande weergave.
+
+### Gezinsrijhuis met drie woonlagen
+
+Het gezinsrijhuis met passende moderne gevel en een echte keuken en woonkamer op de begane grond gebruikt een tweede geschilderd casco. Het heeft een plat dak en dezelfde camera-assen. De compositie past uniform op het doek met schaal 0,88 en oorsprong (25, 80). De woonlagen liggen op 0, 2,55 en 5,10 meter. De app gebruikt de huis- en kamer-ID's uit de bestaande woningindeling. Zonder het vereiste paar blijft de eerdere moderne afbeelding beschikbaar.
+
+De deuren en ramen zijn uit de projectie afgeleid. De kameruitsneden van de begane grond komen uit de bijbehorende verfplaat. Een echte slaapkamer of hal op een van de hogere lagen kan de passende bestaande bovenlaag gebruiken. De exporter verplaatst die verflaag uitsluitend langs de z-as op dezelfde uniforme schaal. De verflaag tekent alleen het passende kamergebied. Andere kamers blijven in de echte kamerlijst en behouden hun taken. De woning kan de oorspronkelijke afwerking houden, ongeacht de gevelkeuze.
