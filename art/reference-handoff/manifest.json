@@ -1,0 +1,477 @@
+{
+  "purpose": "Reduced resolution working artwork, not final runtime pack; source originals stay private.",
+  "selected": [
+    {
+      "source": "1000035258.jpg",
+      "file": "compact-house.webp",
+      "size": [
+        1200,
+        1200
+      ],
+      "bytes": 309650,
+      "sha256": "8eb78071348744a2cc21856a800a6a1263264bd7dbdd1efc9bf5de8dd1bac5c4"
+    },
+    {
+      "source": "1000035262.jpg",
+      "file": "family-house.webp",
+      "size": [
+        1200,
+        1200
+      ],
+      "bytes": 327338,
+      "sha256": "b489a5813a6ff03054e78cf767b0d2c018678178f059afe882ea6dc8b9594e3d"
+    },
+    {
+      "source": "1000035272.jpg",
+      "file": "windmill-house.webp",
+      "size": [
+        1200,
+        1200
+      ],
+      "bytes": 301416,
+      "sha256": "71d9fcb902a4decd82a28b0625ffaec021caa74b34ab57c444903ada3c86cf52"
+    },
+    {
+      "source": "1000035271.jpg",
+      "file": "floating-house.webp",
+      "size": [
+        1200,
+        1200
+      ],
+      "bytes": 326044,
+      "sha256": "3122849f94d19dcaaf5d4f6e6cf9c77638be54f0c7a8110d68ccd9564dc58f3d"
+    },
+    {
+      "source": "1000035270.jpg",
+      "file": "canal-house.webp",
+      "size": [
+        1200,
+        1200
+      ],
+      "bytes": 306870,
+      "sha256": "5e0de821193a388914df59f1a8a8fd3867b76fce8be406084d52117787facfb8"
+    },
+    {
+      "source": "1000035269.jpg",
+      "file": "farmhouse.webp",
+      "size": [
+        1200,
+        1200
+      ],
+      "bytes": 367988,
+      "sha256": "bde83388b5642d900293b06067c40000e8da989fcfea3fb3a08b796edd07f9e0"
+    },
+    {
+      "source": "1000035252.jpg",
+      "file": "compact-ground.webp",
+      "size": [
+        1200,
+        1200
+      ],
+      "bytes": 204474,
+      "sha256": "2bfd015a05267c63b6023af9204e507828bda7bc97044dfbbc8c4eff71f4382f"
+    },
+    {
+      "source": "1000035251.jpg",
+      "file": "compact-upper.webp",
+      "size": [
+        1200,
+        1200
+      ],
+      "bytes": 200332,
+      "sha256": "4f7f8212161212609a1c5a17c68a45834986288a4d1e51ca5679b8e375006308"
+    },
+    {
+      "source": "1000035267.jpg",
+      "file": "family-kitchen.webp",
+      "size": [
+        1200,
+        1200
+      ],
+      "bytes": 222414,
+      "sha256": "35883b8b38681dd4a88b97367a25b54efa26efa22754b1acc2da3acd91ba0e29"
+    },
+    {
+      "source": "1000035266.jpg",
+      "file": "family-living.webp",
+      "size": [
+        1200,
+        1200
+      ],
+      "bytes": 213842,
+      "sha256": "a07c430711d8545da85e021699266e46e95d70ce7c3f23fa5370d9febb7bd6d8"
+    }
+  ],
+  "all_reference_index": [
+    {
+      "filename": "1000035265.jpg",
+      "description": "bathroom single tub+shower, blue tile, good coherent furnishing",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "76bdd10e72d296e16a7348d1850109e9cdd3c12a14c9e2545801629767c04d14"
+    },
+    {
+      "filename": "1000035264.jpg",
+      "description": "attic study and timber beams",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "90f9b0985e97ac8ecddcc7e25ee9b7aa071050ed761b0534f04bd340be665c81"
+    },
+    {
+      "filename": "1000035261.jpg",
+      "description": "empty tiled/wood room shell, not exact to all furnished variants",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "ef320c437ef3f126df259888cf8c6a66a5e68f3d41327e10ac263be242388ee8"
+    },
+    {
+      "filename": "1000035262.jpg",
+      "description": "rich whole three-level family cutaway (orientation opposite current family geometry, style/layout-depth reference, not drop-in)",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "d8771efa8a07d4002fe83571915b3eae9d9a8baeb764208e70119d574ff178a3"
+    },
+    {
+      "filename": "1000035259.jpg",
+      "description": "lush garden shed/patio/beds",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "34149346b38ff5814587040448acd3afd490302d6965e4a474620d6261a541c5"
+    },
+    {
+      "filename": "1000035263.jpg",
+      "description": "attic laundry with skylight and railing",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "23557896346628596030f51299af983bd2ecdde88fdb576fcef562b8735fc0bb"
+    },
+    {
+      "filename": "1000035258.jpg",
+      "description": "two-level compact furnished cutaway (strong material/furnishings reference)",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "cecdd6d0ce44d99b0654ac0de7a3da493cca70701b1324f04246a7b6a60a2d76"
+    },
+    {
+      "filename": "1000035257.jpg",
+      "description": "rich kitchen with fridge/oven/stove/dishwasher/dining and sage cabinets; best kitchen detail reference",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "9728bef70e17ceb2e6fc99fb292c41bb6dabff508c48ffa68059af9d03932869"
+    },
+    {
+      "filename": "1000035260.jpg",
+      "description": "bathroom alternative with multiple shower areas and shifted geometry: use material not direct layout",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "ecbb04c5924f0726ed6c09818f0ce2839fe6c5d5b36b6d79ee72753d3e248a39"
+    },
+    {
+      "filename": "1000035256.jpg",
+      "description": "rich living room sage sofa/chest/window/rug, strong reference to improve existing #73 detail",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "1a378957f62c5163716ab5310822f570047527ec0988a86360f5f4ef3e74594b"
+    },
+    {
+      "filename": "1000035255.jpg",
+      "description": "roof/right side/joist foreground on black JPEG background; no genuine alpha, use paired mask and geometry, original PNG optional",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "9d09b15a1678215483cc1b9637081337d00aed04a009168c854d40887328caf6"
+    },
+    {
+      "filename": "1000035254.jpg",
+      "description": "bedroom with green bed and wooden casework",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "6fde5b073331f7bab70186efe7c289ace6793b67a77d091444623e6c300990ae"
+    },
+    {
+      "filename": "1000035253.jpg",
+      "description": "empty compact open cutaway, stair/frame/beam construction",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "47059946f53cf5308162e7c13f71d2c0aa327f7a6cb66c7156c70c501e6a5478"
+    },
+    {
+      "filename": "1000035252.jpg",
+      "description": "furnished ground plate living+ kitchen; doorway, sofa, table",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "2b37f254b4d25179a2ff0743905148c5f041298e29ec17b7600421d3a6f334a7"
+    },
+    {
+      "filename": "1000035251.jpg",
+      "description": "furnished upper plate, bedroom+landing/stairwell, credible structure",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "b36d4255bd37fa1fa420e366c832088c4bb9e0f010bdad11297e9ed7e5f91b0a"
+    },
+    {
+      "filename": "1000035239.jpg",
+      "description": "current bare kitchen guide (comparison input, NOT improved artwork)",
+      "size": [
+        886,
+        867
+      ],
+      "mode": "RGB",
+      "source_sha256": "ce7aed4ab85fd4bc61e2abad1da710109013f54ca3b9f493a4cc6238fe3ce9f9"
+    },
+    {
+      "filename": "1000035272.jpg",
+      "description": "windmill full cutaway: tapered polygonal geometry and mechanism, optional future house concept",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "632a37d146405ca143cdd4cad2d4be16a4cfa1d26877161a4dde492be5dea359"
+    },
+    {
+      "filename": "1000035271.jpg",
+      "description": "floating home full cutaway, green roof, deck, timber",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "e33d82e74141668ebb57494e2a5543652a6474d7f5fb78d82e9ff105dbf5c85f"
+    },
+    {
+      "filename": "1000035270.jpg",
+      "description": "historic canal house full cutaway, bell gable, souterrain",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "ca90c042b09729ce1aab5edb26764e2855db1c4109747f4b056287bea15f3a5e"
+    },
+    {
+      "filename": "1000035269.jpg",
+      "description": "thatched farmhouse full cutaway, beams, garden",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "772f3cbdbbcc3eac927ee60c384b4324130705c2d9207c49b7dd968a0255d2ec"
+    },
+    {
+      "filename": "1000035268.jpg",
+      "description": "empty family three-level cutaway paired stylistically with earlier furnished family view; mirror/orientation and landmarks must be measured",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "c6cfe8986d92e25d7314aaa14844981a4ace77748f29cbfac05fc49fe9dbd08a"
+    },
+    {
+      "filename": "1000035267.jpg",
+      "description": "family kitchen detail with sage island, fridge, dishwasher, oven and garden door",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "cf6f6c8a5dcf8a0731e29e8415d725cde90149dbea57124e5b672473aae29491"
+    },
+    {
+      "filename": "1000035266.jpg",
+      "description": "family living detail with stair, sofa, TV and doorway; strong physical coherence reference",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "08f361d324cd337eac82af237640fd73454fe1885f9433d3665b94bcfb5eb5a8"
+    },
+    {
+      "filename": "1000035279.jpg",
+      "description": "windmill bedroom, tapered walls and wooden gear mechanism",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "bbfa6761ec09489de0efd7c413e42d9568ebc7c81ce5b698f05f86be3e91e7c8"
+    },
+    {
+      "filename": "1000035278.jpg",
+      "description": "windmill kitchen circular wall, curved cabinets, hearth tiles",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "ea25fb19008ac84fe4c6ee0b0c8c943caac9c4a1a237be1e6d7e1f0d109a597f"
+    },
+    {
+      "filename": "1000035275.jpg",
+      "description": "canal house historic library/living with tall windows and fireplace",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "b2c5d672f30a98261581a0a2fd67d7a3b47165ec528821c696311cb817ca06cd"
+    },
+    {
+      "filename": "1000035276.jpg",
+      "description": "canal house cellar kitchen, masonry and street stairs",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "3c7aa5729ed78e96874da79f9d73e5d8d61b4aa9c3f87663eb3d11340e69e01b"
+    },
+    {
+      "filename": "1000035274.jpg",
+      "description": "farmhouse living, brick hearth, beams",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "049eafaebcc7fd47b46967ef6645ab406fbb9dcfd28724974980eb961214aa10"
+    },
+    {
+      "filename": "1000035277.jpg",
+      "description": "floating home living/kitchen with deck",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "fbc3f202d512c81bd5c6b433a778a6399e5d5f52f5d0f823e913c2287d55155e"
+    },
+    {
+      "filename": "1000035273.jpg",
+      "description": "farmhouse kitchen, exposed beams and range",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "c791dd6990ebc58093937fd5ac64a5f3cccefbe7541fa7f14cc941ac97f80ca0"
+    },
+    {
+      "filename": "1000035281.jpg",
+      "description": "historic attic laundry/storage/study, rafters and stairwell",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "a72bbab05f7f6873a1ddfa5ad88b6a0fba81e53040dadebc0bf7b19de566356f"
+    },
+    {
+      "filename": "1000035282.jpg",
+      "description": "nursery/kids room with crib, changing table, toddler bed, toy chest",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "94da96e41a4ac275d5104124a9ee0a40c2580bf3be48ad1542c0d20b2011c698"
+    },
+    {
+      "filename": "1000035280.jpg",
+      "description": "windmill living room curved walls, exposed joists, stairs",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGB",
+      "source_sha256": "3b809ea16f7b2968c35af7033040b80e404be9d0a798801f00f9a7640b606b00"
+    },
+    {
+      "filename": "1000035285.png",
+      "description": "dishwasher closed, open/full, open/empty; sage cabinet/oak top, align body and hinge; integrated cabinet needs consistent countertop/occlusion",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGBA",
+      "source_sha256": "513f39cde2625b004d49e4d46d2e1d716e466d74a4713605155afe1025a338ad"
+    },
+    {
+      "filename": "1000035286.png",
+      "description": "bed made/unmade, same carved timber frame and green patterned bedding; align all four feet, patch bedding only where possible",
+      "size": [
+        2048,
+        2048
+      ],
+      "mode": "RGBA",
+      "source_sha256": "8f2f41b56644a93ca8e3b151b3b681d23fbb297bbc5fbc1dcc5fe16b7f1b9fa7"
+    },
+    {
+      "filename": "1000035287.png",
+      "description": "five tabby poses sitting/walking/sleeping/stretching/lying; same brown-gray pattern, pale muzzle, green eyes; crop with consistent body scale and paw/ground anchors, remove stray alpha flecks; one cat only; do not make five cats",
+      "size": [
+        2048,
+        1152
+      ],
+      "mode": "RGBA",
+      "source_sha256": "aa8c1dfd319d6ff2dd8a07c39f289ecfc1fe0d18d15feabc3c8f994086c7ba73"
+    },
+    {
+      "filename": "1000035288.png",
+      "description": "six Monstera stages left-to-right sprout to mature, same terracotta pot; align exact pot base, preserve stage growth, remove alpha flecks, separate foliage/pot where feasible to keep existing swappable-pot functionality; do not invent rewards or progression thresholds",
+      "size": [
+        2048,
+        1152
+      ],
+      "mode": "RGBA",
+      "source_sha256": "d5142710e2a57084f2991648450d8d477fafcb4b4ec6c8d5dd0e212bd7d355cb"
+    }
+  ]
+}
