@@ -478,6 +478,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await a.emulateMedia({colorScheme:"dark"});
   const panel = a.getByRole("dialog").locator(".sheet");
   assert.equal(await panel.evaluate(element=>getComputedStyle(element).backgroundColor),"rgb(25, 34, 41)");
+  assert.equal(await a.locator(".storeyPicker").evaluate(el=>getComputedStyle(el).color),"rgb(244, 238, 228)");
   assert.equal(await a.locator(".dollhouse").evaluate(el=>el.getAnimations({subtree:true}).length),0);
   if (images) await a.screenshot({path:images+"/casco-open-donker-400.png"});
   await a.keyboard.press("Escape");
