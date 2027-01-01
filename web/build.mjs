@@ -87,6 +87,25 @@ for (const [key,camera] of Object.entries(master.rooms)) {
     throw new Error("Ongeldig camerakader: "+kind);
   }
 }
+const storeys = JSON.parse(readFileSync("verdiepingscamera.json", "utf8"));
+for (const [group, names] of Object.entries({beneden:["woonkamer","keuken"],boven:["slaapkamer","hal"]})) {
+  const {frame,rooms}=storeys[group];
+  const inside = ([x,y])=>Number.isFinite(x) && Number.isFinite(y) &&
+    x>frame[0] && x<frame[0]+frame[2] && y>frame[1] && y<frame[1]+frame[3];
+  if (frame.length!==4 || !frame.every(Number.isFinite) || frame[2]<=0 || frame[3]<=0 ||
+      !artwork.includes(`/scenes/laag-${group}-840.webp`)) throw new Error("Ongeldige woonlaag: "+group);
+  for (const kind of names) {
+    const {target,plant,cat,places,detail:camera}=rooms[kind];
+    const {detail}=camera;
+    if (![target,plant,...(cat?[cat]:[]),...Object.values(places)].every(inside) ||
+        !artwork.includes(`/scenes/laag-${kind}-840.webp`) ||
+        detail.asset!==`laag-detail-${kind}` || detail.width!==960 ||
+        Math.abs(detail.width/detail.height-camera.frame[2]/camera.frame[3])>.006 ||
+        ![480,960].every(size=>artwork.includes(`/scenes/${detail.asset}-${size}.webp`))) {
+      throw new Error("Ongeldig woonlaagbeeld: "+kind);
+    }
+  }
+}
 if (scenes.version !== 1) throw new Error("Onbekende versie van de scènecatalogus");
 const kinds = new Set(objectCatalogue.roomTypes.map(room => room.id));
 for (const kind of kinds) {

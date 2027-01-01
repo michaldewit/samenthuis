@@ -173,6 +173,24 @@ try {
   await fromHero.press("Enter");
   await button(b,"Bekijk binnen").click();
   const inside = b.locator('[data-shell="gezinsrijhuis"][data-cutaway="open"][data-cutaway-levels="3"]');
+  const storey=b.getByRole("combobox",{name:"Zichtbare woonlaag"});
+  assert.equal(await storey.inputValue(),"0");
+  const plate=inside.locator(".storeyPlate");
+  assert.equal(await plate.getByRole("button",{name:"Logeerkamer boven",exact:true}).count(),0);
+  for (const level of ["1","2"]) {
+    await storey.selectOption(level);
+    await inside.locator(`[data-visible-level="${level}"]`).waitFor();
+    assert.equal(await plate.getByRole("button",{name:"Keuken",exact:true}).count(),0);
+    const bedrooms=plate.getByRole("button",{name:"Logeerkamer boven",exact:true});
+    assert.equal(await bedrooms.count(),level==="2"?1:0);
+    await plate.locator("img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+    if (images) await b.screenshot({path:images+`/gezinsrijhuis-verdieping-${level}-400.png`});
+  }
+  await b.setViewportSize({width:900,height:850});
+  assert.ok(await b.getByRole("dialog").locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
+  if (images) await b.screenshot({path:images+"/gezinsrijhuis-verdieping-2-900.png"});
+  await b.setViewportSize({width:400,height:850});
+  await storey.selectOption("all");
   await inside.locator(".dollhouseImage:not(.dollhouseRoomLayer)").evaluate(img=>img.decode());
   assert.ok(await inside.locator("button").count()<=6);
   const upstairs = inside.getByRole("button",{name:"Logeerkamer boven",exact:true});

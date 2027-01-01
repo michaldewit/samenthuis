@@ -4,7 +4,7 @@ Gebruik de [documentatiekaart](documentatie.md) en GCC voor eerdere mijlpalen. D
 
 ## Actueel vervolg
 
-- Vergelijk de volledige woonkamer en keuken van het jaren-dertigcasco met de doorsnede op 360/400 px en breder. Volg het [beeldcontract](diorama-atelier.md) voordat de bovenlaag en andere casco's dezelfde behandeling krijgen.
+- Beoordeel de hele woonlagen van de twee proefcasco’s en de hogere kamercamera op 360/400 px en breder. Het [beeldcontract en de meetpunten](diorama-atelier.md#hele-woonlaag-en-tweede-camera) blijven leidend voordat andere casco’s en kamertypes dezelfde behandeling krijgen.
 - Controleer winkel, inrichting, bezit en optionele hoofdstukken op gelijkwaardigheid voordat de oude 3D-wereld kan verdwijnen. Houd de koude taakroute en de toegankelijke terugval in de proef.
 - De [fysieke proefweek](#nog-handmatig-controleren) en afzonderlijk goedgekeurde vrijgave blijven open.
 

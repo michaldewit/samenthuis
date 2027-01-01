@@ -1,12 +1,13 @@
 import {mkdirSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {project, percent, outline, trace, round, room, upperRooms, familyProjection, depth, bounds} from "./projectie.mjs";
+import {project as overview, percent, outline, trace, round, room, upperRooms, familyProjection, depth, bounds, detailCamera, projector, detailLandmarks} from "./projectie.mjs";
 
 const out=process.argv[2];
 if (!out) throw new Error("Geef een map voor beeldplaat, uitsneden en meetpunten.");
 mkdirSync(out,{recursive:true});
 const save=(name,text)=>writeFileSync(join(out,name),text);
 const ink="#785744";
+let project=overview;
 const fmt=point=>project(point).map(round).join(" ");
 function poly(points,fill,stroke=ink,width=.9) {
   const alpha=/^#[0-9a-f]{8}$/i.test(fill) ? parseInt(fill.slice(7),16)/255 : 1;
@@ -30,9 +31,9 @@ function softEllipse([x,y,z],rx,ry,fill) {
   return poly(p,fill,"none");
 }
 const mix=(colors,n)=>colors[n%colors.length];
-function planks(x,w,z) {
-  let art=poly(xy(x,0,z,w,depth),"#d6af7d");
-  for (let row=0;row<14;row++) {
+function planks(x,w,z,d=depth) {
+  let art=poly(xy(x,0,z,w,d),"#d6af7d");
+  for (let row=0;row<Math.floor(d/.3);row++) {
     const y=row*.3;
     const colors=["#deba8b","#d9b17c","#d3aa78","#e5c195","#dcb684"];
     art+=poly(xy(x,y,z,w,.3),mix(colors,row*7),"#a7815f",.43);
@@ -118,8 +119,19 @@ function living(full=false) {
   return a;
 }
 const cabinet=["#bcc0a4","#8a987b","#75846c"];
-function kitchen(full=false) {
+function kitchen(full=false, furnished=false) {
   let a=roomShell(4.28,3.82,full,full);
+  if(furnished) {
+    a+=frame(7.06,4.22,1.93,.83,.63);
+    a+=line([[7.475,4.20,2],[7.475,4.20,2.49]],"#f2deba",2.2);
+    a+=line([[7.13,4.20,2.26],[7.81,4.20,2.26]],"#f2deba",2.2);
+    a+=shadow([7.17,1.22,.014],.38,.34);
+    for(const [x,y] of [[7.04,1.08],[7.29,1.09],[7.04,1.35],[7.29,1.35]]) {
+      a+=box(x,y,0,.045,.045,.44,oak);
+    }
+    a+=softEllipse([7.18,1.22,.44],.24,.23,"#9f6b45")+softEllipse([7.18,1.22,.48],.24,.23,"#cd9a64");
+    a+=line([[7.03,1.22,.482],[7.33,1.22,.482]],"#a7744d",.6);
+  }
   for(let row=0;row<4;row++) for(let col=0;col<14;col++){
     a+=poly(xz(4.39+col*.25,4.232,.93+row*.13,.25,.13),
       mix(["#f0ddbb","#e6ceb0","#eddbc0"],col+row*2),"#c9ac8d",.48);
@@ -181,9 +193,10 @@ function bedroom() {
   a+=frame(1.84,4.233,4.18,.88,.47);
   return a;
 }
-function landing() {
+function landing(whole=false) {
   const floor=2.69;
   let a=rug(4.67,2.63,floor+.012,2.63,.68);
+  if (whole) for(let i=0;i<8;i++) a+=box(6.0,.27+i*.248,floor-1.43+i*.173,1.04,.25,.18,oak);
   a+=box(7.12,3.81,floor+.08,.69,.34,.54,oak);
   for(const x of [5.47,6.39,7.31]) a+=box(x,2.49,floor,.075,.085,.64,oak);
   a+=box(5.47,2.49,floor+.64,1.91,.087,.07,oak);
@@ -355,11 +368,11 @@ const defs=`<defs>
 <linearGradient id="wallside" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7e9d0"/><stop offset="1" stop-color="#e8cba6"/></linearGradient>
 <filter id="paper"><feTurbulence baseFrequency=".72" numOctaves="3" seed="12" type="fractalNoise"/><feColorMatrix type="saturate" values="0"/></filter>
 </defs>`;
-function svg(content,[x1,y1,x2,y2]=[0,0,1000,1000],ratio=2.5) {
+function svg(content,[x1,y1,x2,y2]=[0,0,1000,1000],ratio=2.5,transparent=false) {
   const width=x2-x1, height=y2-y1;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(width*ratio)}" height="${Math.round(height*ratio)}" viewBox="${x1} ${y1} ${width} ${height}">
-  ${defs}<path fill="#f6efdf" d="M${x1} ${y1}h${width}v${height}h-${width}Z"/>${content}
-  <path fill="#b79974" d="M${x1} ${y1}h${width}v${height}h-${width}Z" filter="url(#paper)" opacity=".14" style="mix-blend-mode:multiply"/></svg>`;
+  ${defs}${transparent ? content : `<path fill="#f6efdf" d="M${x1} ${y1}h${width}v${height}h-${width}Z"/>${content}
+  <path fill="#b79974" d="M${x1} ${y1}h${width}v${height}h-${width}Z" filter="url(#paper)" opacity=".14" style="mix-blend-mode:multiply"/>`}</svg>`;
 }
 function floorCorners(x,w) {return xy(x,0,0,w,depth);}
 const cameraModel={version:1,rooms:{}};
@@ -447,3 +460,76 @@ save("gezinsrijhuis-silhouet.svg",`<svg xmlns="http://www.w3.org/2000/svg" width
 save("silhouet.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1000 1000">${closed.replaceAll("url(#wall)","#000")}</svg>`);
 save("camera.json",JSON.stringify(cameraModel,null,2)+"\n");
 save("meetpunten.json",JSON.stringify(landmarks,null,2)+"\n");
+
+const levelFrame=points=>{
+  const pixels=points.map(project);
+  const xs=pixels.map(p=>p[0]),ys=pixels.map(p=>p[1]);
+  return [Math.floor(Math.min(...xs))-12,Math.floor(Math.min(...ys))-12,
+    Math.ceil(Math.max(...xs))+12,Math.ceil(Math.max(...ys))+12];
+};
+const floorExtent=(x,w,z,lowest=z-.15)=>[
+  ...xy(x,0,lowest,w,depth),...xy(x,0,z+2.62,w,depth),
+];
+function fullUpper(kind){
+  const {x,width}=upperRooms[kind];
+  const z=2.69;
+  let base=box(x,0,z-.15,width,depth,.15,oak);
+  base+=planks(x,kind==="hal"?1.84:width,z);
+  if(kind==="hal") {
+    // The stair opening is in the same plan as the eight visible lower treads.
+    base+=planks(7.05,1.05,z)+poly(xy(6,2.25,z,1.05,2.05),"#d6af7d");
+    base+=poly(xy(6,.05,z,1.05,2.2),"#6d5945",ink,1.2);
+  }
+  return base+poly(xz(x,4.26,z,width,2.62),"url(#wall)")+
+    (kind==="slaapkamer" ? poly(yz(x,0,z,4.26,2.62),"url(#wallside)") : "")+
+    (kind==="slaapkamer"?bedroom()+
+      box(.40,.31,z,.52,.67,1.64,oak)+poly(xz(.49,.303,z+.20,.34,1.28),"#a77e56","#896345",.7)+
+      knob([.75,.3,z+.95]):landing(true));
+}
+const neutral=z=>poly(xy(.18,0,z,7.92,depth),"#d6b892")+
+  poly(xz(.18,4.26,z,7.92,2.62),"url(#wall)")+
+  poly(yz(.18,0,z,4.26,2.62),"url(#wallside)");
+const slices={};
+const localPoints=(points,map)=>Object.fromEntries(Object.entries(points??{}).map(([key,p])=>[key,map(p)]));
+const finishes={
+  woonkamer:{zitbank:{panel:xy(1.76,3.09,.562,1.56,.63),grain:[[1.82,3.12,.565],[3.23,3.12,.565]],color:"#bac3a2",opacity:.31}},
+  keuken:{
+    vaatwasser:{panel:xz(4.59,3.32,.2,.62,.5),grain:[[4.65,3.31,.7],[5.14,3.31,.7]],color:"#9ca186",opacity:.46},
+    aanrecht:{panel:xy(6.33,3.34,.922,1.4,.77),grain:[[6.53,3.40,.926],[7.62,3.40,.926]],color:"#e4b789",opacity:.46},
+  },
+};
+for(const [group,rooms] of Object.entries({beneden:room,boven:upperRooms})){
+  const upper=group==="boven",z=upper?2.69:0;
+  const frame=levelFrame(floorExtent(.18,7.92,z,upper?z-1.43:z-.15));
+  save(`laag-${group}.svg`,svg(neutral(z),frame,1,true));
+  const figures={};
+  for(const [kind,model] of Object.entries(rooms)){
+    const draw=(detail=false)=>upper?fullUpper(kind):kind==="woonkamer"?living(true):kitchen(detail,true);
+    save(`laag-${kind}.svg`,svg(draw(),frame,1,true));
+    const map=p=>overview(p).map(round);
+    const target=upper?[model.x+model.width/2,1.0,z]:model.target;
+    figures[kind]={target:map(target),plant:map(model.plant),cat:model.cat&&map(model.cat),places:localPoints(model.places,map)};
+    project=projector(detailCamera);
+    const detail=levelFrame(floorExtent(model.x,model.width,z,kind==="hal"?z-1.43:z-.15));
+    const width=960, height=Math.round(width*(detail[3]-detail[1])/(detail[2]-detail[0]));
+    const detailAsset=`laag-detail-${kind}`;
+    save(`${detailAsset}.svg`,svg(draw(true),detail,width/(detail[2]-detail[0])));
+    const toPercent=p=>project(p).map(n=>round(n/10));
+    const path=(points,close)=>"M"+points.map(p=>toPercent(p).join(" ")).join(" ")+(close?"Z":"");
+    figures[kind].landmarks=Object.fromEntries(Object.entries(detailLandmarks[kind] ?? {}).map(([id,p])=>[id,
+      {overview:map(p),detail:toPercent(p)}]));
+    figures[kind].detail={
+      frame:[detail[0]/10,detail[1]/10,(detail[2]-detail[0])/10,(detail[3]-detail[1])/10],
+      target:toPercent(model.target),plant:toPercent(model.plant),cat:model.cat&&toPercent(model.cat),
+      places:localPoints(model.places,toPercent),objects:localPoints(model.objects,toPercent),
+      glass:(kind==="woonkamer"?yz(.218,2.55,1.08,1.17,.84):kind==="keuken"?xz(7.16,4.20,2.02,.63,.44):[]).map(toPercent),
+      floor:path(xy(model.x,0,z,kind==="hal"?1.6:model.width,upper?2.35:kind==="woonkamer"?3.01:3.31),true),
+      rug:kind==="woonkamer"?path(xy(1.31,.84,0,2.63,2.26),true):undefined,
+      materials:Object.fromEntries(Object.entries(finishes[kind] ?? {}).map(([id,m])=>[id,{...m,panel:path(m.panel,true),grain:path(m.grain,false)}])),
+      detail:{asset:detailAsset,width,height},
+    };
+    project=overview;
+  }
+  slices[group]={frame:[frame[0],frame[1],frame[2]-frame[0],frame[3]-frame[1]],rooms:figures};
+}
+save("verdiepingscamera.json",JSON.stringify(slices,null,2)+"\n");

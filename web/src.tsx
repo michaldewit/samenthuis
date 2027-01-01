@@ -199,6 +199,7 @@ function App() {
   const exploreOpener = useRef<"entry"|"hero">("entry");
   const [exploreRoom, setExploreRoom] = useState("");
   const [exploreCutaway, setExploreCutaway] = useState(false);
+  const [exploreStorey, setExploreStorey] = useState<number|"all">(0);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
     setTaskRoute(undefined);
@@ -246,6 +247,7 @@ function App() {
     exploreOpener.current = source;
     setExploreRoom("");
     setExploreCutaway(false);
+    setExploreStorey(0);
     open("explore");
   }
 
@@ -877,7 +879,7 @@ function App() {
                 setSceneSelection({room:chosen.id,object:value});
                 expandRoomTasks(!!value);
               }}
-              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={masterRooms.get(chosen.id)} physicalFloors={physicalFloors} physicalRooms={taskRooms} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={masterRooms.get(chosen.id)} useAngledRoom={origin==="explore-room" && exploreCutaway && exploreStorey!=="all"} physicalFloors={physicalFloors} physicalRooms={taskRooms} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
           </Suspense>
         </SceneBoundary>}
       <div className="exploreTasks">
@@ -1242,7 +1244,7 @@ function App() {
                     return <SceneBoundary fallback={roomList}>
                       <Suspense fallback={roomList}>
                         <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} garden={state.garden} tasks={state.tasks} today={state.today} openRoom={enter}
-                          focusRoom={exploreRoom} cutaway={exploreCutaway} onOpenCutaway={()=>setExploreCutaway(true)} showAll/>
+                          focusRoom={exploreRoom} storey={exploreStorey} onStorey={setExploreStorey} cutaway={exploreCutaway} onOpenCutaway={()=>setExploreCutaway(true)} showAll/>
                       </Suspense>
                     </SceneBoundary>;
                   })()}
