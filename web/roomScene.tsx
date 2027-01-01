@@ -106,7 +106,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const light = useLight();
   const {asset,scene} = roomArt(room.kind);
   const [failedAngle,setFailedAngle]=useState(false);
-  const angle = masterCamera && useAngledRoom && !failedAngle ? angledRoom(room.kind) : undefined;
+  const angle = masterCamera && useAngledRoom && !failedAngle ? angledRoom(room.kind,masterCamera.startsWith("gezinsrijhuis-")) : undefined;
   const camera = angle ?? completeRoom(proefwoningCamera(masterCamera ?? ""));
   const livingShell = paintedPilot && !camera && room.kind==="woonkamer";
   const source = livingShell ? {...scene,glass:"polygon(10% 32%,20% 37%,20% 66%,10% 70%)",plant:[18,69],

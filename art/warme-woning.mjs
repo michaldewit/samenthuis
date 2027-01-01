@@ -1,4 +1,4 @@
-import {mkdirSync, writeFileSync} from "node:fs";
+import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {project as overview, percent, outline, trace, round, room, upperRooms, familyProjection, depth, bounds, detailCamera, projector, detailLandmarks} from "./projectie.mjs";
 
@@ -8,10 +8,36 @@ mkdirSync(out,{recursive:true});
 const save=(name,text)=>writeFileSync(join(out,name),text);
 const ink="#785744";
 let project=overview;
+let painted=false;
+const textureDir=process.argv[3];
+const textureFiles=["eiken","kalk","linnen","steen"];
+const textures=textureDir ? Object.fromEntries(textureFiles.map(id=>[
+  id,readFileSync(join(textureDir,id+".jpg")).toString("base64"),
+])) : {};
+function material(fill) {
+  if (fill.startsWith("url(#wall")) return "kalk";
+  if (oak.includes(fill) || plankColors.includes(fill) || fill==="#d6af7d" || fill==="#d6b892") return "eiken";
+  if (linen.includes(fill) || sage.includes(fill) || ["#ecd9af","#e3c790","#c5b58f","#b2b79a"].includes(fill)) return "linnen";
+  if (brick.includes(fill) || familyBrick.includes(fill)) return "steen";
+}
+const planeAxes=[[0,1],[0,2],[1,2]];
+function grains() {
+  const origin=project([0,0,0]);
+  return planeAxes.flatMap(([a,b],plane)=>{
+    const axes=[a,b].flatMap(axis=>project([0,1,2].map(n=>n===axis?1.12:0)).map((v,i)=>round(v-origin[i])));
+    return textureFiles.map(id=>`<pattern id="grain-${plane}-${id}" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="matrix(${axes.join(" ")} 0 0)"><image width="1" height="1" href="data:image/jpeg;base64,${textures[id]}"/></pattern>`);
+  }).join("");
+}
 const fmt=point=>project(point).map(round).join(" ");
 function poly(points,fill,stroke=ink,width=.9) {
   const alpha=/^#[0-9a-f]{8}$/i.test(fill) ? parseInt(fill.slice(7),16)/255 : 1;
-  return `<path d="M${points.map(fmt).join(" ")}Z" fill="${alpha===1 ? fill : fill.slice(0,7)}" fill-opacity="${alpha}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round"/>`;
+  const d="M"+points.map(fmt).join(" ")+"Z";
+  const face=`<path d="${d}" fill="${alpha===1 ? fill : fill.slice(0,7)}" fill-opacity="${alpha}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round"/>`;
+  const textile=painted && material(fill);
+  if (!textile || alpha!==1) return face;
+  const plane=planeAxes.findIndex((_,i)=>points.every(point=>point[[2,1,0][i]]===points[0][[2,1,0][i]]));
+  return plane<0 ? face : face+`<path d="${d}" fill="url(#grain-${plane}-${textile})" opacity="${textile==="kalk"?.35:.32}" style="mix-blend-mode:multiply"/>`;
+
 }
 const line=(p,c=ink,w=.9)=>`<path d="M${p.map(fmt).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
 const xy=(x,y,z,w,d)=>[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]];
@@ -22,6 +48,8 @@ const lime=["#f7e7ca","#e3c8a0","#c7a784"];
 const sage=["#a8ad8c","#8d9578","#737b60"];
 const linen=["#f5e2c0","#ded0ac","#b9ad8b"];
 const brick=["#bd876e","#a96754","#925b4c"];
+const plankColors=["#deba8b","#d9b17c","#d3aa78","#e5c195","#dcb684"];
+const familyBrick=["#c4aa8d","#b09a80","#baa286","#b09a7d","#ad947b","#a08c77"];
 const tile=["#ca8667","#b36c55","#8f5449"];
 function box(x,y,z,w,d,h,[top,front,side]) {
   return poly(xz(x,y,z,w,h),front)+poly(yz(x+w,y,z,d,h),side)+poly(xy(x,y,z+h,w,d),top);
@@ -35,8 +63,7 @@ function planks(x,w,z,d=depth) {
   let art=poly(xy(x,0,z,w,d),"#d6af7d");
   for (let row=0;row<Math.floor(d/.3);row++) {
     const y=row*.3;
-    const colors=["#deba8b","#d9b17c","#d3aa78","#e5c195","#dcb684"];
-    art+=poly(xy(x,y,z,w,.3),mix(colors,row*7),"#a7815f",.43);
+    art+=poly(xy(x,y,z,w,.3),mix(plankColors,row*7),"#a7815f",.43);
     for(let p=(row%3)*.47+.32;p<w;p+=1.57) art+=line([[x+p,y,z],[x+p,y+.3,z]],"#aa7e51",.54);
     for(let j=0;j<6;j++){
       const p=x+(.43+((row+1)*(j+3)*13%71)/86)*(w-.6);
@@ -312,7 +339,7 @@ function familySide() {
     for(let start=offset,i=0;start<depth;start+=.51,i++){
       const y=Math.max(0,start), d=Math.min(depth,start+.51)-y;
       if(d>0) art+=poly(yz(family.width+.003,y,row*.185,d,.185),
-        mix(["#c4aa8d","#b09a80","#baa286","#b09a7d","#ad947b"],row*11+i),"#d9c6aa",.51);
+        mix(familyBrick.slice(0,5),row*11+i),"#d9c6aa",.51);
     }
   }
   return art;
@@ -371,7 +398,7 @@ const defs=`<defs>
 function svg(content,[x1,y1,x2,y2]=[0,0,1000,1000],ratio=2.5,transparent=false) {
   const width=x2-x1, height=y2-y1;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(width*ratio)}" height="${Math.round(height*ratio)}" viewBox="${x1} ${y1} ${width} ${height}">
-  ${defs}${transparent ? content : `<path fill="#f6efdf" d="M${x1} ${y1}h${width}v${height}h-${width}Z"/>${content}
+  ${defs}${painted ? `<defs>${grains()}</defs>` : ""}${transparent ? content : `<path fill="#f6efdf" d="M${x1} ${y1}h${width}v${height}h-${width}Z"/>${content}
   <path fill="#b79974" d="M${x1} ${y1}h${width}v${height}h-${width}Z" filter="url(#paper)" opacity=".14" style="mix-blend-mode:multiply"/>`}</svg>`;
 }
 function floorCorners(x,w) {return xy(x,0,0,w,depth);}
@@ -533,3 +560,58 @@ for(const [group,rooms] of Object.entries({beneden:room,boven:upperRooms})){
   slices[group]={frame:[frame[0],frame[1],frame[2]-frame[0],frame[3]-frame[1]],rooms:figures};
 }
 save("verdiepingscamera.json",JSON.stringify(slices,null,2)+"\n");
+
+if(textureDir){
+  painted=true;
+  for(const [group,models] of Object.entries({beneden:room,boven:upperRooms})){
+    const {frame}=slices[group];
+    const [x,y,w,h]=frame;
+    const extent=[x,y,x+w,y+h];
+    const z=group==="boven"?2.69:0;
+    save(`gezin-laag-${group}.svg`,svg(neutral(z),extent,1,true));
+    for(const kind of Object.keys(models)){
+      const draw=kind==="woonkamer"?living(true):kind==="keuken"?kitchen(false,true):fullUpper(kind);
+      save(`gezin-laag-${kind}.svg`,svg(draw,extent,1,true));
+      if(group==="boven"){
+        project=projector(detailCamera);
+        const [left,top,width,height]=slices.boven.rooms[kind].detail.frame.map(n=>n*10);
+        save(`gezin-detail-${kind}.svg`,svg(fullUpper(kind),[left,top,left+width,top+height],960/width));
+        project=overview;
+      }
+    }
+  }
+  // Background contains building fabric only. Room furnishings are projected
+  // separately at their floor height, so an unused bay never gets a fake room.
+  const z=[0,...family.floors.slice(1)];
+  const fabric=ground()+familySide()+z.map(familyLevel).join("")+familyRoof(true)+planting();
+  save("gezin-open.svg",svg(familyFrame(fabric)));
+  const zEdges=family.floors.slice(1);
+  // A rear strip of the outer wall stays in front of the painted layers. The
+  // exposed cut beams join the rooms mechanically without covering the stairs.
+  let edge=poly(yz(family.width,3.67,0,.63,family.height),"#a08c77",ink,1.15);
+  for(let row=0;row<41;row++){
+    const band=row*.185;
+    edge+=poly(yz(family.width+.002,3.67,band,.63,.185),
+      mix(familyBrick.slice(0,5),row*11),"#d9c6aa",.55);
+    const joint=3.67+(row%2===0?.22:.43);
+    edge+=line([[family.width+.003,joint,band],[family.width+.003,joint,band+.185]],"#dac3a3",.63);
+  }
+  for(const floor of zEdges) edge+=box(.15,1.70,floor-.125,7.98,.13,.125,oak);
+  save("gezin-snijlijnen.svg",svg(familyFrame(edge),[0,0,1000,1000],1,true));
+  const whole={scale:family.scale, origin:family.origin, offsets:family.floors.map((floor,level)=>
+    level===0 ? 0 : round(overview([0,0,floor+.01-2.69])[1]-overview([0,0,0])[1])),
+    groups:Object.fromEntries(Object.entries({beneden:room,boven:upperRooms}).map(([group,models])=>[
+      group,Object.fromEntries(Object.entries(models).map(([kind,{x,width}])=>{
+        const upper=group==="boven", z=upper?2.69:0;
+        const rear=4.26, front=upper?1.72:0;
+        const wallTop=z+2.49;
+        // Cut face and segment side; upper openings do not reveal the floor
+        // below the selected room or cover the roof and adjacent wall.
+        const polygon=[[x,front,z-.07],[x+width,front,z-.07],[x+width,rear,z-.07],
+          [x+width,rear,wallTop],[x,rear,wallTop],[x,front,wallTop]].map(p=>overview(p).map(round));
+        return [kind,polygon];
+      })),
+    ])),
+  };
+  save("gezinswoning-kaders.json",JSON.stringify(whole,null,2)+"\n");
+}

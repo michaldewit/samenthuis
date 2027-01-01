@@ -121,3 +121,15 @@ Beide orthografische camera’s kijken onder 30° zijwaarts. De doorsnede en woo
 De meetpunten in `art/projectie.mjs` leggen de aansluiting tussen vloer en wand, raamhoek, bankvoet, keukenbladrand en vaatwasserfront vast. `tests/diorama-projectie.mjs` vergelijkt beide projecties en kan meetpunten op het geopende kamerscherm leggen. `node art/exporteer-verdiepingen.mjs <werkmap>` exporteert het model met Inkscape en ImageMagick. De app gebruikt alleen lokale WebP-lagen en DOM-knoppen.
 
 De plaat toont per woonlaag de gekalibreerde ruimtes van het proefcasco. Een andere echte kamer blijft beschikbaar in de lijst. Verdere woningvormen en uitgebreidere schilderlagen volgen pas na beoordeling van de huidige ruimtelijke proef.
+
+### Gezinsrijtjeshuis met geregistreerde verflaag
+
+De proef blijft bij het gezinsrijtjeshuis met drie woonlagen. In het volledige overzicht blijven het dak, de rechter buitengevel en de bouwkundige vloerranden zichtbaar. De geschilderde kamerschillen verschijnen alleen bij gekoppelde fysieke kamers. Een ongebruikt vak heeft geen verzonnen meubels of bediening. De laagkeuze toont de hele vloer en, als de hal op die woonlaag ligt, de trapopening en overloop. De volledige kamerlijst blijft bereikbaar.
+
+Het metrische model blijft 8,15 × 4,30 m met vloerpeilen 0, 2,55 en 5,10 m. Overzicht en losse woonlaag gebruiken 30° draaiing en 32° elevatie. Het ruimere kamerkader gebruikt 43° elevatie met dezelfde kijkrichting en meubelcoördinaten. De overzichtslaag verschuift verticaal op het geprojecteerde vloerpeil en krijgt één uniforme schaal. De vloer, bankvoet, raamhoek en het keukenblok zijn aan beide camera’s gekoppeld. De echte taakankers, kat en geplaatste voorwerpen worden afzonderlijk getekend.
+
+ImageGen schilderde de woonkamer en keuken over de geometrische gids heen. De bron bleef 1713 × 918 px. De kamerplaten zijn uitsluitend uitgesneden en verkleind. De atelierexport projecteert daarnaast een afzonderlijk geschilderde materiaalatlas op vloer-, wand- en meubelvlakken in de woonlagen en doorsnede. Een modelnaam was niet selecteerbaar. De aangeleverde Library-referenties konden hier niet worden gelezen. De eigen geometriegids en de beschreven warme Nederlandse beeldrichting zijn gebruikt.
+
+Op tien handgemeten bronlandmarks is de hoogste afstand tussen de 43°-projectie en de verfplaat 6,16 px in de woonkamer en 5,49 px in de keuken. De acceptatiegrens in de atelier- en browserproef is 9 bronpixels. De twee grote detailbeelden meten 856 × 902 en 857 × 917 px en 129.640 en 126.168 bytes. De kleine detailbeelden zijn elk circa 42 kB. Het grote huisoverzicht is circa 36 kB. De scènevarianten worden op aanvraag geladen. Bij fout in de schilderlaag blijft het bestaande beeld beschikbaar.
+
+`node art/exporteer-gezinswoning-beeldproef.mjs <werkmap>` exporteert de lokale WebP’s en kalibratiedata. Beide verfplaten en de handgemeten punten staan naast de exporter in `art/`.
