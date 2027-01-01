@@ -280,6 +280,8 @@ Voorgestelde minimale repository-structuur (geleidelijk; geen big bang): `docs/f
 
 ## 10. Onderhouden
 
+Gebruik de [documentatiekaart en GCC-werkwijze](documentatie.md) om historische context en actuele contracten terug te vinden. De onderstaande auditbevindingen behouden hun eigen bewijs.
+
 Gebruik deze kaart naast de oorspronkelijke 52-taakcatalogus, [bestaande architectuur](SamenThuis-architectuur.md), [groeispecificatie](samen-groeien-specificatie.md), [2.0-specificatie](samen-groeien-2.0.md), [acceptatie](voortgang.md) en [appcontrole](controle-app.md). Geen concurrerende roadmap; deze kaart is het verbindende ontwerp. Zodra na review een wijziging in een contract wordt besloten, actualiseer dat contract, de bijbehorende test en de bestaande voortgangsdocumenten in dezelfde wijziging.
 
 Voor A02/A03 bewaart schema 17 de dagen waarvoor de groeiprojectie nog moet worden bijgewerkt. De autoritatieve groeibron blijft deel van de taaktransactie. De planner herbouwt wachtende dagen uit die bronnen voor toekenning van stekjes en vrijgave van de zaadbalans. Zie [de herstelproef](voortgang.md#herstel-van-directe-groeiboeking).
@@ -292,4 +294,4 @@ Op baseline `242391f` sluit [de auditafsluiting](voortgang.md#auditafsluiting-en
 
 ### Rendererstatus
 
-De fysieke kamer-ID en de plaatsingssleutel blijven de bronnen, ook als de woonkamer zichtbaar is als gevelvak, doorsnede of afzonderlijke kamer. Het [diorama-atelier](diorama-atelier.md) beschrijft de beperkte cascoproef en de laagvolgorde. De achttien kamertypes hebben al een kamerbeeld. De geschilderde doorsnede gebruikt voorlopig één woningvorm. De koude taakroute, afwijzing van art en de oude wereld blijven onderdeel van de regressiepoort.
+De fysieke kamer-ID en de plaatsingssleutel blijven de bronnen, ook als de woonkamer zichtbaar is als gevelvak, doorsnede of afzonderlijke kamer. Het [diorama-atelier](diorama-atelier.md) beschrijft de beperkte cascoproef en de laagvolgorde. De achttien kamertypes hebben al een kamerbeeld. Het [actuele vervolg](voortgang.md#actueel-vervolg) benoemt de dekking en de resterende controles. De koude taakroute, afwijzing van art en de oude wereld blijven onderdeel van de regressiepoort.

@@ -2,6 +2,8 @@
 
 Ontwerp voor SamenThuis op `242391f`. De woning wordt een tweede ingang tot dezelfde huishoudtaken. Een bevestigde beurt verandert de toestand van het gekozen object, voedt de bestaande groeilus en houdt planning, werkelijke inzet en Balans intact. De vier bestemmingen Vandaag, Planning, Boodschappen en Balans blijven de hoofdnavigatie.
 
+Dit ontwerp legt de oorspronkelijke pilotgrenzen vast. Zie [actueel vervolg](voortgang.md#actueel-vervolg) voor de stand van de uitvoering en [de documentatiekaart](documentatie.md) voor bijbehorende besluiten.
+
 ## Huidige grenzen en besluit
 
 | Eigenaar | Bestaand contract | Aanpassing |

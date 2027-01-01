@@ -1,5 +1,6 @@
 # SamenThuis
-Lees docs/voortgang.md en het relevante hoofdstuk van docs/SamenThuis-architectuur.md.
+Begin met `.agents/skills/gcc/scripts/gcc_context.sh --summary`. Gebruik de
+[documentatiekaart](docs/documentatie.md), actuele voortgang en relevante architectuur.
 Werk per ST-stap met synthetische gegevens, een regressietest en een kleine commit.
 Eén Go-programma voor twee personen, Nederlands, geen ranglijsten of AI.
 Houd de CLI in cmd/samenthuis, domeinlogica in internal, migraties in db,
