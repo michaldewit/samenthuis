@@ -1,0 +1,54 @@
+{
+  "notes": "Use compact closed #164 first, verify actual match to earlier #5258 master. #165/166 are alternate furnished layouts, NOT automatically compatible. Other images are alternatives or guides; do not commit all as runtime assets.",
+  "assets": [
+    {
+      "intake_index": 164,
+      "file": "compact-closed-candidate.webp",
+      "bytes": 216772,
+      "sha256": "c7d4b6336017c60fdb0ca0c0f707303e7445311eab2f6b0907d3f48cfe797136",
+      "source_sha256": "5f60b74346fce7135b09d9c44ff96da105626eee67594d80964ec19272b16e9c"
+    },
+    {
+      "intake_index": 165,
+      "file": "compact-open-bath-candidate.webp",
+      "bytes": 221242,
+      "sha256": "d830b0047846dac2a78c27f7a15a59c8884778dfb9a3f98c270198d79f67de82",
+      "source_sha256": "49f4998abd2560b39cd0df249a55e7ddba7552ea5ce37181b0e4e08f71d09d37"
+    },
+    {
+      "intake_index": 166,
+      "file": "compact-open-attic-candidate.webp",
+      "bytes": 220380,
+      "sha256": "7abb51a732d95cbb9df62e516b8cc07f9a378d3927991b7752b7fb988c9f8587",
+      "source_sha256": "44aebf4e13a98d91d02e5a0a48b49116137487a900020394cf41f9a2096b7734"
+    },
+    {
+      "intake_index": 158,
+      "file": "plain-closed-alternative.webp",
+      "bytes": 211302,
+      "sha256": "b50473dcf87d6ac3dfdcf699eeedf967909d62690df6d1d898118bcd6d89c830",
+      "source_sha256": "7327a3ab4bd9c7cdc5f96d895235754ad36832dcfe755c6f83ce5d8f29336e03"
+    },
+    {
+      "intake_index": 156,
+      "file": "family-empty-cutaway.webp",
+      "bytes": 153542,
+      "sha256": "be5cded44ac021f452242ab75ef28238d20e2a519e8c8b01d278cd017833a73d",
+      "source_sha256": "3bca4758f21f53e34a1a98806f4883874b653e4df9acf1e82b700695b4aa5412"
+    },
+    {
+      "intake_index": 157,
+      "file": "family-attic-plate.webp",
+      "bytes": 119590,
+      "sha256": "6c90da063a1b6e9fc107c227fb91ba28605f1a55b5b53d7ffa7020e6564d9ac0",
+      "source_sha256": "9257816c4f9b791f6efa939d8a9b1e427c420d83318aedbe527457bb0671aa9e"
+    },
+    {
+      "intake_index": 162,
+      "file": "family-bath-floor-plate.webp",
+      "bytes": 94414,
+      "sha256": "db8af154111114117c604005d07f0e12dfe8283d9fd72c082ab429ccc0b82d4a",
+      "source_sha256": "53ad6d236fd933f4c99bf1626d9c45b42542d3fa5d75543c79076a3ed085c0bb"
+    }
+  ]
+}
