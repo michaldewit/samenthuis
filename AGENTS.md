@@ -17,3 +17,6 @@ Kies alleen de toepasselijke lokale vaardigheid: feature-architectuur voor
 featuregrenzen, domeinmodel voor gegevens en overgangen, diagnose-regressie
 voor fouten en metingen, spelbalans voor groei en beloningen, coherent-ui
 naast mobiel voor interacties, review-en-leren vóór samenvoegen.
+
+Voor gericht lezen van de lokale GCC-index gebruik je de vaardigheid
+[Git Context Controller](.agents/skills/gcc/SKILL.md).

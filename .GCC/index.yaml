@@ -1,0 +1,18 @@
+version: 2
+mode: git
+created: "2027-01-01T02:39:13Z"
+config:
+  proactive_commits: false
+  bridge_to_aiyoucli: off
+
+current_branch: main
+
+timeline:
+  - id: INIT
+    hash: 5092dd74953699e0075417eee47b095ae93525d6
+    intent: "Lokale GCC-basis geïnitialiseerd"
+    branch: main
+    date: "2027-01-01T02:39:13Z"
+
+worktrees: []
+decisions: []

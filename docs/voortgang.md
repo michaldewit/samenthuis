@@ -336,3 +336,7 @@ De lokale gezinsproef begint bij fysieke woninginstellingen en controleert beide
 De jaren-dertigproef heeft twee afzonderlijk geschilderde kamerschillen op hetzelfde geometrische raster. In de doorsnede zitten de bouwkundige afdekkingen vóór die schillen. In de kamer wordt de volledige achterwand, zijwand, lamp en vloerrand zichtbaar zonder hertekening van de meubels. De gewone taakroute, plantplaatsingen en winkel gebruiken dezelfde gegevens.
 
 De bovenlaag en de overige casco's krijgen pas eenzelfde behandeling nadat deze twee kamers in de echte app zijn gecontroleerd. Dit is geen verwijdering van de eerdere 3D-wereld.
+
+### Lokale GCC-basis
+
+De minimale GCC v2-installatie staat in `.agents/skills/gcc`. De projectindex begint met één INIT op main. De scripts lezen lokale context en initialiseren een ontbrekende index. De bestaande Git- en PR-werkwijze blijft van toepassing. De lokale proef staat in `tests/gcc.sh`.
