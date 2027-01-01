@@ -97,6 +97,12 @@ timeline:
     branch: main
     date: "2027-01-01T03:08:53Z"
     note: "GCC wijst naar eerdere besluiten. Actuele contracten, open werk en testbewijs blijven in hun eigen documenten. Bron PR #69 en docs/documentatie.md."
+  - id: ST-WOONLAGEN
+    hash: d7be28c7e88368c8211d4635c6db0f7d2b3e4b5d
+    intent: "Toon de proefwoning per woonlaag en projecteer kamers hoger"
+    branch: main
+    date: "2027-01-01T04:14:23Z"
+    note: "De verkenner start per woonlaag. Het hele huis en de kamerlijst blijven toegankelijk. Bron PR #71 en docs/diorama-atelier.md."
 
 worktrees: []
 decisions: []
