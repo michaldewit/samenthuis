@@ -1,5 +1,7 @@
 # Samen Groeien
 
+Gebruik de [documentatiekaart](documentatie.md) en GCC voor de mijlpalen. De fasen hieronder bewaren hun eigen testbewijs en vervolgstappen van destijds. Het [actuele vervolg](voortgang.md#actueel-vervolg) staat in de projectvoortgang.
+
 De [oorspronkelijke specificatie](samen-groeien-specificatie.md) bevat alle zes fasen. De gebruiker heeft alle fasen aangevraagd. De startbasis is main op 9e8b1f8.
 
 ## Fase 1 · Onze vensterbank
@@ -261,7 +263,7 @@ Op `afba34ce1f479039f74092f7e13e6dc8e8adf4d2` slaagden de TypeScript/Vite-build 
 
 ### Betrouwbaarheidscontrole na de 3D-woning
 
-Zie [de appcontrole](controle-app.md) voor de bevindingen vanuit architectuur, bediening en speleconomie. De 3D-download is losgekoppeld van offline installatie. Een fout bij het laden opent via de bestaande 2D-bediening een alternatief. Afgerond werk geeft alleen in de eigen kamer feedback. De kritieke wijzigingen staan in concept-PR 26. Vervolg eerst de gecombineerde controle van de PR en de simulatie van een limiet voor nieuwe discretionaire herhalingen. Het schilderachtige 2.5D-traject wacht op die uitkomsten.
+Zie [de appcontrole](controle-app.md) voor de bevindingen vanuit architectuur, bediening en speleconomie. De 3D-download is losgekoppeld van offline installatie. Een fout bij het laden opent via de bestaande 2D-bediening een alternatief. Afgerond werk geeft alleen in de eigen kamer feedback. De betrouwbaarheidscorrecties zijn samengevoegd via [PR #26](https://github.com/michaldewit/samenthuis/pull/26). De [auditafsluiting](voortgang.md#auditafsluiting-en-start-woningontwerp) verwijst naar de toetsing vóór de 2.5D-pilot.
 
 ## Proefwoning in het Nederlands diorama
 

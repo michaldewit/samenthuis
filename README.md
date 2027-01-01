@@ -1,6 +1,8 @@
 # SamenThuis
 Private ontwikkelversie voor twee personen. Zie [bouwplan](docs/SamenThuis-architectuur.md) en [acceptatie](docs/voortgang.md). Alleen synthetische gegevens. Geen productie-installatie. Laat RELEASE_ENABLED uit. Het oude ops/update.sh weigert stateful images.
 
+Voor besluiten, werkvolgorde en Git-context zie [de documentatiekaart](docs/documentatie.md).
+
 ## Eerste lokale installatie
 
 Voor een lege lokale database kun je de twee bewonersaccounts in de browser instellen. Bouw eerst de server en start hem alleen op de lokale computer met `ST_SETUP=on`:

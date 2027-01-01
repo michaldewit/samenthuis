@@ -1,4 +1,14 @@
 # Besluiten en acceptatie
+
+Gebruik de [documentatiekaart](documentatie.md) en GCC voor eerdere mijlpalen. De checkpoints in dit document bewaren unieke tests en bevindingen. Hun beschreven vervolgstappen horen bij het betreffende checkpoint.
+
+## Actueel vervolg
+
+- Vergelijk de volledige woonkamer en keuken van het jaren-dertigcasco met de doorsnede op 360/400 px en breder. Volg het [beeldcontract](diorama-atelier.md) voordat de bovenlaag en andere casco's dezelfde behandeling krijgen.
+- Controleer winkel, inrichting, bezit en optionele hoofdstukken op gelijkwaardigheid voordat de oude 3D-wereld kan verdwijnen. Houd de koude taakroute en de toegankelijke terugval in de proef.
+- De [fysieke proefweek](#nog-handmatig-controleren) en afzonderlijk goedgekeurde vrijgave blijven open.
+
+## Acceptatie
 Eén Go-proces beheert SQLite in WAL en levert de ingebedde Nederlandstalige webapp aan twee personen. De driver is ncruces/go-sqlite3 omdat de modernc-download niet beschikbaar was. Gebruik README voor de bouwvolgorde en docs/beheer.md voor herstel.
 
 | Stap | Geautomatiseerd bewijs |
@@ -57,8 +67,8 @@ De [featurekaart](feature-map.md) verbindt de taakroute, groei en inrichting. De
 
 | Werk | Bewijs en volgende stap |
 |---|---|
-| Docker (PR 28) | Op `7ee0f82` bevat de geëxporteerde Docker-context alle drie featurebestanden. Vite bouwde uit die context. GitHub-job [162129468085](https://github.com/michaldewit/samenthuis/actions/runs/52413004251/job/162129468085) slaagde voor de officiële build, readiness en Compose-herstel. De aparte security-build kreeg Docker Hub HTTP 502. Chromium miste de tweede login. `80cb50c` volgt de bestaande loginlimiet in de test en toont de HTTP-status bij een fout. De gedeelde testlogin op 5a53144 voorkomt hetzelfde probleem ook in de kamer- en 3D-proef. De drie Chromium-proeven slaagden lokaal. Verifieer de gecombineerde run 52414817726 vóór samenvoeging. De lokale multistage-build liep vast op schijfruimte en daarna op de proxycertificaatketen voor npm. |
-| Daglimiet (PR 27) | `9d6fd8c` trekt main `e2b8e2d` bij. De gerichte Go-proef en de jaarsimulatie op deze kandidaat slaagden. De Go-proef behandelt de Amsterdamse daggrens bij offline replay, bestaande credits, zaden, herhaalde zorg en opnieuw afronden. De eerdere kandidaat slaagde voor race/vet, de jaarsimulatie en Chromium offline/acceptatie/groei. Controleer de uiteindelijke kandidaat na de Docker-fix. |
+| Docker ([PR #28](https://github.com/michaldewit/samenthuis/pull/28)) | De Docker-context bevat de featurebestanden. De officiële build, readiness, Compose-herstel en login-/offlineregressie horen bij de PR. De [eerdere diagnose](https://github.com/michaldewit/samenthuis/blob/6c7eb9420084c0c7a20ee2c6a32919832c91cb81/docs/voortgang.md#featurekaart-en-architectuurcontrole) bewaart de oorspronkelijke foutmeldingen en testcommits. |
+| Daglimiet ([PR #27](https://github.com/michaldewit/samenthuis/pull/27)) | De Go-regressie behandelt de Amsterdamse daggrens bij offline replay, bestaande credits, zaden, herhaalde zorg en opnieuw afronden. Zie [appcontrole](controle-app.md#daglimiet-voor-extra-beurten) voor de spelregel. |
 | A02/A03, A05/A06 en A04 (PR 30) | Boodschappen blijven werken bij een kapotte weekbeloning. Vandaag krijgt bij een mislukte groeiprojectie een kernsnapshot via dezelfde sessie, revisie en readtransactie. De nieuwe kamercatalogus bevat de bestaande taakgroepen en plaatsen. De bestaande toegang en toestemming voor verschuiving bij ruil blijven gelden. De terugkeer vanuit taakdetails heeft een expliciete herkomst, en de woning op Vandaag heeft directe toetsenbordbediening. De foutinjectie toont dat een taak, ontvangstbewijs en directe groei blijven bestaan wanneer weekmijlpalen falen. De planner haalt het uitgestelde weekstekje na herstel precies één keer op. |
 | A09 en vervolg | Meetproef met 600 openstaande beurten en Samen Groeien aan: 102–152 ms en 5,74–6,13 MB allocaties per snapshot in lokale Go-runs van acht iteraties. Met verborgen groei was de gemeten tijd 5,9 ms en de allocatie 0,96 MB. Meet daarnaast bij gelijktijdige bewoners. Resterend zijn uitvalherstel van de directe groeibron en overige afgeleide effecten bij taakafronding, een persistente kamerkeuze voor eigen sjablonen, een expliciete beslissing over nieuwe item/plek-compatibiliteit en verbreding van de pure taakdetailroute. Daarna economie, toegankelijkheid en de complete nieuwe CI-bewijslast. De 2.5D-fase blijft gepauzeerd. |
 
@@ -336,7 +346,3 @@ De lokale gezinsproef begint bij fysieke woninginstellingen en controleert beide
 De jaren-dertigproef heeft twee afzonderlijk geschilderde kamerschillen op hetzelfde geometrische raster. In de doorsnede zitten de bouwkundige afdekkingen vóór die schillen. In de kamer wordt de volledige achterwand, zijwand, lamp en vloerrand zichtbaar zonder hertekening van de meubels. De gewone taakroute, plantplaatsingen en winkel gebruiken dezelfde gegevens.
 
 De bovenlaag en de overige casco's krijgen pas eenzelfde behandeling nadat deze twee kamers in de echte app zijn gecontroleerd. Dit is geen verwijdering van de eerdere 3D-wereld.
-
-### Lokale GCC-basis
-
-De minimale GCC v2-installatie staat in `.agents/skills/gcc`. De projectindex begint met één INIT op main. De scripts lezen lokale context en initialiseren een ontbrekende index. De bestaande Git- en PR-werkwijze blijft van toepassing. De lokale proef staat in `tests/gcc.sh`.

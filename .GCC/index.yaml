@@ -8,11 +8,89 @@ config:
 current_branch: main
 
 timeline:
+  - id: ST-KERN
+    hash: a2893777d4dddea0572d7b8b4641fe6bfdff454f
+    intent: "Leg de basis voor SamenThuis"
+    branch: main
+    date: "2026-12-22T13:03:50Z"
+    note: "Eén Go-server met SQLite, een catalogus van 52 taken en een lokaal bouwpad. Bron docs/SamenThuis-architectuur.md en data/taken.nl.json."
+  - id: ST-TOESTELLEN
+    hash: e8e179c19e373782d5f1f9965ff9aabc10b3b44d
+    intent: "Voeg procesherstel op virtuele telefoons toe aan de PR-controle"
+    branch: main
+    date: "2026-12-22T22:03:59Z"
+    note: "Houd browseremulatie, virtuele OS-toestellen en de fysieke proefweek apart. Bron PR #10 en docs/emulatie.md."
+  - id: ST-VRIJGAVE
+    hash: cbbcc641b625fcf9ef819be0c1e3e8bb6992fda7
+    intent: "Scheid private releasebouw van lokale promotie"
+    branch: main
+    date: "2026-12-23T10:04:13Z"
+    note: "De beheerder kiest op de VM een goedgekeurde digest. Bron PR #13 en docs/uitrol.md."
+  - id: ST-GROEI
+    hash: f15cce90e6c3403aa56ccf2c3b2a4460aa29fcb3
+    intent: "Voltooi de eerste zes fasen van Samen Groeien"
+    branch: main
+    date: "2026-12-23T15:52:14Z"
+    note: "Groeibeloningen volgen bevestigde beurten. Bezit, plaatsing en Balans houden eigen regels. Bron PR's #15–20 en docs/samen-groeien-architectuur.md."
+  - id: ST-GROEI-2
+    hash: f335dffed4047c2196c76fbd8cca1a820b076a61
+    intent: "Voeg optionele vitaliteit, kat en blijvende wereldprogressie toe"
+    branch: main
+    date: "2026-12-24T05:42:28Z"
+    note: "Negatieve gevolgen zijn optioneel. Archivering is herstelbaar en een gedeelde plant vereist toestemming van beide bewoners. Bron PR #21 en docs/samen-groeien-2.0.md."
+  - id: ST-MINIATUUR
+    hash: 72a89a2b9af6926417a9325459862d4d9d603997
+    intent: "Voeg de optionele 3D-huisroute toe"
+    branch: main
+    date: "2026-12-24T17:11:01Z"
+    note: "Huis, kamer en directe plaatsing gebruiken bestaande taken en voorraad. Houd de toegankelijke route beschikbaar. Bron PR #25 en tests/miniature.mjs."
+  - id: ST-FEATUREKAART
+    hash: 7dd2feef2e281279eb0c20369f99a2bf2b182632
+    intent: "Leg featuregrenzen en een gefaseerd herstelplan vast"
+    branch: main
+    date: "2026-12-29T05:41:37Z"
+    note: "De featurekaart verbindt bestaande domeincontracten. Zes lokale vaardigheden ondersteunen gerichte wijzigingen en controles. Bron PR #29 en docs/feature-map.md."
+  - id: ST-GROEIHERSTEL
+    hash: 2aec2578a3ddba29604d2731d3e7ad3f84359bca
+    intent: "Maak mislukte dagelijkse groeiprojectie herstelbaar"
+    branch: main
+    date: "2026-12-29T06:40:17Z"
+    note: "De taaktransactie bewaart ontvangstbewijs en stabiele groeibron. De planner herstelt de afgeleide dag vanuit bevestigde gegevens. Bron PR #33 en db/017_growth_days.sql."
+  - id: ST-AUDIT
+    hash: 242391f7e296288cbb9cebc73fad287ad981cc2c
+    intent: "Meet de zaadeconomie over 365 dagen en sluit de technische audit af"
+    branch: main
+    date: "2026-12-29T21:44:09Z"
+    note: "Toets rustige, gewone en drukke ritmes met de echte spelregels en proefgegevens. De fysieke proefweek blijft apart. Bron PR #40, tests in internal/home en de auditafsluiting in docs/voortgang.md."
+  - id: ST-2D-ONTWERP
+    hash: b09b6de30cd1def5123c27e4c761a69aee12dde4
+    intent: "Maak woninglayout en illustratielagen afzonderlijke contracten"
+    branch: main
+    date: "2026-12-29T22:09:19Z"
+    note: "Geconfigureerde kamers blijven toegankelijk zonder spel. Beproef één samenhangende taak- en plaatsingsroute vóór uitbreiding. Bron PR #41 en docs/huis-2-5d.md."
+  - id: ST-2D-PILOT
+    hash: 9646bcde034d88f438d8a30c2162f5f372882163
+    intent: "Beproef fysieke kamer-ID's, taakvoorwerpen en plantplaatsing"
+    branch: main
+    date: "2026-12-30T03:00:52Z"
+    note: "Bevestigde taaklinks zijn versiegebonden. Een gearchiveerde kamer blijft herstelbaar en T47 krijgt één beurt en één groeibron. Bron PR #42 en tests/room-pilot.mjs."
+  - id: ST-KAMERSCHILLEN
+    hash: 5092dd74953699e0075417eee47b095ae93525d6
+    intent: "Open volledige kamerbeelden vanuit hetzelfde geschilderde huis"
+    branch: main
+    date: "2026-12-31T10:25:11Z"
+    note: "Het jaren-dertigcasco houdt hetzelfde raster voor deuren, gevel, keuken en woonkamer. Kameruitsnede en huisdoorsnede gebruiken afzonderlijke afdeklagen. Bron PR #67 en docs/diorama-atelier.md."
   - id: INIT
     hash: 5092dd74953699e0075417eee47b095ae93525d6
     intent: "Lokale GCC-basis geïnitialiseerd"
     branch: main
     date: "2027-01-01T02:39:13Z"
+  - id: ST-GCC
+    hash: 6c7eb9420084c0c7a20ee2c6a32919832c91cb81
+    intent: "Installeer een lokale leesbare GCC v2-basis"
+    branch: main
+    date: "2027-01-01T02:49:41Z"
+    note: "Initialisatie en context blijven lokaal. Leg latere mijlpalen handmatig vast via een beoordeelde PR. Bron PR #68 en .agents/skills/gcc/SKILL.md."
 
 worktrees: []
 decisions: []
