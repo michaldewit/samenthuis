@@ -1,10 +1,11 @@
+import { referenceMatches, referenceMiniature } from "./referenceHouse";
 import {FacadeMiniature} from "./facadeMiniature";
 import { paintedHouse, type HouseProjection } from "./houseProjection";
 import { useWarmFacade } from "./warmFacade";
 import {SceneTabby} from "./tabby";
 import {Cottage} from "./Cottage";
-import {useContext} from "react";
-import {Architecture,Door,facadePaint,Neighbourhood,useLight,type StreetHome,type Paint} from "./facade";
+import {useContext, useState} from "react";
+import {Architecture,Door,facadePaint,interiorID,Neighbourhood,useLight,type StreetHome,type Paint} from "./facade";
 export type {StreetHome} from "./facade";
 const navy = "#244573";
 function House({
@@ -121,6 +122,9 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
   const model = preview ? undefined : physical ?? home?.physical;
   const shell = model && paintedHouse(model);
   const smallHouse = useWarmFacade(shell?.id);
+  const [failedReference,setFailedReference]=useState<string>();
+  const reference=onHouse && !interior && model && shell && referenceMatches(model,shell.id,interiorID(home?.facade)) ? referenceMiniature() : undefined;
+  const miniature=reference?.path!==failedReference ? reference : undefined;
   const light=useLight();
   const night=light==="nacht" || light==="avond";
   const cat=light==="ochtend" ? "translate(310 233) scale(.72)" :
@@ -163,16 +167,16 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
         roof="#ed7758"
         kind={2}
       />
-      {model && (shell && smallHouse ? <g data-painted-miniature={shell.id} transform="translate(392 52)">
-        <image href={smallHouse} width="190" height="190"/>
-        {model.floors.flatMap(({windows},row)=>windows.map((room,column)=>{
-          const point = shell.frontWindows[row]?.[column];
+      {model && (shell && (miniature || smallHouse) ? <g data-painted-miniature={shell.id} data-reference-miniature={miniature ? "" : undefined} transform="translate(392 52)">
+        <image href={miniature?.path ?? smallHouse} width="190" height="190" onError={()=>miniature && setFailedReference(miniature.path)}/>
+        {(miniature ? model.rooms.filter(room=>room.level===(["woonkamer","keuken"].includes(room.kind)?0:1)).map(room=>({room,point:miniature.windows[room.kind]})) :
+          model.floors.flatMap(({windows},row)=>windows.map((room,column)=>({room,point:shell.frontWindows[row]?.[column]})))).map(({room,point})=>{
           if (!point || !room?.windowSlot || !home?.planted?.has(room.windowSlot)) return null;
           return <g key={room.id} transform={`translate(${point[0]*1.9} ${point[1]*1.9})`} data-miniature-plant="">
             <path d="M-3 0h6l-1 4h-4Z" fill="#be7654"/>
             <path d="M0 0Q-5-2-4-5q4 0 4 4 0-5 4-6 0 5-4 7" fill="#52775c"/>
           </g>;
-        }))}
+        })}
       </g> : <FacadeMiniature model={model} night={night} planted={home?.planted}/>)}
       {home && paint && onHouse && <>
         {!model && <Cottage home={home} paint={paint} night={night}/>}

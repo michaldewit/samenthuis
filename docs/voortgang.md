@@ -349,4 +349,4 @@ De bovenlaag en de overige casco's krijgen pas eenzelfde behandeling nadat deze 
 
 ### Compacte woning vanaf aangeleverde schilderlagen
 
-De bronproef gebruikt de geautoriseerde compacte doorsnede en woonlaagplaten met per beeld gemeten ankers. Zie [bronregistratie, begrenzing en terugval](diorama-atelier.md#referentieproef-voor-de-compacte-woning). De aanvullende gesloten bron #164 is aan de proef gekoppeld. Nauwkeuriger afstemming tussen de losse kamerplaten en onafhankelijke beeldacceptatie blijven open.
+De compacte bronproef toont de gesloten #164, ook op Vandaag, en de woonlaag- en kameruitsneden vanuit één hoogresolutie-master #5258. Zie [registratie en ontbrekende beeldgebieden](diorama-atelier.md#referentieproef-voor-de-compacte-woning). De complete ongeoccludeerde platen en onafhankelijke beeldacceptatie blijven open.

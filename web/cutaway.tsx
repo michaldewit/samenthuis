@@ -48,7 +48,7 @@ export function LivingFinish() {
 
 const indoor = new Set(["woonkamer","keuken","slaapkamer","kinderkamer","badkamer","hal","werkplek","toilet"]);
 type Point = readonly number[];
-type PlantLayer = (room:LayoutRoom, anchors?:{plant:Point;places:Readonly<Record<string,Point>>}, frame?:Point)=>ReactNode;
+type PlantLayer = (room:LayoutRoom, anchors?:{plant:Point;places:Readonly<Record<string,Point>>}, frame?:Point, propWidth?:number)=>ReactNode;
 
 function Storey({model,shell,level,onRoom,progress,plant,cat,materials,failed}:{
   model:HouseProjection; shell:PaintedHouse; level:number; onRoom:(id:string)=>void;
@@ -129,7 +129,8 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
   const missingStorey=failedViews.has(storeyKey);
   const showStorey=hasStoreys && storey!=="all" && !missingStorey;
   const level=showStorey ? picked : "all";
-  const reference=referenceMatches(model,shell.id,style) ? referenceSection(open ? level : "closed") : undefined;
+  const usesReference=referenceMatches(model,shell.id,style);
+  const reference=usesReference ? referenceSection(open ? level : "closed") : undefined;
   const painted=reference && !failedViews.has(reference.asset) ? reference : undefined;
   const outsideLayers=(windows: readonly Point[])=><>
     <SceneWeather cloud={sky}/>
@@ -145,7 +146,7 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
     {hasStoreys && <label className="storeyPicker">Woonlaag
       <select aria-label="Zichtbare woonlaag" value={storey==="all" || missingStorey ? "all" : picked}
         onChange={event=>onStorey!(event.target.value==="all"?"all":Number(event.target.value))}>
-        {Array.from({length:shell.levels},(_,level)=><option key={level} value={level}>{level===0?"Begane grond":`Verdieping ${level}`}</option>)}
+        {Array.from({length:shell.levels},(_,level)=><option key={level} value={level}>{level===0?"Begane grond":`Verdieping ${level}`}{usesReference ? " · uitsnede" : ""}</option>)}
         <option value="all">Hele huis</option>
       </select>
     </label>}
@@ -163,8 +164,8 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
         const [left,top]=anchors.target;
         const progressState=progress(room.id);
         return <div key={room.id}>
-          {cat && anchors.cat && <span className="dollhouseCat" style={{left:anchors.cat[0]+"%",top:anchors.cat[1]+"%"}}><SceneTabby/></span>}
-          <div className="masterInventory">{plant(room,anchors)}</div>
+          {cat && anchors.cat && <span className="dollhouseCat" style={{left:anchors.cat[0]+"%",top:anchors.cat[1]+"%",width:painted.catWidth+"%",translate:"-50% -89%"}}><SceneTabby/></span>}
+          <div className="masterInventory">{plant(room,anchors,undefined,painted.propWidth)}</div>
           <div className="dollhouseAnchor" style={{left:left+"%",top:top+"%"}}>
             <button className="dollhouseTarget" type="button" aria-label={room.name} data-room-progress={progressState}
               aria-description={progressState==="confirmed"?"Beurt afgerond":undefined} onClick={()=>onRoom(room.id)}><span aria-hidden="true"/></button>

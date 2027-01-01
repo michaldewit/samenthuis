@@ -604,13 +604,13 @@ with sqlite3.connect(sys.argv[1]) as db:
     if (images) await page.screenshot({path:images+`/bron-${label}.png`});
   };
   await reference(a,"open").waitFor();
-  for (const width of [360,400,900]) {
+  for (const width of [360,375,400,430,900]) {
     await a.setViewportSize({width,height:850});
     await snapReference(a,"open",`huis-${width}`);
   }
   await a.setViewportSize({width:400,height:850});
   await button(a,"Terug naar buiten").click();
-  for (const width of [360,400,900]) {
+  for (const width of [360,375,400,430,900]) {
     await a.setViewportSize({width,height:850});
     await snapReference(a,"closed",`buiten-${width}`);
   }
@@ -625,7 +625,13 @@ with sqlite3.connect(sys.argv[1]) as db:
   const kitchenAsset=a.locator(".roomCropDetail");
   assert.match(await kitchenAsset.evaluate(async img=>{await img.decode();return img.currentSrc;}),/compact-bron-keuken/);
   assert.ok(await a.locator(".roomSceneArt button").count()<=5);
-  if (images) await a.screenshot({path:images+"/bron-keuken-400.png"});
+  if (images) {
+    for (const width of [360,375,400,430,900]) {
+      await a.setViewportSize({width,height:850});
+      await a.screenshot({path:images+`/bron-keuken-${width}.png`});
+    }
+    await a.setViewportSize({width:400,height:850});
+  }
   const dishwasherRing=a.locator(".roomSceneArt").getByRole("button",{name:/^Vaatwasser,/});
   assert.ok(await dishwasherRing.evaluate(el=>el.offsetWidth>=44 && el.offsetHeight>=44));
   await dishwasherRing.click();
@@ -638,6 +644,21 @@ with sqlite3.connect(sys.argv[1]) as db:
   await reference(a,"upper").getByRole("button",{name:"Slaapkamer",exact:true}).click();
   assert.match(await a.locator(".roomCropDetail").evaluate(async img=>{await img.decode();return img.currentSrc;}),/compact-bron-slaapkamer/);
   if (images) await a.screenshot({path:images+"/bron-slaapkamer-400.png"});
+  await button(a,"Terug naar de woning").click();
+  await button(a,"Terug naar buiten").click();
+  await button(a,"Sluiten").click();
+  const thumbnail=a.locator(".hero [data-reference-miniature] image");
+  assert.match(await thumbnail.evaluate(async el=>{
+    const image=new Image();
+    image.src=el.getAttribute("href");
+    await image.decode();
+    return new URL(image.src).pathname;
+  }),/compact-bron-mini-280\.webp$/);
+  if (images) await a.screenshot({path:images+"/bron-vandaag-400.png"});
+  await a.locator(".heroHouseKey").press("Enter");
+  await reference(a,"closed").waitFor();
+  await button(a,"Sluiten").click();
+  await a.waitForFunction(()=>document.activeElement?.classList.contains("heroHouseKey"));
 
   const fault=await visit("Bo",400,false,{serviceWorkers:"block"});
   let rejected=0;
@@ -677,7 +698,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await selector.selectOption("all");
   await reference(fault.page,"open").waitFor();
   await fault.context.close();
-  console.log("OK bronhuis, drie breedtes, echte taak en undo, defecte woonlaag geïsoleerd");
+  console.log("OK bronhuis, vijf breedtes, Vandaag, echte taak en undo, defecte woonlaag geïsoleerd");
   console.log("OK twee kamers, echte offline taak, eenmaal groei, plantplaatsing/undo, SSE en koude asset-terugval");
 } finally {
   await browser.close();

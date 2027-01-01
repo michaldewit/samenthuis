@@ -175,7 +175,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
     const available = !move || (!stale && destinations.some(target=>target.id===place.id));
     const imageStyle = onImage ? position(place.point!) : undefined;
     if (imageStyle && camera && artSize.width>0) {
-      Object.assign(imageStyle,{"--room-prop-size":artSize.width*4.4/camera.frame[2]+"px"});
+      Object.assign(imageStyle,{"--room-prop-size":artSize.width*(camera.propWidth ?? 440/camera.frame[2])/100+"px"});
     }
     return <button key={place.id} type="button" className={onImage ? "roomPlant" : undefined} data-placed={!!occupant}
       style={imageStyle} aria-label={name} disabled={!available}
@@ -207,7 +207,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       </>}
       {(outside || glazing) && <SceneWeather cloud={cloud} clip={glazing}/>}
       {garden?.Visible && showCat && (camera ?
-        camera.cat && <span className="masterRoomCat" style={position(roomPoint(camera,camera.cat))}><SceneTabby/></span> :
+        camera.cat && <span className="masterRoomCat" style={{...position(roomPoint(camera,camera.cat)),width:camera.catWidth && camera.catWidth+"%",translate:reference?"-50% -89%":undefined}}><SceneTabby/></span> :
         <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>)}
       {!camera && illustrated.map(item=>{
         const finish = materialAt(item);
@@ -346,7 +346,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
   return <div className="roomFacadePicker" data-cloud={cloud} data-light={light}>
     {pilot ? <Cutaway model={model} shell={pilot} open={!!cutaway} onOpen={onOpenCutaway!} onRoom={openRoom}
       failed={()=>setMissingHouse(sceneKey)} sky={cloud} light={light} cat={garden?.Visible} materials={roomMaterials()} storey={storey} onStorey={onStorey} storeyMaterials={roomMaterials(true)}
-      progress={roomProgress} plant={(room,layer,frame)=>{
+      progress={roomProgress} plant={(room,layer,frame,propWidth)=>{
         if (!garden) return null;
         const camera = proefwoningCamera(cameras.get(room.id) ?? "");
         if (camera) {
@@ -356,7 +356,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
             const item = id && windowItems.get(id);
             return item && point ? <span key={item.ID} className="masterProp" aria-hidden="true"
               style={frame ? {...position([100*(point[0]-frame[0])/frame[2],100*(point[1]-frame[1])/frame[3]]),
-                width:4400/frame[2]+"%"} : position([...point])}><PhysicalWindowObject garden={garden} object={item} painted/></span> : null;
+                width:4400/frame[2]+"%"} : {...position([...point]),width:propWidth && propWidth+"%"}}><PhysicalWindowObject garden={garden} object={item} painted/></span> : null;
           });
         }
         const placements = [room.windowSlot,...(room.places ?? []).map(place=>place.id)];

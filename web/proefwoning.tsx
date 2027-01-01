@@ -11,6 +11,8 @@ export type RoomCamera = {
   target: Point;
   plant: Point;
   cat?: Point;
+  propWidth?: number;
+  catWidth?: number;
   cutawayPlant?: Point;
   overview?: string;
   visible?: readonly Point[];
