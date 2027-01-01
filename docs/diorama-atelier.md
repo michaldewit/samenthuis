@@ -151,3 +151,28 @@ Houd een manifest met gebruikte logische ID’s, varianten, pakketten en inhouds
 De huidige installatie scheidt optionele beelden van de kern. Voor uitbreiding moeten inhoudshash-URLs, cachebehoud tussen updates en begrensde uitruiming van uitsluitend optioneel beeld afzonderlijk worden beproefd. Houd kern en takenoffline onafhankelijk. Laad en decodeer eerst de zichtbare scène en laat inactieve varianten ongehaald. Begrens eventuele prefetch en het optionele offline pakket. Verifieer opslagquota, uitruiming, hergebruik na update en terugval bij ontbrekende beelden zonder taak- of IndexedDB-gegevens te verwijderen.
 
 Meet per pakket ruwe bytes en browsertransfer, decode/geheugen, tijd tot eerste beeld en wisseltijd op 360/400 px in Chromium en WebKit, koud en warm, ook met traag netwerk en offline. Richtwaarden om te kalibreren zijn circa 500 kB eerste huis, 750 kB extra per actieve kamer, 10–80 kB per klein voorwerp en 40–80 MB optionele cache. Leg afwijkingen en effect op beeldkwaliteit vast. Borg bewezen grenzen in CI en test de bestaande Go-app vóór uitbreiding naar honderden assets.
+
+## Referentieproef voor de compacte woning
+
+De eerdere secties beschrijven eerdere ontwerpstappen. Het compacte jaren-dertighuis toont in de basisinrichting de aangeleverde gesloten gevel #164 en doorsnede #5258. De gevel blijft afkomstig uit de private werkafgeleide `9412aadbe066`. Het nieuwe doorsnedebestand van 2048 × 2048 komt uit `abfda555d1ee`, blob `5506344b9e21`. De losse platen #5252 en #5251 blijven kandidaatbeelden in de private handoff. De runtime gebruikt ze niet meer. De raamposities, sofa, bedrichting, keukenopstelling en trap komen daardoor bij zoomen steeds uit dezelfde schildering.
+
+De meeteenheid in [de beeldregistratie](../web/reference-scenes.json) is één pixel op een genormaliseerde controleplaat van 800 × 800. Alle open aanzichten projecteren hun uitsnedekader en kamer-, object- en plantankers vanuit datzelfde vlak. De open master toont de voorste vloerrand ongeveer van (36,583) tot (575,750), de rechter retour tot (753,581) en de raamstrook links. De vaatwasser zit op (495,518), het bed op (273,304) en de kat staat rond (206,484) op de vloer. Binnen dezelfde scène volgt de grootte van kat en inventaris de verhouding tussen bron en uitsnede. De export verkleint gelijkmatig, zonder rotatie of nieuwe schilderlaag.
+
+De woonlaagselector toont uitsneden van de zichtbare doorsnede. Het overzicht en de woonlagen tonen alleen geregistreerde ankers op de gekozen woonlaag. De geschilderde trap en beperkte stukjes buurkamer kunnen zichtbaar blijven als ruimtelijke context. Bedekte oppervlakken, zoals delen van de trap achter de scheidingswand en onzichtbare hoeken, hebben geen nieuw beeld gekregen. Taken en plaatsingen zonder zichtbaar anker blijven bereikbaar via de bestaande volledige lijsten. Voor een los getoonde complete verdieping is een bijpassende, ongeoccludeerde bronplaat van exact dezelfde indeling nodig.
+
+De gevelminiatuur van Vandaag komt bij dezelfde passende woning uit #164 en gebruikt een transparant silhouet rond het houtwerk, metselwerk en de bouwvoet. De straat, de toegang via het huis en het bestaande alternatief bij een laadfout blijven beschikbaar. De grote platen laden op aanvraag. De koude-taakproef van een huishouden zonder deze configuratie vraagt vóór het openen van verkenning geen scène op. Een passende woning vraagt één kleine gevelillustratie voor de banner.
+
+De proef vereist precies één woonkamer en keuken beneden en één slaapkamer en hal boven. De getekende ruimtes zijn aan bestaande kamer-ID’s gekoppeld. Extra ruimtes blijven in de lijst. Andere stijlen en indelingen behouden hun oorspronkelijke scènes. Een mislukte of vertraagde plaat blijft beperkt tot die beeldoptie. `node art/exporteer-referentiewoning.mjs <map-met-werkbeelden>` hermaakt de gereduceerde exports.
+
+| Bronconcept | Registratie en inzet |
+|---|---|
+| Compact #5258 | Geïntegreerde doorsnede, woonlagen en kamers uit één bron. Gesloten #164 uit dezelfde beeldfamilie. |
+| Gezin #5262 | Gefurnieerde doorsnede met afwijkende kijkrichting. Eigen geometrie en kamerregistratie nodig. |
+| Stadsgracht #5270 | Historisch gevelprofiel met souterrain. Verdiepingen eerst registreren. |
+| Boerderij #5269 | Rietkap en brede plattegrond. Eigen kap, gevelaanzicht en fysieke maatvoering nodig. |
+| Woonboot #5271 | Dek en groen dak vragen eigen ankerruimte. Alleen bronconcept. |
+| Molen #5272 | Taps, eigen vloercontouren en mechaniek. Alleen bronconcept. |
+
+De gesloten plaat behoudt de rechter zijgevel, linker vensterstrook, dakrichting, schoorsteen en bouwvoet van de doorsnede. De voorzijde krijgt een ingang en voortuin. De rechter nok en de dakgoot zijn licht anders getekend. De gesloten plaat heeft eigen gemeten lichtankers. Alternatieve open platen #165 en #166 tonen een andere indeling en blijven buiten de proef. Volledige vrije, losstaande kamers vragen extra passende bronkunst, evenals volumetrische voorwerpen met nieuwe kijkrichtingen of precieze occlusie.
+
+De 17 afgeleiden nemen samen 1395774 bytes in. Vandaag vraagt 18114 bytes voor de miniatuur. De open overzichtsplaat gebruikt 39508/149702 bytes en de keuken 59742/149934. Dit zijn bestandsbytes. Netwerktiming, decodergeheugen en optionele cache-uitruiming zijn niet gemeten.

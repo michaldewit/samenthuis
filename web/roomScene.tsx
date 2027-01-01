@@ -8,7 +8,7 @@ import type { Task } from "./features/task-detail";
 import catalogue from "../data/taakobjecten.json";
 import decor from "../data/planten-en-decor.json";
 import { paintedHouse, houseProjection, sharedRooms } from "./houseProjection";
-import { Neighbourhood, useLight } from "./facade";
+import { interiorID, Neighbourhood, useLight } from "./facade";
 import { confirmedOnDay, tasksInPhysicalRoom, useRoomConfirmationTime } from "./roomTasks";
 import { SceneTabby } from "./tabby";
 import { SceneWeather } from "./sceneWeather";
@@ -19,6 +19,7 @@ import { PaintedRoom, placementPoints, roomArt, RoomFinish } from "./paintedRoom
 import { Cutaway, LivingFinish } from "./cutaway";
 import { canPlace } from "./placement";
 import { angledRoom, completeRoom, MasterFinish, RoomCrop, proefwoningCamera, roomPoint } from "./proefwoning";
+import { referenceMatches, referenceRoom } from "./referenceHouse";
 import "./roomScene.css";
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
@@ -104,10 +105,15 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const [move, setMove] = useState<{item:HouseObject; revision:number; destination:string}>();
   const moveButton = useRef<HTMLButtonElement>(null);
   const light = useLight();
+  const home=useContext(Neighbourhood);
   const {asset,scene} = roomArt(room.kind);
   const [failedAngle,setFailedAngle]=useState(false);
   const angle = masterCamera && useAngledRoom && !failedAngle ? angledRoom(room.kind,masterCamera.startsWith("gezinsrijhuis-")) : undefined;
-  const camera = angle ?? completeRoom(proefwoningCamera(masterCamera ?? ""));
+  const [failedReference,setFailedReference]=useState<string>();
+  const roomReference=masterCamera && home?.physical &&
+    referenceMatches(home.physical,paintedHouse(home.physical)?.id ?? "",interiorID(home.facade)) ? referenceRoom(masterCamera) : undefined;
+  const reference=roomReference && roomReference.detail.asset!==failedReference ? roomReference : undefined;
+  const camera = reference ?? angle ?? completeRoom(proefwoningCamera(masterCamera ?? ""));
   const livingShell = paintedPilot && !camera && room.kind==="woonkamer";
   const source = livingShell ? {...scene,glass:"polygon(10% 32%,20% 37%,20% 66%,10% 70%)",plant:[18,69],
     points:{zitbank:[47,80],salontafel:[56,83],eettafel:[65,78]}} : scene;
@@ -169,7 +175,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
     const available = !move || (!stale && destinations.some(target=>target.id===place.id));
     const imageStyle = onImage ? position(place.point!) : undefined;
     if (imageStyle && camera && artSize.width>0) {
-      Object.assign(imageStyle,{"--room-prop-size":artSize.width*4.4/camera.frame[2]+"px"});
+      Object.assign(imageStyle,{"--room-prop-size":artSize.width*(camera.propWidth ?? 440/camera.frame[2])/100+"px"});
     }
     return <button key={place.id} type="button" className={onImage ? "roomPlant" : undefined} data-placed={!!occupant}
       style={imageStyle} aria-label={name} disabled={!available}
@@ -192,7 +198,8 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   return <section className="roomScene" aria-label={"Kamerbeeld " + room.name}>
     {!missing && <div ref={sceneImage} className="roomSceneArt" data-confirmed={showLight} data-light={light} data-cloud={cloud}>
       {camera ? <>
-        <RoomCrop key={angle ? "angle" : "overview"} camera={camera} projection={!!angle} onError={()=>angle ? setFailedAngle(true) : setMissing(true)}/>
+        <RoomCrop key={reference?.detail.asset ?? (angle ? "angle" : "overview")} camera={camera} projection={!!(reference || angle)}
+          onError={()=>reference ? setFailedReference(reference.detail.asset) : angle ? setFailedAngle(true) : setMissing(true)}/>
         <MasterFinish room={camera} materials={cameraMaterials}/>
       </> : <>
         <PaintedRoom asset={livingShell?"woonkamer-casco":asset} onError={() => setMissing(true)}/>
@@ -200,7 +207,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       </>}
       {(outside || glazing) && <SceneWeather cloud={cloud} clip={glazing}/>}
       {garden?.Visible && showCat && (camera ?
-        camera.cat && <span className="masterRoomCat" style={position(roomPoint(camera,camera.cat))}><SceneTabby/></span> :
+        camera.cat && <span className="masterRoomCat" style={{...position(roomPoint(camera,camera.cat)),width:camera.catWidth && camera.catWidth+"%",translate:reference?"-50% -89%":undefined}}><SceneTabby/></span> :
         <SceneTabby className="roomTabby" pose={pending ? undefined : garden.Climate?.Cat?.Pose}/>)}
       {!camera && illustrated.map(item=>{
         const finish = materialAt(item);
@@ -299,8 +306,10 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
   const season = useContext(Neighbourhood)?.season;
   const model = houseProjection(layout);
   const { form, skin, roof, side, rooms: active, visible, floors } = model;
-  const [missingHouse,setMissingHouse] = useState(false);
-  const pilot = showAll && !!onOpenCutaway && !missingHouse ? paintedHouse(model) : undefined;
+  const [missingHouse,setMissingHouse] = useState<string>();
+  const candidate=showAll && onOpenCutaway ? paintedHouse(model) : undefined;
+  const sceneKey=candidate && candidate.id+":"+(cutaway?"open":"gesloten");
+  const pilot=sceneKey!==missingHouse ? candidate : undefined;
   const cameras = sharedRooms(pilot,model);
   const roomMaterials = (levelView=false) => cutaway && today && tasks ?
     [...new Map([...cameras].flatMap(([id,key])=>{
@@ -336,8 +345,8 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
   }, [focusRoom,cutaway]);
   return <div className="roomFacadePicker" data-cloud={cloud} data-light={light}>
     {pilot ? <Cutaway model={model} shell={pilot} open={!!cutaway} onOpen={onOpenCutaway!} onRoom={openRoom}
-      failed={()=>setMissingHouse(true)} sky={cloud} light={light} cat={garden?.Visible} materials={roomMaterials()} storey={storey} onStorey={onStorey} storeyMaterials={roomMaterials(true)}
-      progress={roomProgress} plant={(room,layer,frame)=>{
+      failed={()=>setMissingHouse(sceneKey)} sky={cloud} light={light} cat={garden?.Visible} materials={roomMaterials()} storey={storey} onStorey={onStorey} storeyMaterials={roomMaterials(true)}
+      progress={roomProgress} plant={(room,layer,frame,propWidth)=>{
         if (!garden) return null;
         const camera = proefwoningCamera(cameras.get(room.id) ?? "");
         if (camera) {
@@ -347,7 +356,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
             const item = id && windowItems.get(id);
             return item && point ? <span key={item.ID} className="masterProp" aria-hidden="true"
               style={frame ? {...position([100*(point[0]-frame[0])/frame[2],100*(point[1]-frame[1])/frame[3]]),
-                width:4400/frame[2]+"%"} : position([...point])}><PhysicalWindowObject garden={garden} object={item} painted/></span> : null;
+                width:4400/frame[2]+"%"} : {...position([...point]),width:propWidth && propWidth+"%"}}><PhysicalWindowObject garden={garden} object={item} painted/></span> : null;
           });
         }
         const placements = [room.windowSlot,...(room.places ?? []).map(place=>place.id)];

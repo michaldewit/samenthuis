@@ -1,0 +1,149 @@
+{
+  "id": "compact-bron",
+  "shell": "proefwoning",
+  "interior": "basis",
+  "master": {
+    "source": "compact-master-hires",
+    "width": 2048
+  },
+  "rooms": {
+    "woonkamer": {
+      "target": [258,577],
+      "plant": [135,517],
+      "cat": [206,484],
+      "places": {
+        "kamerplank": [250,389],
+        "boekenkasthoek": [224,467]
+      },
+      "objects": {
+        "zitbank": [352,468],
+        "salontafel": [299,523]
+      },
+      "glass": [
+        [119,454],
+        [153,468],
+        [153,511],
+        [119,499]
+      ]
+    },
+    "keuken": {
+      "target": [545,604],
+      "plant": [698,545],
+      "places": {},
+      "objects": {
+        "vaatwasser": [495,518],
+        "gootsteen": [566,504],
+        "aanrecht": [647,536],
+        "eettafel": [608,588]
+      },
+      "glass": [
+        [687,486],
+        [708,464],
+        [707,518],
+        [688,536]
+      ]
+    },
+    "slaapkamer": {
+      "target": [274,322],
+      "plant": [137,363],
+      "places": {},
+      "objects": {
+        "bed": [273,304],
+        "nachtkast": [194,309]
+      },
+      "glass": [
+        [120,299],
+        [152,310],
+        [152,354],
+        [120,342]
+      ]
+    },
+    "hal": {
+      "target": [519,350],
+      "plant": [437,302],
+      "places": {},
+      "objects": {}
+    }
+  },
+  "miniature": {
+    "width": 280,
+    "outline": [
+      [36,577],
+      [69,550],
+      [72,259],
+      [62,249],
+      [151,70],
+      [200,85],
+      [200,54],
+      [198,51],
+      [216,36],
+      [248,46],
+      [247,53],
+      [243,59],
+      [243,97],
+      [657,222],
+      [664,234],
+      [740,289],
+      [739,298],
+      [727,303],
+      [726,570],
+      [752,578],
+      [754,593],
+      [575,750],
+      [37,588]
+    ]
+  },
+  "plates": {
+    "closed": {
+      "source": "flow-compact-closed-candidate",
+      "sourceWidth": 1024,
+      "crop": [16,18,765,756],
+      "width": 960,
+      "rooms": [],
+      "lights": [
+        [146,326,60,87],
+        [145,485,63,82],
+        [351,352,47,75],
+        [505,401,47,73],
+        [307,468,56,69],
+        [508,519,45,70],
+        [687,493,36,57]
+      ]
+    },
+    "open": {
+      "crop": [16,18,765,756],
+      "width": 960,
+      "rooms": ["woonkamer","keuken","slaapkamer","hal"]
+    },
+    "lower": {
+      "crop": [32,368,728,389],
+      "width": 960,
+      "rooms": ["woonkamer","keuken"]
+    },
+    "upper": {
+      "crop": [53,131,683,294],
+      "width": 960,
+      "rooms": ["slaapkamer","hal"]
+    },
+    "woonkamer": {
+      "crop": [99,350,357,277],
+      "width": 880,
+      "rooms": ["woonkamer"]
+    },
+    "keuken": {
+      "crop": [430,374,314,305],
+      "width": 792,
+      "rooms": ["keuken"]
+    },
+    "slaapkamer": {
+      "crop": [105,141,278,265],
+      "width": 704,
+      "rooms": ["slaapkamer"]
+    },
+    "hal": {
+      "crop": [342,211,385,231],
+      "width": 880,
+      "rooms": ["hal"]
+    }
+  }
+}

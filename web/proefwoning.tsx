@@ -6,11 +6,13 @@ import { interiorID, interiors, Neighbourhood } from "./facade";
 
 type Point = readonly number[];
 type MaterialFinish = {panel:string; grain:string; color:string; opacity?:number; grainOpacity?:number};
-type RoomCamera = {
+export type RoomCamera = {
   frame: Point;
   target: Point;
   plant: Point;
   cat?: Point;
+  propWidth?: number;
+  catWidth?: number;
   cutawayPlant?: Point;
   overview?: string;
   visible?: readonly Point[];
