@@ -151,3 +151,26 @@ Houd een manifest met gebruikte logische ID’s, varianten, pakketten en inhouds
 De huidige installatie scheidt optionele beelden van de kern. Voor uitbreiding moeten inhoudshash-URLs, cachebehoud tussen updates en begrensde uitruiming van uitsluitend optioneel beeld afzonderlijk worden beproefd. Houd kern en takenoffline onafhankelijk. Laad en decodeer eerst de zichtbare scène en laat inactieve varianten ongehaald. Begrens eventuele prefetch en het optionele offline pakket. Verifieer opslagquota, uitruiming, hergebruik na update en terugval bij ontbrekende beelden zonder taak- of IndexedDB-gegevens te verwijderen.
 
 Meet per pakket ruwe bytes en browsertransfer, decode/geheugen, tijd tot eerste beeld en wisseltijd op 360/400 px in Chromium en WebKit, koud en warm, ook met traag netwerk en offline. Richtwaarden om te kalibreren zijn circa 500 kB eerste huis, 750 kB extra per actieve kamer, 10–80 kB per klein voorwerp en 40–80 MB optionele cache. Leg afwijkingen en effect op beeldkwaliteit vast. Borg bewezen grenzen in CI en test de bestaande Go-app vóór uitbreiding naar honderden assets.
+
+## Referentieproef voor de compacte woning
+
+De eerdere secties leggen vast hoe hun proefbeelden tot stand kwamen. Voor deze nieuwe proef zijn de geautoriseerde beeldbytes beschikbaar via de private handoff `cbb6e47d5efd`. De nieuwe doorsnede gebruikt daadwerkelijk bron #5258. De woonlaagbeelden gebruiken #5252 en #5251. Alle tien werkbestanden uit de handoff zijn gecontroleerd op lengte en SHA-256. Alleen compacte runtime-uitsneden van deze drie beelden horen bij de proef.
+
+De meeteenheid in [de beeldregistratie](../web/reference-scenes.json) is één pixel op een 800 × 800 controleplaat. De export zet die maten om naar het 1200 × 1200 werkbeeld. Hij snijdt uit en schaalt gelijkmatig omlaag. De lange vloerrand loopt in het masterbeeld ongeveer van (36,583) naar (605,750) en de rechter retour van (605,750) naar (753,581). Op de losse begane grond zijn die uiteinden ongeveer (36,583), (574,750) en (754,583). De dakvoet, het zichtbare bordes en de vaste kamerankers worden per kijkstand gemeten. De verf legt geen exact orthografisch huishoudmodel vast. Daarom verschuiven we geen muren, verdraaien we geen meubels en delen de platen geen geforceerde wereldprojectie.
+
+Bank, tafel, keukenblok, bed en trap zitten al in de bron. Daaroverheen komen de bestaande echte taakringen en geselecteerde inventaris, elk op een eigen anker. De master toont een metalen vaatwasser, de kookplaat en het zichtbare deel van de trap achter de scheidingswand. De losse keukenplaat toont links daarvan een geïntegreerd front. Het vaatwasseranker ligt op dat front. Het beddengoed, een deel van de ramen en de tafelopstelling wijken tussen de platen af. De 43°-benadering uit eerdere proeven geldt niet als nieuwe meetclaim. Een uitsnede kan een rand van een buurkamer behouden.
+
+Het bronbeeld verschijnt bij het compacte jaren-dertighuis met de basisinrichting en precies één woonkamer/keuken beneden en slaapkamer/hal boven. De getekende ruimtes zijn aan bestaande kamer-ID’s gekoppeld. Extra kamers blijven in de lijst. Andere stijlen en indelingen behouden hun oorspronkelijke scènes. Een ontbrekende bronplaat laat de bijbehorende oudere scène zien en houdt de taken bereikbaar. `node art/exporteer-referentiewoning.mjs <map-met-werkbeelden>` hermaakt de gereduceerde scènes. De kern laadt die beelden op verzoek.
+
+| Bronconcept | Registratie en inzet |
+|---|---|
+| Compact #5258 | Proef in de app met #5252/#5251. Het bestaande gesloten aanzicht is functionele terugval, nog zonder passende geschilderde buitenkant. |
+| Gezin #5262 | Gefurnieerde doorsnede met afwijkende kijkrichting. Eigen geometrie en kamerregistratie nodig. |
+| Stadsgracht #5270 | Historisch gevelprofiel met souterrain. Verdiepingen eerst registreren. |
+| Boerderij #5269 | Rietkap en brede plattegrond. Eigen kap, gevelaanzicht en fysieke maatvoering nodig. |
+| Woonboot #5271 | Dek en groen dak vragen eigen ankerruimte. Alleen bronconcept. |
+| Molen #5272 | Taps, eigen vloercontouren en mechaniek. Alleen bronconcept. |
+
+Voor een passend gesloten beeld van #5258 is dezelfde rechter gemetselde retour, linker vensterstrook, pannenschaal, gemeten bouwvoet, schoorsteen en nokrichting nodig. Vul de open voorsnede in met een plausibele entree en aansluitende raamvakken. De oude gesloten afbeelding heeft een andere voorgevel en wordt alleen als functionele terugval getoond. Voor volledige beeldpariteit zijn bovendien rechtstreeks passende detailplaten per kamer en losse decorlaaginpassing nodig. Laat de proef onafhankelijk beoordelen vóór verbreding of merge.
+
+De veertien bronexports nemen samen 936.034 bytes in. De afzonderlijke aanvragen zijn 42.594/156.284 bytes voor het hele huis, 28.884/93.208 voor de begane grond, 28.912/88.620 voor boven en 54.186/76.486 voor de keuken. Dit zijn bestandsbytes, zonder netwerk- of geheugenmeting. De bestaande koude-taakproef ziet vóór het openen van verkenning geen aanvraag onder `/scenes/`. Optionele cache-uitruiming valt buiten deze proef.

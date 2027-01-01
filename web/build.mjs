@@ -6,6 +6,23 @@ const assets = readdirSync("dist/assets").map(file => "/assets/" + file);
 // determine whether the household can install or reopen the task app offline.
 const artwork = readdirSync("dist/scenes").sort().map(file => "/scenes/" + file);
 const shells = JSON.parse(readFileSync("house-shells.json", "utf8"));
+const reference = JSON.parse(readFileSync("reference-scenes.json", "utf8"));
+for (const [view,{crop:[x,y,width,height],width:large,rooms}] of Object.entries(reference.plates)) {
+  if (x<0 || y<0 || width<=0 || height<=0 || x+width>800 || y+height>800 ||
+      large<=480 || large>width*1.5) throw new Error("Ongeldige bronuitsnede: "+view);
+  for (const size of [480,large]) {
+    if (!artwork.includes(`/scenes/${reference.id}-${view}-${size}.webp`)) {
+      throw new Error("Referentieplaat ontbreekt: "+view);
+    }
+  }
+  for (const room of Object.values(rooms)) {
+    const points=[room.target,room.plant,...Object.values(room.places),
+      ...(room.cat?[room.cat]:[]),...Object.values(room.objects??{}),...(room.glass??[])];
+    if (points.some(([px,py])=>px<=x || px>=x+width || py<=y || py>=y+height)) {
+      throw new Error("Referentieanker valt buiten beeld: "+view);
+    }
+  }
+}
 const dwellings = JSON.parse(readFileSync("../data/woningvormen.json", "utf8"));
 const shellIDs = new Set();
 if (shells.version !== 1) throw new Error("Onbekende versie van de cascatalogus");

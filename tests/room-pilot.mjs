@@ -589,6 +589,93 @@ with sqlite3.connect(sys.argv[1]) as db:
   await failing.page.locator(".exploreRoomList").getByRole("button",{name:"Woonkamer",exact:true}).click();
   await failing.page.getByRole("dialog",{name:"Woonkamer",exact:true}).waitFor();
   await failing.page.getByText("Geen open taken in deze ruimte.",{exact:true}).or(failing.page.locator(".roomWork summary")).first().waitFor();
+  // Enable the reference only after the four painted rooms exist on the
+  // right storeys. The previous modern skin still exercises the legacy plates.
+  await button(a,"Terug naar de woning").click();
+  const selectedHouse=(await snapshot(a)).garden.House;
+  await apply(a,{Kind:"facade",Target:"home",Version:selectedHouse.FacadeVersion,
+    Quantity:selectedHouse.Facade.split(".").slice(0,5).join(".")+".basis"});
+  await a.clock.setFixedTime(new Date("2027-01-01T12:00:00Z"));
+  await a.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+  const reference = (page, view)=>page.locator(`[data-reference-view="compact-bron-${view}"]`);
+  const snapReference = async (page, view, label) => {
+    const image=reference(page,view).locator("img");
+    await image.evaluate(img=>img.decode());
+    if (images) await page.screenshot({path:images+`/bron-${label}.png`});
+  };
+  await reference(a,"open").waitFor();
+  for (const width of [360,400,900]) {
+    await a.setViewportSize({width,height:850});
+    await snapReference(a,"open",`huis-${width}`);
+  }
+  await a.setViewportSize({width:400,height:850});
+  await button(a,"Terug naar buiten").click();
+  const outside=a.locator('[data-cutaway="gesloten"] > .dollhouseImage');
+  assert.match(await outside.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-gesloten/);
+  if (images) await a.screenshot({path:images+"/bron-exterieur-terugval-400.png"});
+  await button(a,"Bekijk binnen").click();
+  await storey.selectOption("0");
+  await snapReference(a,"lower","beneden-400");
+  const referenceKitchen=reference(a,"lower").getByRole("button",{name:"Keuken",exact:true});
+  assert.ok(await referenceKitchen.evaluate(el=>el.offsetWidth>=44 && el.offsetHeight>=44));
+  await referenceKitchen.focus();
+  await referenceKitchen.press("Enter");
+  const kitchenAsset=a.locator(".roomCropDetail");
+  assert.match(await kitchenAsset.evaluate(async img=>{await img.decode();return img.currentSrc;}),/compact-bron-keuken/);
+  assert.ok(await a.locator(".roomSceneArt button").count()<=5);
+  if (images) await a.screenshot({path:images+"/bron-keuken-400.png"});
+  const dishwasherRing=a.locator(".roomSceneArt").getByRole("button",{name:/^Vaatwasser,/});
+  assert.ok(await dishwasherRing.evaluate(el=>el.offsetWidth>=44 && el.offsetHeight>=44));
+  await dishwasherRing.click();
+  await a.locator(".roomWork").getByRole("button",{name:/^Vaatwasser inruimen/}).first().click();
+  await button(a,"Afronden").click();
+  await a.locator(".roomCompletion").getByRole("button",{name:"Ongedaan maken",exact:true}).click();
+  await a.keyboard.press("Escape");
+  await storey.selectOption("1");
+  await snapReference(a,"upper","boven-400");
+  await reference(a,"upper").getByRole("button",{name:"Slaapkamer",exact:true}).click();
+  assert.match(await a.locator(".roomCropDetail").evaluate(async img=>{await img.decode();return img.currentSrc;}),/compact-bron-slaapkamer/);
+  if (images) await a.screenshot({path:images+"/bron-slaapkamer-400.png"});
+
+  const fault=await visit("Bo",400,false,{serviceWorkers:"block"});
+  let rejected=0;
+  let seeLower, releaseLower;
+  const firstLower=new Promise(resolve=>{seeLower=resolve;});
+  const releaseFirst=new Promise(resolve=>{releaseLower=resolve;});
+  await fault.context.route("**/scenes/compact-bron-lower-*.webp",async route=>{
+    rejected++;
+    if (rejected===1) {
+      seeLower();
+      await releaseFirst;
+    }
+    await route.fulfill({status:503}).catch(error=>{
+      if (!/cancel|handled|closed/i.test(String(error))) throw error;
+    });
+  });
+  await button(fault.page,"Verken je huis").click();
+  await button(fault.page,"Bekijk binnen").click();
+  const selector=fault.page.getByRole("combobox",{name:"Zichtbare woonlaag"});
+  try {
+    await reference(fault.page,"lower").waitFor();
+    await firstLower;
+    await selector.selectOption("1");
+    await snapReference(fault.page,"upper","boven-tijdens-503-400");
+  } finally {
+    releaseLower();
+  }
+  await reference(fault.page,"upper").getByRole("button",{name:"Slaapkamer",exact:true}).waitFor();
+  await selector.selectOption("0");
+  await fault.page.locator(".storeyPlate").getByRole("button",{name:"Keuken",exact:true}).waitFor();
+  assert.ok(rejected>=1);
+  await fault.page.locator(".exploreRoomList").getByRole("button",{name:"Keuken",exact:true}).click();
+  await fault.page.locator(".roomWork").getByRole("button",{name:/^Vaatwasser inruimen/}).waitFor();
+  await button(fault.page,"Terug naar de woning").click();
+  await selector.selectOption("1");
+  await snapReference(fault.page,"upper","boven-na-503-400");
+  await selector.selectOption("all");
+  await reference(fault.page,"open").waitFor();
+  await fault.context.close();
+  console.log("OK bronhuis, drie breedtes, echte taak en undo, defecte woonlaag geïsoleerd");
   console.log("OK twee kamers, echte offline taak, eenmaal groei, plantplaatsing/undo, SSE en koude asset-terugval");
 } finally {
   await browser.close();

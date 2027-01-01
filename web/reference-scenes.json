@@ -1,0 +1,21 @@
+{
+  "id": "compact-bron",
+  "shell": "proefwoning",
+  "interior": "basis",
+  "plates": {
+    "open": {"source":"compact-house","crop":[16,18,765,756],"width":960,
+      "rooms":{"woonkamer":{"target":[240,545],"plant":[178,421],"cat":[202,563],"places":{"kamerplank":[276,401],"boekenkasthoek":[220,475]}},"keuken":{"target":[547,585],"plant":[678,535],"places":{"keukenrek":[524,425]}},"slaapkamer":{"target":[275,317],"plant":[157,302],"places":{}},"hal":{"target":[518,321],"plant":[652,361],"places":{}}}},
+    "lower": {"source":"compact-ground","crop":[22,234,748,528],"width":900,
+      "rooms":{"woonkamer":{"target":[240,543],"plant":[188,411],"cat":[157,549],"places":{"kamerplank":[281,393],"boekenkasthoek":[210,467]}},"keuken":{"target":[577,554],"plant":[684,491],"places":{"keukenrek":[606,437]}}}},
+    "upper": {"source":"compact-upper","crop":[25,95,750,595],"width":900,
+      "rooms":{"slaapkamer":{"target":[266,369],"plant":[161,333],"places":{}},"hal":{"target":[623,446],"plant":[704,457],"places":{}}}},
+    "woonkamer": {"source":"compact-ground","crop":[48,237,420,435],"width":624,
+      "rooms":{"woonkamer":{"target":[240,543],"plant":[188,411],"cat":[157,549],"places":{"kamerplank":[281,393],"boekenkasthoek":[210,467]},"objects":{"zitbank":[327,466],"salontafel":[283,522]},"glass":[[173,355],[215,313],[215,373],[173,414]]}}},
+    "keuken": {"source":"compact-ground","crop":[371,317,397,441],"width":588,
+      "rooms":{"keuken":{"target":[577,554],"plant":[684,491],"places":{"keukenrek":[606,437]},"objects":{"vaatwasser":[489,537],"aanrecht":[625,506],"gootsteen":[566,501],"eettafel":[523,605]}}}},
+    "slaapkamer": {"source":"compact-upper","crop":[29,105,465,471],"width":696,
+      "rooms":{"slaapkamer":{"target":[266,369],"plant":[161,333],"places":{},"objects":{"bed":[264,390],"nachtkast":[396,376]},"glass":[[138,262],[193,217],[195,300],[138,346]]}}},
+    "hal": {"source":"compact-upper","crop":[310,186,464,502],"width":696,
+      "rooms":{"hal":{"target":[623,446],"plant":[704,457],"places":{},"objects":{"deurmat":[609,476]}}}}
+  }
+}

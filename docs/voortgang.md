@@ -346,3 +346,7 @@ De lokale gezinsproef begint bij fysieke woninginstellingen en controleert beide
 De jaren-dertigproef heeft twee afzonderlijk geschilderde kamerschillen op hetzelfde geometrische raster. In de doorsnede zitten de bouwkundige afdekkingen vóór die schillen. In de kamer wordt de volledige achterwand, zijwand, lamp en vloerrand zichtbaar zonder hertekening van de meubels. De gewone taakroute, plantplaatsingen en winkel gebruiken dezelfde gegevens.
 
 De bovenlaag en de overige casco's krijgen pas eenzelfde behandeling nadat deze twee kamers in de echte app zijn gecontroleerd. Dit is geen verwijdering van de eerdere 3D-wereld.
+
+### Compacte woning vanaf aangeleverde schilderlagen
+
+De bronproef gebruikt de geautoriseerde compacte doorsnede en woonlaagplaten met per beeld gemeten ankers. Zie [bronregistratie, begrenzing en terugval](diorama-atelier.md#referentieproef-voor-de-compacte-woning). De passende gesloten bron, nauwkeuriger afstemming tussen de losse kamerplaten en onafhankelijke beeldacceptatie blijven open.

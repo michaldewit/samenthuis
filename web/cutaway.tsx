@@ -6,6 +6,7 @@ import { warmFacade } from "./warmFacade";
 import { SceneTabby } from "./tabby";
 import { familyCutaway, levelViews, MasterFinish, proefwoningCamera } from "./proefwoning";
 import { paintedSection, type HouseProjection, type PaintedHouse } from "./houseProjection";
+import { referenceMatches, referenceSection } from "./referenceHouse";
 import type { LayoutRoom } from "./features/household-layout";
 
 const furnishings: Readonly<Record<string,string>> = {
@@ -112,8 +113,8 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
   const paint = interiors[style];
   const floor = useId();
   const state = open ? "open" : "gesloten";
-  const [familyArtFailed,setFamilyArtFailed]=useState(false);
-  const familyArt=open && shell.id==="gezinsrijhuis" && !familyArtFailed;
+  const [failedFamily,setFailedFamily]=useState<string>();
+  const familyArt=open && shell.id==="gezinsrijhuis" && failedFamily!==shell.id;
   const sources = familyArt ? "/scenes/gezin-open" : `/scenes/${shell.id}-${state}`;
   const section = paintedSection(shell,model).filter(({room})=>indoor.has(room.kind));
   const master = section.some(({key})=>key);
@@ -121,33 +122,59 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
   const catCamera = catRoom ? proefwoningCamera(catRoom.key ?? "") : undefined;
   const catPoint = catCamera?.cat;
   const hasStoreys=!!onStorey && (shell.id==="proefwoning" || shell.id==="gezinsrijhuis") && open;
-  const [missingStorey, setMissingStorey]=useState(false);
+  const [failedViews, setFailedViews]=useState<ReadonlySet<string>>(()=>new Set());
+  const markFailed=(id: string) => setFailedViews(previous=>new Set([...previous,id]));
   const picked=typeof storey==="number" && storey<shell.levels ? storey : 0;
+  const storeyKey=shell.id+":"+picked;
+  const missingStorey=failedViews.has(storeyKey);
   const showStorey=hasStoreys && storey!=="all" && !missingStorey;
+  const level=showStorey ? picked : "all";
+  const reference=open && referenceMatches(model,shell.id,style) ? referenceSection(level) : undefined;
+  const painted=reference && !failedViews.has(reference.asset) ? reference : undefined;
   return <>
     {hasStoreys && <label className="storeyPicker">Woonlaag
       <select aria-label="Zichtbare woonlaag" value={storey==="all" || missingStorey ? "all" : picked}
-        onChange={event=>{setMissingStorey(false);onStorey!(event.target.value==="all"?"all":Number(event.target.value));}}>
+        onChange={event=>onStorey!(event.target.value==="all"?"all":Number(event.target.value))}>
         {Array.from({length:shell.levels},(_,level)=><option key={level} value={level}>{level===0?"Begane grond":`Verdieping ${level}`}</option>)}
         <option value="all">Hele huis</option>
       </select>
     </label>}
     <div className="dollhouse" data-cutaway={state} data-diorama-light={light} data-shell={shell.id} data-cutaway-levels={shell.levels} data-room-interior={style}>
-    {showStorey ? <Storey model={model} shell={shell} level={picked} onRoom={onRoom} failed={()=>setMissingStorey(true)}
+    {painted ? <div key={painted.asset} className="referencePlate" data-reference-view={painted.asset}
+      style={{position:"relative",aspectRatio:painted.width+"/"+painted.height}} data-visible-level={level==="all"?undefined:level}>
+      <img className="dollhouseImage" src={`/scenes/${painted.asset}-480.webp`}
+        srcSet={`/scenes/${painted.asset}-480.webp 480w, /scenes/${painted.asset}-${painted.width}.webp ${painted.width}w`}
+        sizes="(max-width: 640px) calc(100vw - 32px), 600px" width={painted.width} height={painted.height} alt=""
+        onError={()=>markFailed(painted.asset)}/>
+      {section.filter(({room})=>level==="all" || room.level===level).map(({room})=>{
+        const anchors=painted.rooms[room.kind];
+        if (!anchors) return null;
+        const [left,top]=anchors.target;
+        const progressState=progress(room.id);
+        return <div key={room.id}>
+          {cat && anchors.cat && <span className="dollhouseCat" style={{left:anchors.cat[0]+"%",top:anchors.cat[1]+"%"}}><SceneTabby/></span>}
+          <div className="masterInventory">{plant(room,anchors)}</div>
+          <div className="dollhouseAnchor" style={{left:left+"%",top:top+"%"}}>
+            <button className="dollhouseTarget" type="button" aria-label={room.name} data-room-progress={progressState}
+              aria-description={progressState==="confirmed"?"Beurt afgerond":undefined} onClick={()=>onRoom(room.id)}><span aria-hidden="true"/></button>
+          </div>
+        </div>;
+      })}
+    </div> : showStorey ? <Storey key={storeyKey} model={model} shell={shell} level={picked} onRoom={onRoom} failed={()=>markFailed(storeyKey)}
       progress={progress} plant={plant} cat={cat} materials={storeyMaterials}/> : <>
     <img key={state} className="dollhouseImage" src={sources+"-480.webp"}
       srcSet={sources+"-480.webp 480w, "+sources+"-880.webp 880w"}
-      sizes="(max-width: 540px) 100vw, 600px" width="480" height="480" alt="" onLoad={open?undefined:()=>warmFacade(shell.id)} onError={familyArt ? ()=>setFamilyArtFailed(true) : failed}/>
+      sizes="(max-width: 540px) 100vw, 600px" width="480" height="480" alt="" onLoad={open?undefined:()=>warmFacade(shell.id)} onError={familyArt ? ()=>setFailedFamily(shell.id) : failed}/>
     {!open && <SceneWeather cloud={sky}/>}
     {!open && ["schemer","avond","nacht"].includes(light) && <div className="dollhouseLights" aria-hidden="true">
       {shell.litWindows.map(([x,y,width,height])=>
         <span key={`${x}:${y}`} style={{left:x+"%",top:y+"%",width:width+"%",height:height+"%"}}/>)}
     </div>}
     {open ? <>
-      {familyArt && section.filter(({key})=>key).map(({room})=><FamilyRoomSurface key={room.id} room={room} onError={()=>setFamilyArtFailed(true)}/>)}
+      {familyArt && section.filter(({key})=>key).map(({room})=><FamilyRoomSurface key={room.id} room={room} onError={()=>setFailedFamily(shell.id)}/>)}
       {familyArt && <img className="dollhouseImage dollhouseRoomLayer" data-family-cut-edge alt=""
         src="/scenes/gezin-snijlijnen-480.webp" srcSet="/scenes/gezin-snijlijnen-480.webp 480w, /scenes/gezin-snijlijnen-880.webp 880w"
-        sizes="(max-width: 540px) 100vw, 600px" onError={()=>setFamilyArtFailed(true)}/>}
+        sizes="(max-width: 540px) 100vw, 600px" onError={()=>setFailedFamily(shell.id)}/>}
       {!familyArt && section.map(({room,key})=>{
         const camera=proefwoningCamera(key ?? "");
         if (!camera?.full || !camera.visible) return null;
