@@ -610,9 +610,11 @@ with sqlite3.connect(sys.argv[1]) as db:
   }
   await a.setViewportSize({width:400,height:850});
   await button(a,"Terug naar buiten").click();
-  const outside=a.locator('[data-cutaway="gesloten"] > .dollhouseImage');
-  assert.match(await outside.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-gesloten/);
-  if (images) await a.screenshot({path:images+"/bron-exterieur-terugval-400.png"});
+  for (const width of [360,400,900]) {
+    await a.setViewportSize({width,height:850});
+    await snapReference(a,"closed",`buiten-${width}`);
+  }
+  await a.setViewportSize({width:400,height:850});
   await button(a,"Bekijk binnen").click();
   await storey.selectOption("0");
   await snapReference(a,"lower","beneden-400");

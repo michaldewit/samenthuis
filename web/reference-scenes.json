@@ -3,6 +3,8 @@
   "shell": "proefwoning",
   "interior": "basis",
   "plates": {
+    "closed": {"source":"flow-compact-closed-candidate","sourceWidth":1024,"crop":[16,18,765,756],"width":960,
+      "rooms":{},"lights":[[146,326,60,87],[145,485,63,82],[351,352,47,75],[505,401,47,73],[307,468,56,69],[508,519,45,70],[687,493,36,57]]},
     "open": {"source":"compact-house","crop":[16,18,765,756],"width":960,
       "rooms":{"woonkamer":{"target":[240,545],"plant":[178,421],"cat":[202,563],"places":{"kamerplank":[276,401],"boekenkasthoek":[220,475]}},"keuken":{"target":[547,585],"plant":[678,535],"places":{"keukenrek":[524,425]}},"slaapkamer":{"target":[275,317],"plant":[157,302],"places":{}},"hal":{"target":[518,321],"plant":[652,361],"places":{}}}},
     "lower": {"source":"compact-ground","crop":[22,234,748,528],"width":900,

@@ -7,7 +7,7 @@ type RoomAnchors = {
   target: Point; plant: Point; cat?: Point;
   places: Record<string,Point>; objects?: Record<string,Point>; glass?: Point[];
 };
-type SourcePlate = {crop: Point; width: number; rooms: Record<string,RoomAnchors>};
+type SourcePlate = {crop: Point; width: number; rooms: Record<string,RoomAnchors>; lights?: readonly Point[]};
 
 const plates: Readonly<Record<string,SourcePlate | undefined>> = painted.plates;
 
@@ -31,11 +31,12 @@ function referencePlate(view: string) {
   }]));
   return {
     asset:painted.id+"-"+view, width:plate.width, height:Math.round(plate.width*height/width), rooms,
+    lights:plate.lights?.map(([x,y,w,h])=>[...point([x,y]),100*w/width,100*h/height]),
   };
 }
 
-export function referenceSection(level: number | "all") {
-  return referencePlate(level==="all" ? "open" : level===0 ? "lower" : "upper");
+export function referenceSection(level: number | "all" | "closed") {
+  return referencePlate(level==="closed" ? "closed" : level==="all" ? "open" : level===0 ? "lower" : "upper");
 }
 
 export function referenceRoom(kind: string): (RoomCamera & Required<Pick<RoomCamera,"detail">>) | undefined {

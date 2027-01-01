@@ -7,14 +7,16 @@ const assets = readdirSync("dist/assets").map(file => "/assets/" + file);
 const artwork = readdirSync("dist/scenes").sort().map(file => "/scenes/" + file);
 const shells = JSON.parse(readFileSync("house-shells.json", "utf8"));
 const reference = JSON.parse(readFileSync("reference-scenes.json", "utf8"));
-for (const [view,{crop:[x,y,width,height],width:large,rooms}] of Object.entries(reference.plates)) {
+for (const [view,{crop:[x,y,width,height],sourceWidth=1200,width:large,rooms,lights=[]}] of Object.entries(reference.plates)) {
   if (x<0 || y<0 || width<=0 || height<=0 || x+width>800 || y+height>800 ||
-      large<=480 || large>width*1.5) throw new Error("Ongeldige bronuitsnede: "+view);
+      large<=480 || large>width*sourceWidth/800) throw new Error("Ongeldige bronuitsnede: "+view);
   for (const size of [480,large]) {
     if (!artwork.includes(`/scenes/${reference.id}-${view}-${size}.webp`)) {
       throw new Error("Referentieplaat ontbreekt: "+view);
     }
   }
+  if (lights.some(([px,py,w,h])=>w<=0 || h<=0 || px-w/2<x || px+w/2>x+width ||
+      py-h/2<y || py+h/2>y+height)) throw new Error("Raamanker valt buiten beeld: "+view);
   for (const room of Object.values(rooms)) {
     const points=[room.target,room.plant,...Object.values(room.places),
       ...(room.cat?[room.cat]:[]),...Object.values(room.objects??{}),...(room.glass??[])];

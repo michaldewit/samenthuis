@@ -129,8 +129,18 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
   const missingStorey=failedViews.has(storeyKey);
   const showStorey=hasStoreys && storey!=="all" && !missingStorey;
   const level=showStorey ? picked : "all";
-  const reference=open && referenceMatches(model,shell.id,style) ? referenceSection(level) : undefined;
+  const reference=referenceMatches(model,shell.id,style) ? referenceSection(open ? level : "closed") : undefined;
   const painted=reference && !failedViews.has(reference.asset) ? reference : undefined;
+  const outsideLayers=(windows: readonly Point[])=><>
+    <SceneWeather cloud={sky}/>
+    {["schemer","avond","nacht"].includes(light) && <div className="dollhouseLights" aria-hidden="true">
+      {windows.map(([x,y,width,height])=>
+        <span key={`${x}:${y}`} style={{left:x+"%",top:y+"%",width:width+"%",height:height+"%"}}/>)}
+    </div>}
+  </>;
+  const entrance=<button type="button" className="dollhouseEnter" onClick={onOpen}>
+    <span><ArrowUpRight aria-hidden="true"/>Bekijk binnen</span>
+  </button>;
   return <>
     {hasStoreys && <label className="storeyPicker">Woonlaag
       <select aria-label="Zichtbare woonlaag" value={storey==="all" || missingStorey ? "all" : picked}
@@ -146,7 +156,8 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
         srcSet={`/scenes/${painted.asset}-480.webp 480w, /scenes/${painted.asset}-${painted.width}.webp ${painted.width}w`}
         sizes="(max-width: 640px) calc(100vw - 32px), 600px" width={painted.width} height={painted.height} alt=""
         onError={()=>markFailed(painted.asset)}/>
-      {section.filter(({room})=>level==="all" || room.level===level).map(({room})=>{
+      {!open && <>{outsideLayers(painted.lights ?? [])}{entrance}</>}
+      {open && section.filter(({room})=>level==="all" || room.level===level).map(({room})=>{
         const anchors=painted.rooms[room.kind];
         if (!anchors) return null;
         const [left,top]=anchors.target;
@@ -165,11 +176,7 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
     <img key={state} className="dollhouseImage" src={sources+"-480.webp"}
       srcSet={sources+"-480.webp 480w, "+sources+"-880.webp 880w"}
       sizes="(max-width: 540px) 100vw, 600px" width="480" height="480" alt="" onLoad={open?undefined:()=>warmFacade(shell.id)} onError={familyArt ? ()=>setFailedFamily(shell.id) : failed}/>
-    {!open && <SceneWeather cloud={sky}/>}
-    {!open && ["schemer","avond","nacht"].includes(light) && <div className="dollhouseLights" aria-hidden="true">
-      {shell.litWindows.map(([x,y,width,height])=>
-        <span key={`${x}:${y}`} style={{left:x+"%",top:y+"%",width:width+"%",height:height+"%"}}/>)}
-    </div>}
+    {!open && outsideLayers(shell.litWindows)}
     {open ? <>
       {familyArt && section.filter(({key})=>key).map(({room})=><FamilyRoomSurface key={room.id} room={room} onError={()=>setFailedFamily(shell.id)}/>)}
       {familyArt && <img className="dollhouseImage dollhouseRoomLayer" data-family-cut-edge alt=""
@@ -231,9 +238,7 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
           type="button" aria-label={room.name} aria-description={progress(room.id)==="confirmed"?"Beurt afgerond":undefined} onClick={()=>onRoom(room.id)}><span aria-hidden="true"/></button>
       </div>;})}
       {section.filter(({key})=>key).map(({room})=><div key={room.id} className="masterInventory">{plant(room)}</div>)}
-    </> : <button type="button" className="dollhouseEnter" onClick={onOpen}>
-      <span><ArrowUpRight aria-hidden="true"/>Bekijk binnen</span>
-    </button>}
+    </> : entrance}
     </>}
     </div>
   </>;
