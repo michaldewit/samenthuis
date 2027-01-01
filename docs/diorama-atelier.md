@@ -133,3 +133,11 @@ ImageGen schilderde de woonkamer en keuken over de geometrische gids heen. De br
 Op tien handgemeten bronlandmarks is de hoogste afstand tussen de 43°-projectie en de verfplaat 6,16 px in de woonkamer en 5,49 px in de keuken. De acceptatiegrens in de atelier- en browserproef is 9 bronpixels. De twee grote detailbeelden meten 856 × 902 en 857 × 917 px en 129.640 en 126.168 bytes. De kleine detailbeelden zijn elk circa 42 kB. Het grote huisoverzicht is circa 36 kB. De scènevarianten worden op aanvraag geladen. Bij fout in de schilderlaag blijft het bestaande beeld beschikbaar.
 
 `node art/exporteer-gezinswoning-beeldproef.mjs <werkmap>` exporteert de lokale WebP’s en kalibratiedata. Beide verfplaten en de handgemeten punten staan naast de exporter in `art/`.
+
+### Casco-voorstudie met zadeldak
+
+Het gezinsrijtjeshuis krijgt in deze voorstudie een doorlopende rechterzijgevel over de volle diepte van 4,30 m, een zichtbare achterste dakhelling en een deel van de voorste helling. De dakvoet ligt op 7,68 m en de nok op 9,16 m. De bestaande vloerpeilen 0, 2,55 en 5,10 m blijven het aanlegpunt voor balken en steunen. De vloerbalken volgen de snijlijn van 1,72 m. Het beeld past op de bestaande orthografische overzichtscamera. De kamers, hun snijmaskers en de interieurcamera behouden hun bestaande projectie.
+
+`art/gezinswoning-casco.mjs` biedt de maatvoering, de rasterpunten van het dak en de zijgevel en een gesloten en open bouwkundige tekening. De bestaande atelierexport maakt de open achtergrond en voorgrond afzonderlijk. De gesloten bouwtekening blijft in de uitvoermap als gids voor de volgende verflaag. De referentiebestanden konden hier niet worden geopend. Hun aangeleverde beschrijving vormt de inspiratie voor de volwaardige gevel, dakdoorsnede en vloerverbindingen.
+
+Dit is een geometrische voorstudie. De volgende schilderproef moet het buitenbeeld en de doorsnede met hetzelfde zadeldak en dezelfde gevelvlakken tekenen en tegen de referenties toetsen.

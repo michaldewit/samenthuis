@@ -21,7 +21,8 @@ for(const file of readdirSync(output).filter(name=>/^gezin-.*\.svg$/.test(name))
   for(const size of sizes){
     const png=join(output,`${id}-${size}.png`);
     execFileSync("inkscape",[join(output,file),`--export-width=${size}`,`--export-filename=${png}`],{encoding:"utf8"});
-    magick(png,"-quality","83",scene(`${id}-${size}.webp`));
+    const target=id==="gezin-casco-dicht" ? join(output,`${id}-${size}.webp`) : scene(`${id}-${size}.webp`);
+    magick(png,"-quality","83",target);
   }
 }
 const read=path=>JSON.parse(readFileSync(path,"utf8"));

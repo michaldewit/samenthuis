@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {familyShell, shellFaces, shellStage} from "../art/gezinswoning-casco.mjs";
 import {readFileSync} from "node:fs";
 import {axes, camera, depth, familyProjection, percent, room, round, upperRooms, detailCamera, detailLandmarks, projector, project} from "../art/projectie.mjs";
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),"utf8"));
@@ -26,6 +27,16 @@ function verifyStoreys() {
   }
   const family=read("../web/gezinswoning-beelden.json");
   const survey=read("../art/gezinswoning-meetpunten.json");
+  const faces=shellFaces();
+  assert.deepEqual(family.shell,Object.fromEntries(Object.entries(faces).map(([id,points])=>[
+    id,points.map(point=>shellStage(point).map(round)),
+  ])));
+  assert.equal(faces.side[0][1],0);
+  assert.equal(faces.side[1][1],familyShell.depth);
+  assert.ok(familyShell.ridgeZ-familyShell.eave>1);
+  assert.ok(faces.rearSlope[0][2]>faces.rearSlope[3][2]);
+  assert.ok(Object.values(family.shell).flat().every(point=>point.every(value=>value>=0 && value<=1000)));
+
   assert.deepEqual(family.origin,familyProjection.origin);
   assert.equal(family.scale,familyProjection.scale);
   assert.deepEqual(family.offsets,familyProjection.floors.map((height,level)=>

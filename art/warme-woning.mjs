@@ -2,6 +2,8 @@ import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {project as overview, percent, outline, trace, round, room, upperRooms, familyProjection, depth, bounds, detailCamera, projector, detailLandmarks} from "./projectie.mjs";
 
+import {drawFamilyShell, familyShell, shellFaces, shellStage} from "./gezinswoning-casco.mjs";
+
 const out=process.argv[2];
 if (!out) throw new Error("Geef een map voor beeldplaat, uitsneden en meetpunten.");
 mkdirSync(out,{recursive:true});
@@ -583,27 +585,22 @@ if(textureDir){
   // Background contains building fabric only. Room furnishings are projected
   // separately at their floor height, so an unused bay never gets a fake room.
   const z=[0,...family.floors.slice(1)];
-  const fabric=ground()+familySide()+z.map(familyLevel).join("")+familyRoof(true)+planting();
+  const fabric=ground()+z.map(familyLevel).join("")+planting();
   save("gezin-open.svg",svg(familyFrame(fabric)));
-  const zEdges=family.floors.slice(1);
-  // A rear strip of the outer wall stays in front of the painted layers. The
-  // exposed cut beams join the rooms mechanically without covering the stairs.
-  let edge=poly(yz(family.width,3.67,0,.63,family.height),"#a08c77",ink,1.15);
-  for(let row=0;row<41;row++){
-    const band=row*.185;
-    edge+=poly(yz(family.width+.002,3.67,band,.63,.185),
-      mix(familyBrick.slice(0,5),row*11),"#d9c6aa",.55);
-    const joint=3.67+(row%2===0?.22:.43);
-    edge+=line([[family.width+.003,joint,band],[family.width+.003,joint,band+.185]],"#dac3a3",.63);
-  }
-  for(const floor of zEdges) edge+=box(.15,1.70,floor-.125,7.98,.13,.125,oak);
+  const shellTools={poly,line,box,oak};
+  const edge=drawFamilyShell(shellTools);
   save("gezin-snijlijnen.svg",svg(familyFrame(edge),[0,0,1000,1000],1,true));
+  save("gezin-casco-dicht.svg",svg(familyFrame(ground()+familyFront()+
+    drawFamilyShell({...shellTools,front:true})+planting())));
   const whole={scale:family.scale, origin:family.origin, offsets:family.floors.map((floor,level)=>
     level===0 ? 0 : round(overview([0,0,floor+.01-2.69])[1]-overview([0,0,0])[1])),
+    shell:Object.fromEntries(Object.entries(shellFaces()).map(([id,points])=>[
+      id,points.map(point=>shellStage(point).map(round)),
+    ])),
     groups:Object.fromEntries(Object.entries({beneden:room,boven:upperRooms}).map(([group,models])=>[
       group,Object.fromEntries(Object.entries(models).map(([kind,{x,width}])=>{
         const upper=group==="boven", z=upper?2.69:0;
-        const rear=4.26, front=upper?1.72:0;
+        const rear=4.26, front=upper?familyShell.cut:0;
         const wallTop=z+2.49;
         // Cut face and segment side; upper openings do not reveal the floor
         // below the selected room or cover the roof and adjacent wall.
