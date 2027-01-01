@@ -91,6 +91,12 @@ timeline:
     branch: main
     date: "2027-01-01T02:49:41Z"
     note: "Initialisatie en context blijven lokaal. Leg latere mijlpalen handmatig vast via een beoordeelde PR. Bron PR #68 en .agents/skills/gcc/SKILL.md."
+  - id: ST-GCC-DOCS
+    hash: 9f990e8a494bc4dc3d84ba416ecc07967934e69e
+    intent: "Verbind de bestaande documentatie en de lokale GCC-tijdlijn"
+    branch: main
+    date: "2027-01-01T03:08:53Z"
+    note: "GCC wijst naar eerdere besluiten. Actuele contracten, open werk en testbewijs blijven in hun eigen documenten. Bron PR #69 en docs/documentatie.md."
 
 worktrees: []
 decisions: []

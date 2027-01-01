@@ -16,7 +16,7 @@ Begin bij [GCC](../.agents/skills/gcc/SKILL.md) voor de belangrijkste veranderin
 
 ## Vaste werkwijze
 
-1. Lees de index vanuit de repo-root met `.agents/skills/gcc/scripts/gcc_context.sh --summary`. Gebruik `--last 5` voor recente notities of `--decisions` voor besluiten.
+1. Lees bij vervolgwerk vanuit de repo-root `.agents/skills/gcc/scripts/gcc_context.sh --last 3`. Kies `--summary` voor een brede oriëntatie of `--decisions` voor eerdere besluiten. Gebruik de [gerichte ontwikkelcontext](gerichte-context.md) om doelmatig te zoeken en te testen.
 2. Open bij twijfel de gekoppelde documentatie en bekijk de concrete wijziging met `git show --first-parent <hash> -- <pad>`. De tijdlijn is een wegwijzer. Actuele regels, open werk en bewijs blijven in hun eigen document.
 3. Voeg na een gevalideerde mijlpaal handmatig één compacte entry toe in een normale beoordeelde PR. Gebruik een unieke ID, volledige commit-hash die al op main ligt, datum van die commit, bedoeling en één notitie met bron. Werk het geraakte contract, bewijs of vervolg in het bijbehorende document bij.
 4. Controleer de hash met `git merge-base --is-ancestor <hash> <geverifieerde-main-commit>`. Lees daarna de index met alle drie weergaven en draai `bash tests/gcc.sh`. Houd lokale, gehoste en fysieke verificatie afzonderlijk.
