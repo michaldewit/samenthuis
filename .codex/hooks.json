@@ -6,9 +6,21 @@
         "hooks": [
           {
             "type": "command",
-            "command": "root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; script=\"$root/.codex/hooks/gcc-session-start.py\"; test -f \"$script\" && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 -I -B \"$script\" 2>/dev/null",
+            "command": "root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; here=$(pwd -P) || exit 0; case \"$here/\" in \"$root/\"*) ;; *) exit 0;; esac; script=\"$root/.codex/hooks/gcc-session-start.py\"; test ! -L \"$root/.codex\" && test ! -L \"$root/.codex/hooks\" && test ! -L \"$script\" && test -f \"$script\" && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 -I -B \"$script\" 2>/dev/null",
             "timeout": 4,
             "statusMessage": "GCC-context lezen"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; here=$(pwd -P) || exit 0; case \"$here/\" in \"$root/\"*) ;; *) exit 0;; esac; script=\"$root/.codex/hooks/gcc-checkpoint.py\"; test ! -L \"$root/.codex\" && test ! -L \"$root/.codex/hooks\" && test ! -L \"$script\" && test -f \"$script\" && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 -I -B \"$script\" stop 2>/dev/null",
+            "timeout": 4,
+            "statusMessage": "GCC-controlepunt bewaren"
           }
         ]
       }
