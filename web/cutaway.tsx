@@ -188,13 +188,11 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
           </g>;
         })}
       </svg>}
-      {shell.id==="proefwoning" && [
-        "zijgevel", ...(section.some(({room,key})=>room.level===1 && key==="hal") ? ["trap"] : []),
-      ].map(layer=><img key={layer} className="dollhouseSurface compactCascoArt" width="480" height="480" style={{width:"100%",height:"100%"}} data-compact-casco={layer}
-        src={`/scenes/compact-${layer}-480.webp`}
-        srcSet={`/scenes/compact-${layer}-480.webp 480w, /scenes/compact-${layer}-880.webp 880w`}
-        sizes="(max-width: 540px) 100vw, 600px" alt=""
-        onError={event=>{event.currentTarget.style.visibility="hidden";}}/>)}
+      {shell.id==="proefwoning" && section.some(({room,key})=>room.level===1 && key==="hal") &&
+        <img className="dollhouseSurface compactCascoArt" width="480" height="480" style={{width:"100%",height:"100%"}} data-compact-casco="trap"
+          src="/scenes/compact-trap-480.webp" srcSet="/scenes/compact-trap-480.webp 480w, /scenes/compact-trap-880.webp 880w"
+          sizes="(max-width: 540px) 100vw, 600px" alt=""
+          onError={event=>{event.currentTarget.style.visibility="hidden";}}/>}
       {catRoom && <div className="dollhouseCat" data-shared={!!catPoint} style={{
         left:(catPoint?.[0] ?? shell.left[catRoom.column]+7)+"%",
         top:(catPoint?.[1] ?? shell.top[catRoom.level]+22)+"%",

@@ -353,7 +353,6 @@ with sqlite3.connect(sys.argv[1]) as db:
   if (images) await a.screenshot({path:images+"/hele-verdieping-1-360.png"});
   await storey.selectOption("all");
   await a.locator('[data-cutaway="open"] .dollhouseImage:not(.dollhouseRoomLayer)').evaluate(img=>img.decode());
-  await a.locator('[data-compact-casco="zijgevel"]').evaluate(img=>img.decode());
   assert.equal(await a.locator('[data-compact-casco="trap"]').count(),0);
   const sharedArt=a.locator(".dollhouseSurfaceArt");
   assert.equal(await sharedArt.count(),2);
@@ -381,7 +380,8 @@ with sqlite3.connect(sys.argv[1]) as db:
   const bedroom = a.locator(".dollhouse").getByRole("button",{name:"Slaapkamer",exact:true});
   await bedroom.press("Enter");
   const bedroomCrop = a.locator('.roomSceneArt [data-shared-camera] img');
-  assert.match(await bedroomCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-slaapkamer-652\.webp$/);
+  assert.match(await bedroomCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/laag-detail-slaapkamer-(480|960)\.webp$/);
+  assert.equal(await a.locator(".roomSceneArt .roomCropInk").evaluate(el=>getComputedStyle(el).clipPath),"none");
   if (images) await a.screenshot({path:images+"/casco-slaapkamer-360.png"});
   await gridShot(a,".roomSceneArt","slaapkamer-360","slaapkamer");
   await a.keyboard.press("Escape");
@@ -461,6 +461,14 @@ with sqlite3.connect(sys.argv[1]) as db:
   await button(a,"Terug naar buiten").click();
   await button(a,"Bekijk binnen").waitFor();
   await a.setViewportSize({width:400,height:850});
+  if (images) {
+    for (const width of [400,900]) {
+      await a.setViewportSize({width,height:850});
+      await a.locator('[data-cutaway="gesloten"] .dollhouseImage').evaluate(img=>img.decode());
+      await a.screenshot({path:images+`/casco-buiten-${width}.png`});
+    }
+    await a.setViewportSize({width:400,height:850});
+  }
   await button(a,"Bekijk binnen").click();
   await a.locator('[data-cutaway="open"] .dollhouseImage:not(.dollhouseRoomLayer)').evaluate(img=>img.decode());
   assert.ok(await a.getByRole("dialog").locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
@@ -578,10 +586,17 @@ with sqlite3.connect(sys.argv[1]) as db:
   await landingLayer.evaluate(img=>img.decode());
   await a.locator('[data-compact-casco="trap"]').evaluate(img=>img.decode());
   assert.equal(await a.locator(".dollhouseRoomLayer").count(),2);
-  if (images) await a.screenshot({path:images+"/casco-bovenlaag-actief-400.png"});
+  if (images) {
+    for (const width of [360,400,900]) {
+      await a.setViewportSize({width,height:850});
+      await a.screenshot({path:images+`/casco-bovenlaag-actief-${width}.png`});
+    }
+    await a.setViewportSize({width:400,height:850});
+  }
   await a.locator(".dollhouse").getByRole("button",{name:landing.name,exact:true}).click();
   const landingCrop = a.locator(".roomSceneArt .roomCropDetail");
-  assert.match(await landingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-hal-652\.webp$/);
+  assert.match(await landingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/laag-detail-hal-(480|960)\.webp$/);
+  assert.equal(await a.locator(".roomSceneArt .roomCropInk").evaluate(el=>getComputedStyle(el).clipPath),"none");
   if (images) await a.screenshot({path:images+"/casco-hal-400.png"});
   await gridShot(a,".roomSceneArt","hal-400","hal");
   await button(failing.page,"Terug naar de woning").click();

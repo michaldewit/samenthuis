@@ -13,8 +13,9 @@ const raster=(id,width)=>{
   return png;
 };
 for(const width of [480,880]){
-  execFileSync("magick",[scene(`proefwoning-gesloten-${width}.webp`),raster("compact-zijmasker",width),
-    "-alpha","on","-compose","CopyAlpha","-composite","-quality","83",scene(`compact-zijgevel-${width}.webp`)]);
+  for(const [source,target] of [["open","open"],["open-bovenlaag","bovenlaag"]]) {
+    execFileSync("magick",[raster(source,width),"-quality","83",scene(`proefwoning-${target}-${width}.webp`)]);
+  }
   execFileSync("magick",[raster("compact-trap",width),"-quality","83",scene(`compact-trap-${width}.webp`)]);
 }
 for(const [id,sizes] of [["laag-hal",[840]],["laag-detail-hal",[480,960]]]){

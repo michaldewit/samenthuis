@@ -1,4 +1,4 @@
-import {compactShell, compactSide, compactUpperFlight} from "../art/compact-casco.mjs";
+import {compactShell, compactOpenSill, compactLowerFlight, stairTurn, compactUpperFlight} from "../art/compact-casco.mjs";
 import assert from "node:assert/strict";
 import {familyShell, shellFaces, shellStage} from "../art/gezinswoning-casco.mjs";
 import {readFileSync} from "node:fs";
@@ -79,9 +79,21 @@ const familyPoint = point=>percent(point).map((coordinate,index)=>
   round(coordinate*familyProjection.scale+familyProjection.origin[index]/10));
 
 export function verifyCamera() {
-  const side=compactSide();
+  const side=compactOpenSill();
   assert.ok(side.every(point=>point[0]===compactShell.width));
   assert.equal(side[1][1],compactShell.depth);
+  assert.ok(side.every(([, ,height])=>height<=compactShell.sill));
+  const lower=compactLowerFlight();
+  const [x0,,z0]=lower[0];
+  const [x1,y1,z1,run1,depth1,rise1]=lower.at(-1);
+  assert.equal(z0,0);
+  assert.ok(x0<x1);
+  assert.ok(Math.abs(x1+run1-stairTurn.x)<1e-9);
+  assert.ok(Math.abs(y1+depth1-stairTurn.y)<1e-9);
+  assert.ok(Math.abs(z1+rise1-stairTurn.z)<1e-9);
+  const [,start,bottom]=compactUpperFlight()[0];
+  assert.equal(start,stairTurn.y);
+  assert.equal(bottom,stairTurn.z);
   const [,y,z,,run,rise]=compactUpperFlight().at(-1);
   assert.ok(Math.abs(y+run-compactShell.landing)<1e-9);
   assert.ok(Math.abs(z+rise-compactShell.floors[1])<1e-9);

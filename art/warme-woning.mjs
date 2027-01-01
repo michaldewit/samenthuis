@@ -4,7 +4,7 @@ import {project as overview, percent, outline, trace, round, room, upperRooms, f
 
 import {drawFamilyShell, familyShell, shellFaces, shellStage} from "./gezinswoning-casco.mjs";
 
-import {compactShell, compactSide, compactUpperFlight} from "./compact-casco.mjs";
+import {compactShell, compactOpenSill, compactLowerFlight, stairTurn, compactUpperFlight} from "./compact-casco.mjs";
 
 const out=process.argv[2];
 if (!out) throw new Error("Geef een map voor beeldplaat, uitsneden en meetpunten.");
@@ -224,16 +224,42 @@ function bedroom() {
   a+=frame(1.84,4.233,4.18,.88,.47);
   return a;
 }
-const compactStairs=()=>compactUpperFlight().map(step=>box(...step,oak)).join("");
+function compactStairs() {
+  const flight=compactUpperFlight();
+  const [x,y,z,width]=flight[0];
+  const rim=x+width;
+  const {landing,floors:[,floor]}=compactShell;
+  const stringer=[[rim,y,z-.13],[rim,landing,floor-.17],[rim,landing,floor-.27],[rim,y,z-.24]];
+  return poly(stringer,"#96704f")+flight.map(step=>box(...step,oak)).join("");
+}
+function compactStaircase() {
+  const {x,y,z,width,depth}=stairTurn;
+  const front=y-depth;
+  const steps=compactLowerFlight();
+  const [start]=steps[0];
+  const stringer=[[start,front,0],[x,front,z-.10],[x,front,z-.24],[start,front,0]];
+  const support=box(x+width-.105,front+.095,0,.09,.09,z-.11,oak);
+  return support+poly(stringer,"#96704f")+steps.map(step=>box(...step,oak)).join("")+
+    box(x,front,z-.12,width,depth,.12,oak)+compactStairs();
+}
 function landing(whole=false,compact=true) {
   const floor=2.69;
   let a=rug(4.67,2.63,floor+.012,2.63,.68);
   if (whole && compact) a+=compactStairs();
   if (whole && !compact) for(let i=0;i<8;i++) a+=box(6.0,.27+i*.248,floor-1.43+i*.173,1.04,.25,.18,oak);
   a+=box(7.12,3.81,floor+.08,.69,.34,.54,oak);
-  for(const x of [5.47,6.39,7.31]) a+=box(x,2.49,floor,.075,.085,.64,oak);
-  a+=box(5.47,2.49,floor+.64,1.91,.087,.07,oak);
-  for(const x of [5.7,5.95,6.17,6.64,6.91,7.12]) a+=box(x,2.51,floor+.06,.028,.035,.59,oak);
+  if (compact) {
+    const rails=[[5.47,5.99],[7.07,7.38]];
+    for(const [left,right] of rails) {
+      for(const x of [left,(left+right)/2,right-.075]) a+=box(x,2.49,floor,.075,.085,.64,oak);
+      a+=box(left,2.49,floor+.64,right-left,.087,.07,oak);
+      for(let x=left+.18;x<right-.08;x+=.22) a+=box(x,2.51,floor+.06,.028,.035,.59,oak);
+    }
+  } else {
+    for(const x of [5.47,6.39,7.31]) a+=box(x,2.49,floor,.075,.085,.64,oak);
+    a+=box(5.47,2.49,floor+.64,1.91,.087,.07,oak);
+    for(const x of [5.7,5.95,6.17,6.64,6.91,7.12]) a+=box(x,2.51,floor+.06,.028,.035,.59,oak);
+  }
   a+=poly(xz(5.73,4.23,floor,.91,1.96),"#d6bd94","#9f815e",1.6);
   a+=poly(xz(5.81,4.215,floor+.13,.74,1.75),"#e8d4aa","#ac8d61",.74);
   a+=poly(xz(5.93,4.204,floor+.28,.49,.60),"#ddc39b","#bc9b70",.56);
@@ -329,9 +355,50 @@ function planting(){
 const livingArt=living();
 const kitchenArt=kitchen();
 const downstairs=livingArt+kitchenArt+box(4.16,3.96,0,.105,.28,2.62,lime);
+function compactOpenRoof() {
+  const {width,depth,eave,ridge:[ry,rz]}=compactShell;
+  const back=(x,t)=>[x,ry+(depth-ry)*t,rz-(rz-eave)*t];
+  const cutY=ry-.32, cutZ=rz-.32*(rz-eave)/ry;
+  let art=poly([back(0,0),back(width,0),back(width,1),back(0,1)],"#b58f6e");
+  for(let t=.1;t<1;t+=.10) art+=line([back(0,t),back(width,t)],"#987356",.88);
+  for(let x=.24;x<width;x+=.61) {
+    art+=poly([back(x,0),back(x+.115,0),back(x+.115,1),back(x,1)],"#987151");
+    art+=poly([[x,cutY,cutZ-.12],[x+.115,cutY,cutZ-.12],back(x+.115,0),back(x,0)],"#a57b56");
+    art+=poly(xz(x,cutY,cutZ-.13,.115,.115),"#e8c093");
+  }
+  art+=poly([[0,cutY,cutZ],[width,cutY,cutZ],back(width,0),back(0,0)],"#b87658");
+  for(let x=0;x<width;x+=.33) art+=line([[x,cutY,cutZ],back(x,0)],"#88533f",.8);
+  art+=line([[0,cutY,cutZ-.02],[width,cutY,cutZ-.02]],"#deb184",3.7);
+  // Keep one far bay of the front slope. The exposed timber edge of this bay
+  // supplies a full roof section without covering the rooms beneath it.
+  const bay=1.24;
+  const front=(x,t)=>[x,ry*t,eave+(rz-eave)*t];
+  art+=poly([front(0,0),front(bay,0),front(bay,1),front(0,1)],"#b87658");
+  for(let row=0;row<8;row++) {
+    const t=row/8, next=(row+1)/8;
+    for(let column=0;column<4;column++) {
+      const x=column*bay/4, right=(column+1)*bay/4;
+      art+=poly([front(x,t),front(right,t),front(right,next),front(x,next)],
+        mix(["#b87658","#c18568","#a96751","#c58162"],row+column*3),"#94634e",.64);
+    }
+  }
+  art+=line([front(0,0),front(bay,0)],"#d2ab80",3.1);
+  const truss=[front(bay,0),front(bay,1),back(bay,1),front(bay,0)];
+  art+=line(truss,"#79533c",5.6);
+  art+=line(truss.map(([x,y,z])=>[x,y,z+.018]),"#d8ad83",2.1);
+  art+=line([front(bay,.56),back(bay,.44)],"#b88660",3);
+  art+=box(.8,2.40,6.65,.43,.38,.68,brick);
+  return art+box(.76,2.36,7.33,.52,.45,.09,oak);
+}
 function buildCut(furnishings="") {
-  return ground()+masonry()+downstairs+topRooms()+furnishings+
-    box(0,2.36,2.60,8.18,.15,.095,lime)+box(0,2.36,5.20,8.18,.17,.12,lime)+roof(true)+planting();
+  const {width,sill}=compactShell;
+  let art=ground()+downstairs+topRooms()+furnishings+
+    box(0,2.36,2.53,width,.14,.15,oak);
+  for(let x=.3;x<width;x+=.61) art+=box(x,2.28,2.55,.13,.13,.14,oak);
+  art+=compactOpenRoof()+poly(compactOpenSill(),"#aa715b");
+  for(let y=.42;y<depth;y+=.42) art+=line([[width,y,0],[width,y,sill*.49]],"#d8ae90",.6);
+  art+=line([[width,0,sill*.51],[width,depth,sill*.51]],"#d8ae90",.7);
+  return art+box(width-.095,0,sill,.105,depth,.04,lime)+planting();
 }
 const cut=buildCut();
 const closed=ground()+masonry()+frontage()+roof()+planting();
@@ -484,8 +551,7 @@ for(const [kind,{x,width,plant,target,objects}] of Object.entries(upperRooms)) {
   };
   landmarks.rooms[kind]={floor:tile,plant,objects};
 }
-save("compact-zijmasker.svg",svg(poly(compactSide(),"#ffffff","none"),[0,0,1000,1000],1,true));
-save("compact-trap.svg",svg(compactStairs(),[0,0,1000,1000],1,true));
+save("compact-trap.svg",svg(compactStaircase(),[0,0,1000,1000],1,true));
 save("open.svg",svg(cut));
 save("open-bovenlaag.svg",svg(buildCut(bedroom()+landing())));
 save("gesloten.svg",svg(closed));
