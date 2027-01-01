@@ -1,5 +1,6 @@
 import { useContext, useId, useState } from "react";
 import cameras from "./proefwoning-camera.json";
+import levels from "./verdiepingscamera.json";
 import { interiorID, interiors, Neighbourhood } from "./facade";
 
 type Point = readonly number[];
@@ -23,6 +24,15 @@ type RoomCamera = {
   rug?: string;
   materials?: Readonly<Record<string,MaterialFinish>>;
 };
+type LevelRoom = {
+  target: Point; plant: Point; cat?: Point;
+  places: Readonly<Record<string, Point>>;
+  detail?: RoomCamera;
+};
+type LevelGroup = {frame: Point; rooms: Readonly<Record<string, LevelRoom | undefined>>};
+export const levelViews: Readonly<Record<"beneden"|"boven", LevelGroup>> = levels;
+export const angledRoom = (kind: string) => levelViews.beneden.rooms[kind]?.detail ?? levelViews.boven.rooms[kind]?.detail;
+
 const rooms: Readonly<Record<string,RoomCamera | undefined>> = cameras.rooms;
 export const proefwoningCamera = (kind: string) => rooms[kind];
 export const completeRoom = (camera?:RoomCamera): RoomCamera | undefined =>
@@ -33,8 +43,8 @@ export function roomPoint(camera: RoomCamera, [x,y]: Point): number[] {
   return [100*(x-left)/width,100*(y-top)/height];
 }
 
-export function RoomCrop({camera,onError,sizes="(max-width: 640px) calc(100vw - 32px), 592px"}:{
-  camera:RoomCamera; onError:()=>void; sizes?:string;
+export function RoomCrop({camera,onError,projection=false,sizes="(max-width: 640px) calc(100vw - 32px), 592px"}:{
+  camera:RoomCamera; onError:()=>void; projection?:boolean; sizes?:string;
 }) {
   const [failedDetail, setFailedDetail] = useState<string>();
   const [lowOverview, setLowOverview] = useState(false);
@@ -43,12 +53,12 @@ export function RoomCrop({camera,onError,sizes="(max-width: 640px) calc(100vw - 
   const clip = (!camera.unmask || !detail) && camera.visible
     ? "polygon("+camera.visible.map(point=>roomPoint(camera,point).map(n=>n+"%").join(" ")).join(",")+")"
     : undefined;
-  return <div className="roomCrop" style={{aspectRatio:width+"/"+height}} data-shared-camera>
+  return <div className="roomCrop" style={{aspectRatio:width+"/"+height}} data-shared-camera data-detail-projection={projection || undefined}>
     <div className="roomCropInk" style={{clipPath:clip}}>
       {detail ? <img key={detail.asset} className="roomCropDetail"
       src={`/scenes/${detail.asset}-480.webp`}
       srcSet={`/scenes/${detail.asset}-480.webp 480w, /scenes/${detail.asset}-${detail.width}.webp ${detail.width}w`}
-      sizes={sizes} width={detail.width} height={detail.height} alt="" onError={()=>setFailedDetail(detail.asset)}/>
+      sizes={sizes} width={detail.width} height={detail.height} alt="" onError={()=>projection ? onError() : setFailedDetail(detail.asset)}/>
     : <img key={lowOverview ? "overview-480" : "overview-880"}
       src={`/scenes/${camera.overview ?? "proefwoning-open"}-${lowOverview ? 480 : 880}.webp`} alt=""
       onError={lowOverview ? onError : ()=>setLowOverview(true)} style={{
@@ -60,8 +70,9 @@ export function RoomCrop({camera,onError,sizes="(max-width: 640px) calc(100vw - 
 }
 
 // The master layer is shared by the full house and the rectangular room view.
-export function MasterFinish({room, kinds=[], materials=[]}: {
+export function MasterFinish({room, kinds=[], materials=[], frame}: {
   room?: RoomCamera;
+  frame?: Point;
   kinds?: readonly string[];
   materials?: ReadonlyArray<MaterialFinish & {kind:string}>;
 }) {
@@ -71,7 +82,7 @@ export function MasterFinish({room, kinds=[], materials=[]}: {
     const camera=proefwoningCamera(kind);
     return camera ? [camera] : [];
   });
-  return <svg className="masterFinish" viewBox={room?.frame.join(" ") ?? "0 0 100 100"}
+  return <svg className="masterFinish" viewBox={(room?.frame ?? frame)?.join(" ") ?? "0 0 100 100"}
     aria-hidden="true" data-room-interior={style} preserveAspectRatio="none">
     <defs><pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="matrix(.4 .065 -.16 .23 0 0)">
       {/* Two perpendicular courses of planks in the same floor plane. */}

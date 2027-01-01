@@ -1,18 +1,23 @@
 // Metres and an orthographic camera shared by the authored house and room layers.
 const radians = degrees => degrees * Math.PI / 180;
-const yaw = radians(30);
-const pitch = radians(32);
 export const camera = {yaw:30,pitch:32,scale:89,origin:[86,703],canvas:1000};
+export const detailCamera = {...camera,pitch:43};
 export const familyProjection = {scale:.88, origin:[25,80], floors:[0,2.55,5.10]};
-export const axes = [
-  [Math.cos(yaw), Math.sin(pitch)*Math.sin(yaw)],
-  [Math.sin(yaw), -Math.sin(pitch)*Math.cos(yaw)],
-  [0, -Math.cos(pitch)],
-];
-export function project([x,y,z]) {
-  const {origin:[ox,oy],scale} = camera;
-  return [ox+scale*(x*axes[0][0]+y*axes[1][0]),oy+scale*(x*axes[0][1]+y*axes[1][1]+z*axes[2][1])];
+function basis({yaw,pitch}) {
+  const y=radians(yaw), p=radians(pitch);
+  return [
+    [Math.cos(y), Math.sin(p)*Math.sin(y)],
+    [Math.sin(y), -Math.sin(p)*Math.cos(y)],
+    [0, -Math.cos(p)],
+  ];
 }
+export const axes = basis(camera);
+export function projector(view) {
+  const [xAxis,yAxis,zAxis]=basis(view);
+  const {origin:[ox,oy],scale} = view;
+  return ([x,y,z])=>[ox+scale*(x*xAxis[0]+y*yAxis[0]),oy+scale*(x*xAxis[1]+y*yAxis[1]+z*zAxis[1])];
+}
+export const project = projector(camera);
 export const round = n => Number(n.toFixed(4));
 export const percent = point => project(point).map(n=>round(n/10));
 export const outline = points => "M"+points.map(p=>percent(p).join(" ")).join(" ")+"Z";
@@ -37,4 +42,18 @@ export const bounds = (points, padding=0) => {
   const xs=projected.map(p=>p[0]), ys=projected.map(p=>p[1]);
   return [Math.floor(Math.min(...xs)-padding),Math.floor(Math.min(...ys)-padding),
     Math.ceil(Math.max(...xs)+padding),Math.ceil(Math.max(...ys)+padding)];
+};
+
+// Survey landmarks on the model, in metres, independent of the export pixels.
+export const detailLandmarks = {
+  woonkamer:{
+    wallFloor:[.18,4.26,0],
+    windowCorner:[.19,2.41,.91],
+    sofaFoot:[1.55,3.09,0],
+  },
+  keuken:{
+    wallFloor:[4.28,4.26,0],
+    cabinetEdge:[4.44,3.31,.92],
+    dishwasherFront:[4.56,3.334,.15],
+  },
 };

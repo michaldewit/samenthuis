@@ -99,3 +99,11 @@
 .paintingPreviewObject:has(.dioramaDecorSprite) { translate:-50% -100%; }
 .roomSceneArt .roomPlant:has(.dioramaDecorSprite) { background:transparent; }
 .roomSceneArt .roomPlant:has(.dioramaDecorSprite)[aria-expanded=true] { border-color:var(--blue); }
+
+.storeyPicker { display:flex; align-items:center; justify-content:flex-end; gap:.55rem;
+  width:min(100%,600px); margin:0 auto; padding:.1rem .4rem .3rem; color:var(--text,#42372c); font-size:.88rem; }
+.storeyPicker select { min-height:44px; width:auto; border-radius:.65rem;
+  border:1px solid #b8a88f; padding:.3rem .65rem; background:#fff9ee; color:#284c82; }
+.storeyPicker select:focus-visible { outline:2px solid #2b63bc; outline-offset:2px; }
+.storeyPlate { position:relative; }
+.storeyPlate > img { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }

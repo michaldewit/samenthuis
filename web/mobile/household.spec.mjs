@@ -136,13 +136,14 @@ test("twee bewoners delen, herstellen en wisselen veilig", async ({
   await page.getByRole("button",{name:"Bekijk binnen",exact:true}).tap();
   const cutaway = page.locator('[data-cutaway="open"]');
   await expect(cutaway).toBeVisible();
-  await expect(cutaway.locator(".dollhouseImage:not(.dollhouseRoomLayer)")).toBeVisible();
+  await expect(page.getByRole("combobox",{name:"Zichtbare woonlaag"})).toHaveValue("0");
+  await expect(cutaway.locator('[data-visible-level="0"] img').first()).toBeVisible();
   await cutaway.getByRole("button",{name:"Woonkamer",exact:true}).tap();
   const living = page.getByRole("dialog",{name:"Woonkamer",exact:true});
   const livingCrop = living.locator('.roomSceneArt [data-shared-camera] .roomCropDetail');
   await expect(livingCrop).toBeVisible();
   expect(await livingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}))
-    .toMatch(/proefwoning-woonkamer-schil-910\.webp$/);
+    .toMatch(/laag-detail-woonkamer-960\.webp$/);
   await living.getByRole("button",{name:"Terug naar de woning",exact:true}).tap();
   await page.clock.setFixedTime(new Date("2026-12-30T21:30:00Z"));
   await page.getByRole("button",{name:"Terug naar buiten",exact:true}).tap();

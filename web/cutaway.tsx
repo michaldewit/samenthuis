@@ -1,10 +1,10 @@
-import { useContext, useId, type ReactNode } from "react";
+import { useContext, useId, useState, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { interiorID, interiors, Neighbourhood } from "./facade";
 import { SceneWeather } from "./sceneWeather";
 import { warmFacade } from "./warmFacade";
 import { SceneTabby } from "./tabby";
-import { MasterFinish, proefwoningCamera } from "./proefwoning";
+import { levelViews, MasterFinish, proefwoningCamera } from "./proefwoning";
 import { paintedSection, type HouseProjection, type PaintedHouse } from "./houseProjection";
 import type { LayoutRoom } from "./features/household-layout";
 
@@ -46,12 +46,45 @@ export function LivingFinish() {
 }
 
 const indoor = new Set(["woonkamer","keuken","slaapkamer","kinderkamer","badkamer","hal","werkplek","toilet"]);
-export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, cat, plant, progress, materials}: {
+type Point = readonly number[];
+type PlantLayer = (room:LayoutRoom, anchors?:{plant:Point;places:Readonly<Record<string,Point>>}, frame?:Point)=>ReactNode;
+
+function Storey({model,shell,level,onRoom,progress,plant,cat,materials,failed}:{
+  model:HouseProjection; shell:PaintedHouse; level:number; onRoom:(id:string)=>void;
+  progress:(id:string)=>"quiet"|"open"|"confirmed"; plant:PlantLayer; cat?:boolean;
+  materials:Parameters<typeof MasterFinish>[0]["materials"]; failed:()=>void;
+}) {
+  const group = level===0 ? "beneden" : "boven";
+  const {frame,rooms}=levelViews[group];
+  const [left,top,width,height]=frame;
+  const pointInFrame=([x,y]:Point)=>({left:100*(x-left)/width+"%",top:100*(y-top)/height+"%"});
+  const sections=paintedSection(shell,model).filter(({room,key})=>room.level===level && key && rooms[room.kind]);
+  const kinds=sections.map(({room})=>room.kind);
+  const catPoint=cat && kinds.includes("woonkamer") ? rooms.woonkamer?.cat : undefined;
+  return <div className="storeyPlate" data-visible-level={level} style={{aspectRatio:width+"/"+height}}>
+    <img src={`/scenes/laag-${group}-840.webp`} alt="" onError={failed}/>
+    {sections.map(({room})=><img key={room.id} data-art-room={room.id}
+      src={`/scenes/laag-${room.kind}-840.webp`} alt="" onError={failed}/>)}
+    {level===0 && <MasterFinish kinds={kinds} frame={frame.map(n=>n/10)} materials={materials}/>}
+    {catPoint && <span className="dollhouseCat" data-shared="true" style={{...pointInFrame(catPoint),width:4400/width+"%"}}><SceneTabby/></span>}
+    {sections.map(({room})=>{
+      const anchors=rooms[room.kind]!;
+      return <div key={room.id} className="masterInventory">{plant(room,anchors,frame)}</div>;
+    })}
+    {sections.map(({room})=><div key={room.id} className="dollhouseAnchor" style={pointInFrame(rooms[room.kind]!.target)}>
+      <button className="dollhouseTarget" type="button" aria-label={room.name} data-room-progress={progress(room.id)}
+        aria-description={progress(room.id)==="confirmed"?"Beurt afgerond":undefined} onClick={()=>onRoom(room.id)}><span aria-hidden="true"/></button>
+    </div>)}
+  </div>;
+}
+
+export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, cat, plant, progress, materials, storey, onStorey, storeyMaterials}: {
   model:HouseProjection; shell:PaintedHouse; open:boolean; onOpen:()=>void; onRoom:(id:string)=>void; failed:()=>void;
   sky?:string; light:string; cat?:boolean;
   materials: Parameters<typeof MasterFinish>[0]["materials"];
   progress:(id:string)=>"quiet"|"open"|"confirmed";
-  plant:(room:LayoutRoom)=>ReactNode;
+  plant:PlantLayer; storey?:number|"all"; onStorey?:(level:number|"all")=>void;
+  storeyMaterials?:Parameters<typeof MasterFinish>[0]["materials"];
 }) {
   const style = interiorID(useContext(Neighbourhood)?.facade);
   const modern = style==="modernpvc";
@@ -64,7 +97,21 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
   const catRoom = cat && (section.find(({key})=>proefwoningCamera(key ?? "")?.cat) ?? section.find(({room})=>room.kind==="woonkamer"));
   const catCamera = catRoom ? proefwoningCamera(catRoom.key ?? "") : undefined;
   const catPoint = catCamera?.cat;
-  return <div className="dollhouse" data-cutaway={state} data-diorama-light={light} data-shell={shell.id} data-cutaway-levels={shell.levels} data-room-interior={style}>
+  const hasStoreys=!!onStorey && (shell.id==="proefwoning" || shell.id==="gezinsrijhuis") && open;
+  const [missingStorey, setMissingStorey]=useState(false);
+  const picked=typeof storey==="number" && storey<shell.levels ? storey : 0;
+  const showStorey=hasStoreys && storey!=="all" && !missingStorey;
+  return <>
+    {hasStoreys && <label className="storeyPicker">Woonlaag
+      <select aria-label="Zichtbare woonlaag" value={storey==="all" || missingStorey ? "all" : picked}
+        onChange={event=>{setMissingStorey(false);onStorey!(event.target.value==="all"?"all":Number(event.target.value));}}>
+        {Array.from({length:shell.levels},(_,level)=><option key={level} value={level}>{level===0?"Begane grond":`Verdieping ${level}`}</option>)}
+        <option value="all">Hele huis</option>
+      </select>
+    </label>}
+    <div className="dollhouse" data-cutaway={state} data-diorama-light={light} data-shell={shell.id} data-cutaway-levels={shell.levels} data-room-interior={style}>
+    {showStorey ? <Storey model={model} shell={shell} level={picked} onRoom={onRoom} failed={()=>setMissingStorey(true)}
+      progress={progress} plant={plant} cat={cat} materials={storeyMaterials}/> : <>
     <img key={state} className="dollhouseImage" src={sources+"-480.webp"}
       srcSet={sources+"-480.webp 480w, "+sources+"-880.webp 880w"}
       sizes="(max-width: 540px) 100vw, 600px" width="480" height="480" alt="" onLoad={open?undefined:()=>warmFacade(shell.id)} onError={failed}/>
@@ -133,5 +180,7 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
     </> : <button type="button" className="dollhouseEnter" onClick={onOpen}>
       <span><ArrowUpRight aria-hidden="true"/>Bekijk binnen</span>
     </button>}
-  </div>;
+    </>}
+    </div>
+  </>;
 }

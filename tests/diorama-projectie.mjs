@@ -1,13 +1,57 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {axes, camera, depth, familyProjection, percent, room, round, upperRooms} from "../art/projectie.mjs";
+import {axes, camera, depth, familyProjection, percent, room, round, upperRooms, detailCamera, detailLandmarks, projector, project} from "../art/projectie.mjs";
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),"utf8"));
 const survey=read("../art/warme-woning-meetpunten.json");
 const catalogue=read("../web/proefwoning-camera.json").rooms;
+const floors=read("../web/verdiepingscamera.json");
+const angled=projector(detailCamera);
+const angledPercent=point=>angled(point).map(n=>round(n/10));
+
+function verifyStoreys() {
+  assert.notEqual(detailCamera.pitch,camera.pitch);
+  for (const [kind,source] of Object.entries(room)) {
+    const {detail,landmarks,target}=floors.beneden.rooms[kind];
+    assert.deepEqual(target,project(source.target).map(round));
+    assert.deepEqual(detail.objects,Object.fromEntries(Object.entries(source.objects).map(([id,p])=>[id,angledPercent(p)])));
+    assert.deepEqual(detail.plant,angledPercent(source.plant));
+    assert.ok(Math.abs(detail.detail.width/detail.detail.height-detail.frame[2]/detail.frame[3])<.005);
+    const [left,top,width,height]=detail.frame;
+    for (const [id,position] of Object.entries(detailLandmarks[kind])) {
+      assert.deepEqual(landmarks[id].overview,project(position).map(round));
+      assert.deepEqual(landmarks[id].detail,angledPercent(position));
+      const [x,y]=landmarks[id].detail;
+      assert.ok(x>left && y>top && x<left+width && y<top+height,id);
+    }
+  }
+  const levels=[floors.beneden,floors.boven];
+  assert.ok(levels.every(({frame})=>frame[2]>700 && frame[3]>350));
+}
+
+export async function markDetailLandmarks(art,kind) {
+  const {landmarks,detail:{frame}}=floors.beneden.rooms[kind];
+  return art.evaluate((node,{landmarks,frame})=>{
+    const marks=[];
+    const canvas=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    canvas.dataset.projectionDebug="";
+    canvas.setAttribute("viewBox",frame.join(" "));
+    canvas.setAttribute("aria-hidden","true");
+    Object.assign(canvas.style,{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:9});
+    for(const [id,{detail:[x,y]}] of Object.entries(landmarks)){
+      const dot=document.createElementNS(canvas.namespaceURI,"circle");
+      for(const [key,value] of Object.entries({cx:x,cy:y,r:.36,fill:"#144c91",stroke:"#fff2d1","stroke-width":.14})) dot.setAttribute(key,value);
+      canvas.append(dot);
+      marks.push(id);
+    }
+    node.append(canvas);
+    return marks;
+  },{landmarks,frame});
+}
 const familyPoint = point=>percent(point).map((coordinate,index)=>
   round(coordinate*familyProjection.scale+familyProjection.origin[index]/10));
 
 export function verifyCamera() {
+  verifyStoreys();
   const [horizontal, vertical] = [0,1].map(axis=>axes.map(vector=>vector[axis]));
   const dot = (a,b)=>a.reduce((total,item,i)=>total+item*b[i],0);
   assert.ok(Math.abs(dot(horizontal,horizontal)-1)<1e-12);
