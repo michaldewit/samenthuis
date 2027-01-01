@@ -176,3 +176,23 @@ De proef vereist precies één woonkamer en keuken beneden en één slaapkamer e
 De gesloten plaat behoudt de rechter zijgevel, linker vensterstrook, dakrichting, schoorsteen en bouwvoet van de doorsnede. De voorzijde krijgt een ingang en voortuin. De rechter nok en de dakgoot zijn licht anders getekend. De gesloten plaat heeft eigen gemeten lichtankers. Alternatieve open platen #165 en #166 tonen een andere indeling en blijven buiten de proef. Volledige vrije, losstaande kamers vragen extra passende bronkunst, evenals volumetrische voorwerpen met nieuwe kijkrichtingen of precieze occlusie.
 
 De 17 afgeleiden nemen samen 1395774 bytes in. Vandaag vraagt 18114 bytes voor de miniatuur. De open overzichtsplaat gebruikt 39508/149702 bytes en de keuken 59742/149934. Dit zijn bestandsbytes. Netwerktiming, decodergeheugen en optionele cache-uitruiming zijn niet gemeten.
+
+## Aangeleverde gezinswoning en woonboerderij
+
+De optionele **Getekende doorsnede** gebruikt één intacte schildering per passende indeling. De gezinswoning gebruikt #5262 met wonen/koken beneden, slaapkamer/kinderkamer/badkamer op de eerste verdieping en een zolder. De woonboerderij gebruikt #5269 met woonkamer/keuken/hal beneden en slaapkamer/kinderkamer boven. Een passende keuze vereist per getekend type één actieve kamer op de betreffende woonlaag. Andere echte kamers blijven in de volledige lijst. Een gevelkeuze blijft zichtbaar in de gewone woningroute.
+
+De [registratie](../web/reference-illustrations.json) gebruikt dezelfde rastercoördinaten voor overzicht, woonlagen en voorwerpankers. De uitsneden tonen soms een deel van een aangrenzende kamer. Een taak zonder herkenbaar voorwerp staat in de lijst. De gezinskeuken heeft geen verzonnen vaatwasserpositie.
+
+| Werkbeeld | Besluit |
+|---|---|
+| #5262 gezinswoning | Opgenomen als afzonderlijke illustratie met de links zichtbare zijgevel, beide trappen en zolder. |
+| #5269 woonboerderij | Opgenomen als afzonderlijke illustratie met rietkap, voorste hal, twee bovenkamers en erf. |
+| #5266 woonkamer, #5267 keuken | Gereserveerd. De meubels staan op fysiek afwijkende detailplaten. |
+| Lege gezinsdoorsnede #156, zolder #157, badlaag #162 | Gereserveerd. De trap, snijranden of gevelbreedte wijken af van #5262, of de afwerking ontbreekt. |
+| Gesloten gevel #158 | Gereserveerd. De nok, zijmuur en voorgevel sluiten niet aan op #5262 of #5269. |
+| #5270 grachtenhuis | Gereserveerd. Souterrain, twee volle lagen en kap vragen een passende vierdelige structuur. |
+| #5271 woonboot, #5272 molen | Gereserveerd. Die bouwvormen ontbreken in het bestaande woningmodel. |
+
+Een passende gesloten gezinsplaat heeft dezelfde linkergevel, getrapte rechteruitbouw, zonnepanelen, schoorsteen en drempel nodig. De boerderij vraagt dezelfde rieten kap, voorste entree, groene schuurdeur en erfcontour. Voor scherpere details zijn werkafgeleiden met hogere resolutie nodig van 1000035262.jpg en 1000035269.jpg. De huidige 1200 px bronnen worden niet opgeschaald.
+
+`node art/exporteer-woningillustraties.mjs <werkmap>` exporteert de twee masters in 480 en 1120 px. De gezinsplaat vraagt 37.028 of 177.820 bestandsbytes. De boerderij vraagt 38.854 of 200.212 bytes. Woonlaag en kamer gebruiken dezelfde cachebare master. Zoomen kan de grotere variant aanvragen. De gewone taakroute laadt deze woningplaten niet vooraf. Netwerksnelheid en decodergeheugen zijn niet gemeten.

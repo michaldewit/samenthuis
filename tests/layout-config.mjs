@@ -347,6 +347,87 @@ try {
   if (images) await b.screenshot({path:images+"/bungalow-open-360.png"});
   await firstTarget.press("Enter");
   await b.getByRole("dialog",{name:firstRoom,exact:true}).waitFor();
+  await button(b,"Terug naar de woning").click();
+  await button(b,"Terug naar buiten").click();
+  assert.equal(await button(b,"Bekijk getekende doorsnede").count(),0);
+  await button(b,"Sluiten").click();
+  const originalLayout=(await snapshot(b)).physicalRooms.map(room=>room.id);
+
+  async function configureIllustration(dwelling, levels, addRooms) {
+    await button(b,"Beheer, Bo").click();
+    await button(b,"Woning indelen").click();
+    const revision=(await snapshot(b)).layout.revision;
+    await b.getByLabel("Woningtype",{exact:true}).selectOption(dwelling);
+    await b.getByLabel("Aantal woonlagen",{exact:true}).selectOption(String(levels));
+    if (addRooms) {
+      await b.getByText("Meer kamertypes",{exact:true}).click();
+      for (const kind of ["kinderkamer","zolder"]) await b.getByLabel("Aantal "+kind,{exact:true}).selectOption("1");
+    }
+    await button(b,"Woning opslaan").click();
+    return refresh(b,s=>s.layout.revision===revision+1);
+  }
+  async function moveToLevel(room,level) {
+    const editor=b.getByText("Namen, woonlagen en volgorde",{exact:true});
+    if (!await editor.evaluate(el=>el.parentElement.open)) await editor.click();
+    const roomDetails=b.getByText(room.name,{exact:true}).locator("..");
+    if (!await roomDetails.evaluate(el=>el.open)) await roomDetails.locator("summary").click();
+    await roomDetails.getByRole("combobox",{name:"Woonlaag",exact:true}).selectOption(String(level));
+    await roomDetails.getByRole("button",{name:"Bewaar kamer"}).click();
+    await refresh(b,s=>s.physicalRooms.find(item=>item.id===room.id)?.level===level);
+  }
+  const prepared=await configureIllustration("rij-gezin",3,true);
+  assert.ok(originalLayout.every(id=>prepared.physicalRooms.some(room=>room.id===id)));
+  for (const [kind,level] of [["slaapkamer",1],["kinderkamer",1],["badkamer",1],["zolder",2]]) {
+    const room=prepared.physicalRooms.find(room=>room.kind===kind);
+    if (room.level!==level) await moveToLevel(room,level);
+  }
+  await button(b,"Sluiten").click();
+
+  async function showIllustration(id) {
+    await button(b,"Verken je huis").click();
+    await button(b,"Bekijk getekende doorsnede").press("Enter");
+    const drawing=b.locator(`[data-illustration="${id}"]`);
+    for (const width of [360,400,900]) {
+      await b.setViewportSize({width,height:850});
+      await drawing.locator("img").evaluate(img=>img.decode());
+      if (images) await b.screenshot({path:images+`/illustratie-${id}-${width}.png`});
+    }
+    await b.setViewportSize({width:400,height:850});
+    const control=b.getByRole("combobox",{name:"Zichtbare woonlaag"});
+    await control.selectOption("0");
+    await drawing.locator("img").evaluate(img=>img.decode());
+    assert.equal(await drawing.getByRole("button",{name:"Slaapkamer",exact:true}).count(),0);
+    assert.ok(await b.locator(".exploreRoomList button").count()>4);
+    const kitchen=drawing.getByRole("button",{name:"Keuken",exact:true});
+    assert.ok(await kitchen.evaluate(el=>el.offsetWidth>=44 && el.offsetHeight>=44));
+    await kitchen.press("Enter");
+    const detail=b.getByRole("dialog",{name:"Keuken",exact:true});
+    const image=detail.locator(".masterImageCrop img");
+    assert.ok((await image.evaluate(async img=>{await img.decode();return img.currentSrc;})).includes(id+"-master-"));
+    await detail.locator(".roomWork").getByRole("button",{name:/^Vaatwasser/}).first().waitFor();
+    if (images) await b.screenshot({path:images+`/illustratie-${id}-keuken-400.png`});
+    await button(b,"Terug naar de woning").click();
+    assert.equal(await control.inputValue(),"0");
+    await button(b,"Terug naar buiten").click();
+    await button(b,"Sluiten").click();
+  }
+  await showIllustration("gezin-bron");
+  const rural=await configureIllustration("woonboerderij",2,false);
+  assert.ok(originalLayout.every(id=>rural.physicalRooms.some(room=>room.id===id)));
+  await button(b,"Sluiten").click();
+  await showIllustration("boerderij-bron");
+
+  const fault=await browser.newPage({viewport:{width:400,height:850},reducedMotion:"reduce",serviceWorkers:"block"});
+  await fault.route("**/scenes/boerderij-bron-master-*.webp",route=>route.fulfill({status:503}));
+  await fault.goto(origin);
+  await signInFixture(fault,"Ada");
+  await button(fault,"Verken je huis").click();
+  await button(fault,"Bekijk getekende doorsnede").click();
+  await fault.getByRole("status").filter({hasText:"De illustratie kon niet laden"}).waitFor();
+  await fault.locator(".exploreRoomList").getByRole("button",{name:"Keuken",exact:true}).click();
+  await fault.getByRole("dialog",{name:"Keuken",exact:true}).locator(".roomWork")
+    .getByRole("button",{name:/^Vaatwasser/}).first().waitFor();
+  console.log("OK bronillustraties voor gezinswoning en woonboerderij, indeling en taakroute bij 503");
   console.log("OK woningkeuzes, dubbele slaapkamers, offline replay/undo, herstel, werkruimtes en geschilderde cascos met één en drie woonlagen");
 } finally {
   await browser.close();

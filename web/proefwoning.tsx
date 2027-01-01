@@ -3,11 +3,13 @@ import cameras from "./proefwoning-camera.json";
 import levels from "./verdiepingscamera.json";
 import family from "./gezinswoning-beelden.json";
 import { interiorID, interiors, Neighbourhood } from "./facade";
+import type { MasterCrop } from "./referenceHouse";
 
 type Point = readonly number[];
 type MaterialFinish = {panel:string; grain:string; color:string; opacity?:number; grainOpacity?:number};
 export type RoomCamera = {
   frame: Point;
+  master?: MasterCrop;
   target: Point;
   plant: Point;
   cat?: Point;
@@ -55,12 +57,25 @@ export function roomPoint(camera: RoomCamera, [x,y]: Point): number[] {
   return [100*(x-left)/width,100*(y-top)/height];
 }
 
+export function MasterCropImage({master,onError,detail=false}: {
+  master: MasterCrop; onError:()=>void; detail?:boolean;
+}) {
+  const [left,top,width,height]=master.crop;
+  const src=(w:number)=>`/scenes/${master.asset}-${w}.webp`;
+  return <div className="masterImageCrop" style={{aspectRatio:width+"/"+height}}>
+    <img src={src(master.widths[0])} srcSet={master.widths.map(w=>src(w)+" "+w+"w").join(", ")}
+      sizes={detail ? "1120px" : "(max-width: 640px) calc(100vw - 32px), 600px"} alt="" onError={onError}
+      style={{width:80000/width+"%",left:-100*left/width+"%",top:-100*top/height+"%"}}/>
+  </div>;
+}
+
 export function RoomCrop({camera,onError,projection=false,sizes="(max-width: 640px) calc(100vw - 32px), 592px"}:{
   camera:RoomCamera; onError:()=>void; projection?:boolean; sizes?:string;
 }) {
   const [failedDetail, setFailedDetail] = useState<string>();
   const [lowOverview, setLowOverview] = useState(false);
   const [left,top,width,height] = camera.frame;
+  if (camera.master) return <MasterCropImage master={camera.master} onError={onError} detail/>;
   const detail = camera.detail?.asset !== failedDetail ? camera.detail : undefined;
   const clip = (!camera.unmask || !detail) && camera.visible
     ? "polygon("+camera.visible.map(point=>roomPoint(camera,point).map(n=>n+"%").join(" ")).join(",")+")"

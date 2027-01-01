@@ -350,3 +350,7 @@ De bovenlaag en de overige casco's krijgen pas eenzelfde behandeling nadat deze 
 ### Compacte woning vanaf aangeleverde schilderlagen
 
 De compacte bronproef toont de gesloten #164, ook op Vandaag, en de woonlaag- en kameruitsneden vanuit één hoogresolutie-master #5258. Zie [registratie en ontbrekende beeldgebieden](diorama-atelier.md#referentieproef-voor-de-compacte-woning). De complete ongeoccludeerde platen en onafhankelijke beeldacceptatie blijven open.
+
+### Getekende doorsneden van twee bestaande woningtypen
+
+De gezinswoning en woonboerderij gebruiken bij een passende indeling hun eigen aangeleverde doorsnede. De bestaande gevelroute blijft beschikbaar. De [broninventaris](diorama-atelier.md#aangeleverde-gezinswoning-en-woonboerderij) beschrijft passende indelingen, gereserveerde beelden en benodigde gesloten platen. Het concept vereist onafhankelijke visuele beoordeling.

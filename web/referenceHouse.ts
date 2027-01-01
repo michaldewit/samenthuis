@@ -1,11 +1,12 @@
 import painted from "./reference-scenes.json";
+import illustrationCatalogue from "./reference-illustrations.json";
 import type { HouseProjection } from "./houseProjection";
 import type { RoomCamera } from "./proefwoning";
 
 type Point = readonly number[];
 type RoomAnchors = {
   target: Point; plant: Point; cat?: Point;
-  places: Record<string,Point>; objects?: Record<string,Point>; glass?: Point[];
+  places: Record<string,Point>; objects?: Readonly<Record<string,Point|undefined>>; glass?: Point[];
 };
 type SourcePlate = {crop: Point; width: number; rooms: readonly string[]; lights?: readonly Point[]};
 const masterRooms: Readonly<Record<string,RoomAnchors>> = painted.rooms;
@@ -23,20 +24,22 @@ function coordinates([left,top,width,height]: Point) {
   return ([x,y]: Point) => [100*(x-left)/width,100*(y-top)/height];
 }
 
+function projectRoom(room: RoomAnchors, frame: Point) {
+  const point=coordinates(frame);
+  const put=(points: Readonly<Record<string,Point|undefined>> = {})=>Object.fromEntries(
+    Object.entries(points).flatMap(([key,value])=>value ? [[key,point(value)]] : []));
+  return {
+    target:point(room.target), plant:point(room.plant), cat:room.cat && point(room.cat),
+    places:put(room.places), objects:put(room.objects), glass:room.glass?.map(point) ?? [],
+  };
+}
+
 function referencePlate(view: string) {
   const plate = plates[view];
   if (!plate) return;
   const [,,width,height] = plate.crop;
   const point = coordinates(plate.crop);
-  const put = (points: Record<string,Point> = {}) =>
-    Object.fromEntries(Object.entries(points).map(([key,value])=>[key,point(value)]));
-  const rooms = Object.fromEntries(plate.rooms.map(kind=>{
-    const room=masterRooms[kind];
-    return [kind,{
-      target:point(room.target), plant:point(room.plant), cat:room.cat && point(room.cat),
-      places:put(room.places), objects:put(room.objects), glass:room.glass?.map(point) ?? [],
-    }];
-  }));
+  const rooms=Object.fromEntries(plate.rooms.map(kind=>[kind,projectRoom(masterRooms[kind],plate.crop)]));
   return {
     asset:painted.id+"-"+view, width:plate.width, height:Math.round(plate.width*height/width), rooms, propWidth:3200/width, catWidth:3400/width,
     lights:plate.lights?.map(([x,y,w,h])=>[...point([x,y]),100*w/width,100*h/height]),
@@ -71,3 +74,43 @@ export function referenceMiniature() {
   };
   return {path:`/scenes/${painted.id}-mini-${painted.miniature.width}.webp`, windows};
 }
+
+type IllustrationRoom = Omit<RoomAnchors,"places"> & {crop:Point};
+type Illustration = {
+  id:string; dwelling:string; widths:readonly number[]; levels:readonly (readonly string[])[];
+  overview:Point; storeys:readonly Point[]; rooms:Readonly<Record<string,IllustrationRoom|undefined>>;
+};
+const illustrations: readonly Illustration[] = illustrationCatalogue;
+
+export function matchingIllustration(model: HouseProjection) {
+  return illustrations.find(pack=>pack.dwelling===model.form.id && pack.levels.length===model.floors.length &&
+    pack.levels.every((kinds,level)=>kinds.every(kind=>
+      model.rooms.filter(room=>room.level===level && room.kind===kind).length===1)));
+}
+
+export function illustrationView(pack: Illustration, level: number | "all") {
+  const crop=level==="all" ? pack.overview : pack.storeys[level];
+  const kinds=level==="all" ? pack.levels.flat() : pack.levels[level];
+  const point=coordinates(crop);
+  return {
+    master:{asset:pack.id+"-master",widths:pack.widths,crop},
+    rooms:Object.fromEntries(kinds.map(kind=>[kind,point(pack.rooms[kind]!.target)])),
+  };
+}
+
+export function illustrationRoom(pack: Illustration, room: {kind:string;level:number}): RoomCamera | undefined {
+  const source=pack.rooms[room.kind];
+  if (!source || !pack.levels[room.level]?.includes(room.kind)) return;
+  const [,,width,height]=source.crop;
+  const scene=projectRoom({...source,places:{}},source.crop);
+  const h=100*height/width;
+  const position=([x,y]: Point)=>[x,y*h/100];
+  return {
+    frame:[0,0,100,h], plant:position(scene.plant), target:position(scene.target),
+    objects:Object.fromEntries(Object.entries(scene.objects).map(([id,p])=>[id,position(p)])),
+    places:{}, glass:[], floor:"", propWidth:3200/width,
+    master:{asset:pack.id+"-master",widths:pack.widths,crop:source.crop},
+  };
+}
+
+export type MasterCrop = ReturnType<typeof illustrationView>["master"];
