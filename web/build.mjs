@@ -119,6 +119,11 @@ for (const file of ["gezin-open-480","gezin-open-880","gezin-snijlijnen-480","ge
   ...["slaapkamer","hal"].flatMap(kind=>[480,960].map(size=>`gezin-detail-${kind}-${size}`))]) {
   if (!artwork.includes(`/scenes/${file}.webp`)) throw new Error("Gezinswoninglaag ontbreekt: "+file);
 }
+for (const layer of ["zijgevel","trap"]) {
+  if (![480,880].every(width=>artwork.includes(`/scenes/compact-${layer}-${width}.webp`))) {
+    throw new Error("Compacte cascolaag ontbreekt: "+layer);
+  }
+}
 if (scenes.version !== 1) throw new Error("Onbekende versie van de scènecatalogus");
 const kinds = new Set(objectCatalogue.roomTypes.map(room => room.id));
 for (const kind of kinds) {

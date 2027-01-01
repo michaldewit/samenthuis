@@ -141,3 +141,11 @@ Het gezinsrijtjeshuis krijgt in deze voorstudie een doorlopende rechterzijgevel 
 `art/gezinswoning-casco.mjs` biedt de maatvoering, de rasterpunten van het dak en de zijgevel en een gesloten en open bouwkundige tekening. De bestaande atelierexport maakt de open achtergrond en voorgrond afzonderlijk. De gesloten bouwtekening blijft in de uitvoermap als gids voor de volgende verflaag. De referentiebestanden konden hier niet worden geopend. Hun aangeleverde beschrijving vormt de inspiratie voor de volwaardige gevel, dakdoorsnede en vloerverbindingen.
 
 De verfexport registreert de voorgevel, rechterzijgevel en dakhelling elk met drie bronpunten op de metrische gids. De open en gesloten stand delen de geregistreerde zijgevel en dakhelling. De twee vloerbalken gebruiken de aparte transparante verfbron. Het geprojecteerde masker bepaalt de snijrand. De transparante miniatuur komt uit dezelfde gesloten export. De bestaande kamers en taakankers behouden hun onderlinge registratie.
+
+### Compacte proefwoning op hetzelfde casco
+
+De open proefwoning hergebruikt de geschilderde zijgevel van de gesloten afbeelding. De export snijdt die uit op het metrische zijvlak met 4,30 m diepte, een dakvoet op 5,29 m en een nok op 6,87 m. De bestaande gedeeltelijke dakhelling en kamerplaten blijven op hun gemeten 32°-kader. De 43°-kamerprojectie en werkelijke kamer-ID’s behouden hun ankers.
+
+Bij een ingestelde hal laat de doorsnede dezelfde bovenste trapvlucht zien als de afzonderlijke woonlaag en het kamerdetail. De acht treden sluiten aan op de overloop op y = 2,37 m en z = 2,69 m. De onderste vlucht valt buiten deze uitsnede. De traplaag geeft geen nieuwe kamer of bediening.
+
+`node art/exporteer-compact-casco.mjs <werkmap>` produceert de twee optionele cascolagen en de vernieuwde halbeelden. Volgende afzonderlijke stap is een kleine Flow-proef met echte alpha en kamermaskers.

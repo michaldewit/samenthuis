@@ -4,6 +4,8 @@ import {project as overview, percent, outline, trace, round, room, upperRooms, f
 
 import {drawFamilyShell, familyShell, shellFaces, shellStage} from "./gezinswoning-casco.mjs";
 
+import {compactShell, compactSide, compactUpperFlight} from "./compact-casco.mjs";
+
 const out=process.argv[2];
 if (!out) throw new Error("Geef een map voor beeldplaat, uitsneden en meetpunten.");
 mkdirSync(out,{recursive:true});
@@ -222,10 +224,12 @@ function bedroom() {
   a+=frame(1.84,4.233,4.18,.88,.47);
   return a;
 }
-function landing(whole=false) {
+const compactStairs=()=>compactUpperFlight().map(step=>box(...step,oak)).join("");
+function landing(whole=false,compact=true) {
   const floor=2.69;
   let a=rug(4.67,2.63,floor+.012,2.63,.68);
-  if (whole) for(let i=0;i<8;i++) a+=box(6.0,.27+i*.248,floor-1.43+i*.173,1.04,.25,.18,oak);
+  if (whole && compact) a+=compactStairs();
+  if (whole && !compact) for(let i=0;i<8;i++) a+=box(6.0,.27+i*.248,floor-1.43+i*.173,1.04,.25,.18,oak);
   a+=box(7.12,3.81,floor+.08,.69,.34,.54,oak);
   for(const x of [5.47,6.39,7.31]) a+=box(x,2.49,floor,.075,.085,.64,oak);
   a+=box(5.47,2.49,floor+.64,1.91,.087,.07,oak);
@@ -480,6 +484,8 @@ for(const [kind,{x,width,plant,target,objects}] of Object.entries(upperRooms)) {
   };
   landmarks.rooms[kind]={floor:tile,plant,objects};
 }
+save("compact-zijmasker.svg",svg(poly(compactSide(),"#ffffff","none"),[0,0,1000,1000],1,true));
+save("compact-trap.svg",svg(compactStairs(),[0,0,1000,1000],1,true));
 save("open.svg",svg(cut));
 save("open-bovenlaag.svg",svg(buildCut(bedroom()+landing())));
 save("gesloten.svg",svg(closed));
@@ -499,21 +505,22 @@ const levelFrame=points=>{
 const floorExtent=(x,w,z,lowest=z-.15)=>[
   ...xy(x,0,lowest,w,depth),...xy(x,0,z+2.62,w,depth),
 ];
-function fullUpper(kind){
+function fullUpper(kind,compact=true){
   const {x,width}=upperRooms[kind];
-  const z=2.69;
+  const z=compactShell.floors[1];
+  const landingY=compact ? compactShell.landing : 2.25;
   let base=box(x,0,z-.15,width,depth,.15,oak);
   base+=planks(x,kind==="hal"?1.84:width,z);
   if(kind==="hal") {
     // The stair opening is in the same plan as the eight visible lower treads.
-    base+=planks(7.05,1.05,z)+poly(xy(6,2.25,z,1.05,2.05),"#d6af7d");
-    base+=poly(xy(6,.05,z,1.05,2.2),"#6d5945",ink,1.2);
+    base+=planks(7.05,1.05,z)+poly(xy(6,landingY,z,1.05,depth-landingY),"#d6af7d");
+    base+=poly(xy(6,.05,z,1.05,compact ? landingY-.05 : 2.2),"#6d5945",ink,1.2);
   }
   return base+poly(xz(x,4.26,z,width,2.62),"url(#wall)")+
     (kind==="slaapkamer" ? poly(yz(x,0,z,4.26,2.62),"url(#wallside)") : "")+
     (kind==="slaapkamer"?bedroom()+
       box(.40,.31,z,.52,.67,1.64,oak)+poly(xz(.49,.303,z+.20,.34,1.28),"#a77e56","#896345",.7)+
-      knob([.75,.3,z+.95]):landing(true));
+      knob([.75,.3,z+.95]):landing(true,compact));
 }
 const neutral=z=>poly(xy(.18,0,z,7.92,depth),"#d6b892")+
   poly(xz(.18,4.26,z,7.92,2.62),"url(#wall)")+
@@ -572,12 +579,12 @@ if(textureDir){
     const z=group==="boven"?2.69:0;
     save(`gezin-laag-${group}.svg`,svg(neutral(z),extent,1,true));
     for(const kind of Object.keys(models)){
-      const draw=kind==="woonkamer"?living(true):kind==="keuken"?kitchen(false,true):fullUpper(kind);
+      const draw=kind==="woonkamer"?living(true):kind==="keuken"?kitchen(false,true):fullUpper(kind,false);
       save(`gezin-laag-${kind}.svg`,svg(draw,extent,1,true));
       if(group==="boven"){
         project=projector(detailCamera);
         const [left,top,width,height]=slices.boven.rooms[kind].detail.frame.map(n=>n*10);
-        save(`gezin-detail-${kind}.svg`,svg(fullUpper(kind),[left,top,left+width,top+height],960/width));
+        save(`gezin-detail-${kind}.svg`,svg(fullUpper(kind,false),[left,top,left+width,top+height],960/width));
         project=overview;
       }
     }

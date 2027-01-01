@@ -353,6 +353,8 @@ with sqlite3.connect(sys.argv[1]) as db:
   if (images) await a.screenshot({path:images+"/hele-verdieping-1-360.png"});
   await storey.selectOption("all");
   await a.locator('[data-cutaway="open"] .dollhouseImage:not(.dollhouseRoomLayer)').evaluate(img=>img.decode());
+  await a.locator('[data-compact-casco="zijgevel"]').evaluate(img=>img.decode());
+  assert.equal(await a.locator('[data-compact-casco="trap"]').count(),0);
   const sharedArt=a.locator(".dollhouseSurfaceArt");
   assert.equal(await sharedArt.count(),2);
   const sources=await sharedArt.evaluateAll(async images=>{
@@ -574,6 +576,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await storey.selectOption("all");
   const landingLayer = a.locator(`.dollhouseRoomLayer[data-art-room="${landing.id}"]`);
   await landingLayer.evaluate(img=>img.decode());
+  await a.locator('[data-compact-casco="trap"]').evaluate(img=>img.decode());
   assert.equal(await a.locator(".dollhouseRoomLayer").count(),2);
   if (images) await a.screenshot({path:images+"/casco-bovenlaag-actief-400.png"});
   await a.locator(".dollhouse").getByRole("button",{name:landing.name,exact:true}).click();

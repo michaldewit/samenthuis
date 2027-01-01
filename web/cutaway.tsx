@@ -188,6 +188,13 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
           </g>;
         })}
       </svg>}
+      {shell.id==="proefwoning" && [
+        "zijgevel", ...(section.some(({room,key})=>room.level===1 && key==="hal") ? ["trap"] : []),
+      ].map(layer=><img key={layer} className="dollhouseImage dollhouseSurface" data-compact-casco={layer}
+        src={`/scenes/compact-${layer}-480.webp`}
+        srcSet={`/scenes/compact-${layer}-480.webp 480w, /scenes/compact-${layer}-880.webp 880w`}
+        sizes="(max-width: 540px) 100vw, 600px" alt=""
+        onError={event=>{event.currentTarget.style.visibility="hidden";}}/>)}
       {catRoom && <div className="dollhouseCat" data-shared={!!catPoint} style={{
         left:(catPoint?.[0] ?? shell.left[catRoom.column]+7)+"%",
         top:(catPoint?.[1] ?? shell.top[catRoom.level]+22)+"%",

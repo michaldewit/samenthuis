@@ -103,6 +103,12 @@ timeline:
     branch: main
     date: "2027-01-01T04:14:23Z"
     note: "De verkenner start per woonlaag. Het hele huis en de kamerlijst blijven toegankelijk. Bron PR #71 en docs/diorama-atelier.md."
+  - id: ST-GEZINSWONING-CASCO
+    hash: 32b0dffd257fca92b41be22fec1fdbfa15d842d1
+    intent: "Registreer de verf van het gezinsrijtjeshuis op dak en gevel"
+    branch: main
+    date: "2027-01-01T14:45:57Z"
+    note: "Open en dicht delen hetzelfde cascoraster. Bron PR #74 en docs/diorama-atelier.md."
 
 worktrees: []
 decisions: []
