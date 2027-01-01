@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; script=\"$root/.codex/hooks/gcc-session-start.py\"; test -f \"$script\" && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 -I -B \"$script\" 2>/dev/null",
+            "timeout": 4,
+            "statusMessage": "GCC-context lezen"
+          }
+        ]
+      }
+    ]
+  }
+}

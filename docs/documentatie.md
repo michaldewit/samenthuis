@@ -22,3 +22,11 @@ Begin bij [GCC](../.agents/skills/gcc/SKILL.md) voor de belangrijkste veranderin
 4. Controleer de hash met `git merge-base --is-ancestor <hash> <geverifieerde-main-commit>`. Lees daarna de index met alle drie weergaven en draai `bash tests/gcc.sh`. Houd lokale, gehoste en fysieke verificatie afzonderlijk.
 
 De inventaris behoudt productkeuzes, metingen, testgrenzen en onderhoudsprocedures. Alleen herhaalde of ingehaalde statusregels zijn ingekort. De volledige voortgang vóór de migratie blijft terug te lezen met `git show 6c7eb9420084c0c7a20ee2c6a32919832c91cb81:docs/voortgang.md` of via [die versie op GitHub](https://github.com/michaldewit/samenthuis/blob/6c7eb9420084c0c7a20ee2c6a32919832c91cb81/docs/voortgang.md).
+
+## GCC in Codex
+
+De repository configureert één leesbare `SessionStart`-hook in `.codex/hooks.json` voor `startup`, `resume` en `compact`. Hij geeft maximaal drie mijlpaal-ID’s met hashes en de documentatiekaart door. Voor intenties en besluiten lees je gericht `gcc_context.sh`. De hook gebruikt Python 3 en Bash uit de bestaande ontwikkelomgeving. Bij ontbrekende of ongeldige context levert hij geen extra sessie-inhoud.
+
+Codex moet de projectlaag én de hook vertrouwen voordat deze kan lopen. Beoordeel in de interactieve Codex-CLI via `/hooks` de definitie en het gelinkte script en vertrouw de hook als je hem wilt gebruiken. Start daarna een sessie. In een omgeving waar het beoordelen niet beschikbaar is, blijft het GCC-commando handmatig te gebruiken. [Officiële Codex-hookdocumentatie](https://developers.openai.com/codex/hooks).
+
+Draai `python3 tests/gcc-session-hook.py` om de geregistreerde opdracht met synthetische sessiegebeurtenissen te controleren. Dat verifieert het script en uitvoerformaat. De daadwerkelijke Codex-activatie vereist een vertrouwde sessie.

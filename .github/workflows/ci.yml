@@ -18,6 +18,8 @@ jobs:
         with:
           go-version: '1.27.x'
           cache: false
+      - name: GCC-index en Codex-sessiehook
+        run: bash tests/gcc.sh && python3 tests/gcc-session-hook.py
       - name: Catalogus, SQLite, back-up en tijdzone
         run: python3 tests/controle.py
       - name: Test lokale update met simulaties
