@@ -25,8 +25,20 @@ De inventaris behoudt productkeuzes, metingen, testgrenzen en onderhoudsprocedur
 
 ## GCC in Codex
 
-De repository configureert één leesbare `SessionStart`-hook in `.codex/hooks.json` voor `startup`, `resume` en `compact`. Hij geeft maximaal drie mijlpaal-ID’s met hashes en de documentatiekaart door. Voor intenties en besluiten lees je gericht `gcc_context.sh`. De hook gebruikt Python 3 en Bash uit de bestaande ontwikkelomgeving. Bij ontbrekende of ongeldige context levert hij geen extra sessie-inhoud.
+`SessionStart` leest bij starten, hervatten en compacteren eerst een passend lokaal controlepunt. Zonder passend controlepunt geeft hij maximaal drie geaccepteerde mijlpaal-ID’s met hashes en de documentatiekaart door. Aan het eind van een beurt schrijft `Stop` uitsluitend eerder expliciet klaargezette feedback van dezelfde Codex-sessie weg. Geen transcript of automatisch verzamelde chatinhoud. Beide hooks gebruiken Python 3 en Bash uit de bestaande ontwikkelomgeving.
 
-Codex moet de projectlaag én de hook vertrouwen voordat deze kan lopen. Beoordeel in de interactieve Codex-CLI via `/hooks` de definitie en het gelinkte script en vertrouw de hook als je hem wilt gebruiken. Start daarna een sessie. In een omgeving waar het beoordelen niet beschikbaar is, blijft het GCC-commando handmatig te gebruiken. [Officiële Codex-hookdocumentatie](https://developers.openai.com/codex/hooks).
+Maak aan het eind van een betekenisvolle stap één compact controlepunt. Vermeld doel, PR-nummer indien bekend, afzonderlijk lokaal/hosted testbewijs, eventuele blokkade en één of twee volgende acties. Gebruik synthetische voorbeelden en neem geen logtekst, privégegevens of geheimen op.
 
-Draai `python3 tests/gcc-session-hook.py` om de geregistreerde opdracht met synthetische sessiegebeurtenissen te controleren. Dat verifieert het script en uitvoerformaat. De daadwerkelijke Codex-activatie vereist een vertrouwde sessie.
+```sh
+python3 -I -B .codex/hooks/gcc-checkpoint.py stage <<'JSON'
+{"domain":"woning","goal":"Controleer de kamerroute op 360 px","pr":null,"tests":"Chromium PASS, hosted niet gedraaid","blocker":"","next":["Vergelijk de doorsnede met de referentie"]}
+JSON
+```
+
+`stage` gebruikt de actieve `CODEX_THREAD_ID`. `Stop` neemt de notitie binnen 15 minuten over als sessie, tak, HEAD en de lokaal bekende `origin/main` nog overeenkomen. Per tak en werkmap wordt één open notitie bewaard. De opslag in `.GCC/checkpoints/` is lokaal, genegeerd door Git en atomair, met maximaal 2 KiB per bestand. Bij een andere revisie of na 30 dagen vervalt het controlepunt voor sessiecontext. Een niet geactiveerde hook, een onderbreking of compactering vóór `Stop` kan de klaargezette notitie onopgeslagen laten. Gebruik dan dezelfde opdracht met `save` voor een expliciet direct checkpoint, ook buiten Codex.
+
+Gebruik `python3 -I -B .codex/hooks/gcc-checkpoint.py read --domain woning` voor alleen lokaal open werk in dat domein. Kies uit `architectuur`, `planning`, `groei`, `woning`, `beeld`, `schermen`, `vrijgave` en `werkwijze`. Laat de optie weg voor het actuele domein. Het antwoord bevat één contractpad. Controleer vóór vervolg zelf de actuele GitHub-PR, base, head en runs. De hooks gebruiken geen netwerk en een lokaal controlepunt telt niet als geaccepteerde mijlpaal op main.
+
+Codex moet de projectlaag én de twee hooks vertrouwen. Beoordeel de definities en scripts in `/hooks` in een interactieve Codex-sessie. Activeer ze alleen na die beoordeling. `python3 tests/gcc-session-hook.py` voert de geregistreerde opdrachten uit met synthetische events, inclusief foutpaden en vergelijking van leesvolume. Het verifiëren van beide hookopdrachten maakt de Codex-sessie zelf nog niet vertrouwd. [Officiële Codex-hookdocumentatie](https://developers.openai.com/codex/hooks).
+
+De testfixture las 758 UTF-8-bytes via `--last 3`, 253 via de korte mijlpaalcontext en 292 via het voorbeeldcontrolepunt. De laatste twee meten de sessietekst vóór JSON-verpakking. Werkelijke tokens en quota zijn niet gemeten.

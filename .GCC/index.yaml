@@ -97,12 +97,37 @@ timeline:
     branch: main
     date: "2027-01-01T03:08:53Z"
     note: "GCC wijst naar eerdere besluiten. Actuele contracten, open werk en testbewijs blijven in hun eigen documenten. Bron PR #69 en docs/documentatie.md."
+  - id: ST-GERICHTE-CONTEXT
+    hash: c71b64262954076dd82d19d3d79866a64dde8126
+    intent: "Maak ontwikkelcontext en testuitvoer gericht"
+    branch: main
+    date: "2027-01-01T03:32:47Z"
+    note: "Lees gericht en bewaar het volledige lokale testlog. Bron PR #70 en docs/gerichte-context.md."
   - id: ST-WOONLAGEN
     hash: d7be28c7e88368c8211d4635c6db0f7d2b3e4b5d
     intent: "Toon de proefwoning per woonlaag en projecteer kamers hoger"
     branch: main
     date: "2027-01-01T04:14:23Z"
     note: "De verkenner start per woonlaag. Het hele huis en de kamerlijst blijven toegankelijk. Bron PR #71 en docs/diorama-atelier.md."
+
+  - id: ST-GCC-SESSION
+    hash: 9a94f29e108bdc2adeae82cee7cd2239cd7dc1e6
+    intent: "Start Codex met maximaal drie GCC-verwijzingen"
+    branch: main
+    date: "2027-01-01T09:21:56Z"
+    note: "Gebruik projectvertrouwen voor de leesbare sessiehook. Bron PR #72 en docs/documentatie.md."
+  - id: ST-GEZINSWONING-VERF
+    hash: fc8c970e30e858782e68d6d337a1c3834a7523b7
+    intent: "Leg de verf van twee kamers op de vaste projectie"
+    branch: main
+    date: "2027-01-01T10:06:40Z"
+    note: "Exporteer passende kamerbeelden en toets meetpunten via de app. Bron PR #73 en docs/diorama-atelier.md."
+  - id: ST-GEZINSWONING-CASCO
+    hash: 32b0dffd257fca92b41be22fec1fdbfa15d842d1
+    intent: "Registreer de verf van het gezinsrijtjeshuis op dak en gevel"
+    branch: main
+    date: "2027-01-01T14:45:57Z"
+    note: "Open en dicht delen hetzelfde cascoraster. Bron PR #74 en docs/diorama-atelier.md."
 
 worktrees: []
 decisions: []

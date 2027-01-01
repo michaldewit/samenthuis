@@ -23,3 +23,5 @@ __pycache__/
 /samenthuis.exe
 .DS_Store
 /ops/checkpoint.*/
+
+/.GCC/checkpoints/

@@ -26,6 +26,19 @@ def main():
             return
         if event.get("source") not in SOURCES or not Path.cwd().is_relative_to(root):
             return
+        checkpoint = Path(__file__).with_name("gcc-checkpoint.py")
+        if checkpoint.resolve() == checkpoint and checkpoint.is_file():
+            try:
+                local = subprocess.run(
+                    [sys.executable, "-I", "-B", str(checkpoint), "read"],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                    check=True, timeout=2,
+                ).stdout
+            except (OSError, subprocess.SubprocessError):
+                local = b""
+            if 0 < len(local) <= 1600:
+                emit("Documentatie: docs/documentatie.md\n" + local.decode().rstrip())
+                return
         if index.parent.is_symlink() or index.is_symlink() or not index.is_file():
             return
         if reader.resolve() != reader or index.stat().st_size > 65536:
@@ -48,9 +61,13 @@ def main():
         return
     lines = ["SamenThuis · recente GCC-referenties", "Documentatie: docs/documentatie.md"]
     lines.extend(f"{identifier} {commit}" for identifier, commit in references)
+    emit("\n".join(lines))
+
+
+def emit(context):
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",
-        "additionalContext": "\n".join(lines),
+        "additionalContext": context,
     }}))
 
 
