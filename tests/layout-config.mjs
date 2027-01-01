@@ -276,7 +276,7 @@ try {
     const source = await image.evaluate(async img=>{await img.decode();return img.currentSrc;});
     assert.ok(source.endsWith(`/gezinsrijhuis-${kind}-652.webp`));
     assert.ok(await detail.locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
-    if (name==="Keuken") await detail.getByRole("button",{name:/^Vaatwasser uitruimen/}).waitFor();
+    if (name==="Keuken") await detail.locator(".roomWork").getByRole("button",{name:/^Vaatwasser uitruimen/}).first().waitFor();
     if (images) {
       await b.screenshot({path:images+`/gezinsrijhuis-${kind}-400.png`});
       const scene=detail.locator(".roomSceneArt");
