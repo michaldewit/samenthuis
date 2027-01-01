@@ -106,6 +106,19 @@ for (const [group, names] of Object.entries({beneden:["woonkamer","keuken"],bove
     }
   }
 }
+const family = JSON.parse(readFileSync("gezinswoning-beelden.json", "utf8"));
+for (const [kind,{asset,width,height}] of Object.entries(family.details)) {
+  const frame=storeys.beneden.rooms[kind]?.detail.frame;
+  if (!frame || Math.abs(width/height-frame[2]/frame[3])>.006 ||
+      ![480,width].every(size=>artwork.includes(`/scenes/${asset}-${size}.webp`))) {
+    throw new Error("Onvolledig geschilderd kamerdetail: "+kind);
+  }
+}
+for (const file of ["gezin-open-480","gezin-open-880","gezin-snijlijnen-480","gezin-snijlijnen-880",
+  ...["beneden","boven","woonkamer","keuken","slaapkamer","hal"].map(kind=>`gezin-laag-${kind}-840`),
+  ...["slaapkamer","hal"].flatMap(kind=>[480,960].map(size=>`gezin-detail-${kind}-${size}`))]) {
+  if (!artwork.includes(`/scenes/${file}.webp`)) throw new Error("Gezinswoninglaag ontbreekt: "+file);
+}
 if (scenes.version !== 1) throw new Error("Onbekende versie van de scènecatalogus");
 const kinds = new Set(objectCatalogue.roomTypes.map(room => room.id));
 for (const kind of kinds) {

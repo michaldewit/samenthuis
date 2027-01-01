@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "../web/node_modules/playwright/index.mjs";
 import { signInFixture } from "./fixture-login.mjs";
-import { addGeometryGrid, verifyCamera } from "./diorama-projectie.mjs";
+import { addGeometryGrid, markDetailLandmarks, verifyCamera } from "./diorama-projectie.mjs";
 
 const origin = process.env.ST_ORIGIN;
 verifyCamera();
@@ -145,8 +145,29 @@ try {
   await button(b,"Woning opslaan").click();
   const modern = await refresh(b,s => s.layout.revision===revision+1);
   assert.equal(modern.physicalRooms.find(room=>room.id===originalBedroom.id).level,2);
+  const landing=modern.physicalRooms.find(room=>room.kind==="hal");
+  await b.getByText("Namen, woonlagen en volgorde",{exact:true}).click();
+  await b.getByText(landing.name,{exact:true}).click();
+  await b.getByRole("combobox",{name:"Woonlaag",exact:true}).selectOption("2");
+  await button(b,"Bewaar kamer").click();
+  await refresh(b,s=>s.physicalRooms.find(room=>room.id===landing.id).level===2);
   await button(b,"Sluiten").click();
   assert.deepEqual(miniatureRequests,[]);
+  // Old turns deliberately keep their snapshots. Create a real new bound turn
+  // for the spatial route instead of rewriting the archived fixture.
+  const family=await snapshot(b);
+  const version=family.templates.find(task=>task.id==="T01").version;
+  const act=async data=>{
+    const response=await b.request.post(origin+"/api/v1/actions",{
+      headers:{"X-CSRF":family.session.CSRF,Origin:origin},
+      data:{...data,ID:crypto.randomUUID(),Epoch:family.session.Epoch},
+    });
+    assert.equal(response.status(),200,JSON.stringify(data));
+  };
+  await act({Kind:"bindObject",Target:"T01",Version:version,Binding:{roomId:"legacy-keuken",kind:"vaatwasser"}});
+  await act({Kind:"extra",Target:"T01",Version:version+1});
+  const bound=await refresh(b,s=>s.tasks.some(task=>task.template==="T01" && task.binding?.kind==="vaatwasser"));
+  const paintedTurn=bound.tasks.find(task=>task.template==="T01" && task.binding?.kind==="vaatwasser");
   await b.locator('.hero [data-physical-facade="rij-gezin"]').waitFor({state:"attached"});
   const fromHero = button(b,"Open ons huis");
   await fromHero.press("Enter");
@@ -177,12 +198,48 @@ try {
   assert.equal(await storey.inputValue(),"0");
   const plate=inside.locator(".storeyPlate");
   assert.equal(await plate.getByRole("button",{name:"Logeerkamer boven",exact:true}).count(),0);
+  for (const [name,kind,width] of [["Woonkamer","woonkamer",360],["Keuken","keuken",400]]) {
+    await b.setViewportSize({width,height:850});
+    await plate.locator("img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+    if (images) await b.screenshot({path:images+`/gezinswoning-geschilderde-laag-${width}.png`});
+    await plate.getByRole("button",{name,exact:true}).click();
+    const detail=b.getByRole("dialog",{name,exact:true});
+    const scene=detail.locator(".roomSceneArt");
+    const image=scene.locator("[data-detail-projection=true] img");
+    assert.match(await image.evaluate(async img=>{await img.decode();return img.currentSrc;}),new RegExp(`/gezin-detail-${kind}-(856|857)\\.webp$`));
+    assert.ok(await detail.locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
+    if (images) {
+      await b.screenshot({path:images+`/gezinswoning-geschilderde-${kind}-${width}.png`});
+      await markDetailLandmarks(scene,kind);
+      await b.screenshot({path:images+`/gezinswoning-meetpunten-${kind}-${width}.png`});
+      await scene.locator("[data-projection-debug]").evaluate(grid=>grid.remove());
+    }
+    if (kind==="keuken") {
+      await scene.getByRole("button",{name:/^Vaatwasser, 1 open/}).click();
+      await detail.getByRole("button",{name:/^Vaatwasser uitruimen/}).click();
+      await b.context().setOffline(true);
+      await button(b,"Afronden").click();
+      await detail.getByText("Wacht op synchronisatie",{exact:true}).waitFor();
+      const material=scene.locator('.roomMaterial[data-kind="vaatwasser"]');
+      assert.equal(await material.count(),0);
+      await b.context().setOffline(false);
+      await material.waitFor();
+      await refresh(a,s=>s.tasks.find(t=>t.id===paintedTurn.id)?.status==="done");
+      if (images) await b.screenshot({path:images+"/gezinswoning-geschilderde-keuken-bevestigd-400.png"});
+      await detail.locator(".roomCompletion").getByRole("button",{name:"Ongedaan maken",exact:true}).click();
+      await material.waitFor({state:"detached"});
+      await refresh(a,s=>s.tasks.find(t=>t.id===paintedTurn.id)?.status==="open");
+    }
+    await button(b,"Terug naar de woning").click();
+  }
+
   for (const level of ["1","2"]) {
     await storey.selectOption(level);
     await inside.locator(`[data-visible-level="${level}"]`).waitFor();
     assert.equal(await plate.getByRole("button",{name:"Keuken",exact:true}).count(),0);
     const bedrooms=plate.getByRole("button",{name:"Logeerkamer boven",exact:true});
     assert.equal(await bedrooms.count(),level==="2"?1:0);
+    assert.equal(await plate.getByRole("button",{name:landing.name,exact:true}).count(),level==="2"?1:0);
     await plate.locator("img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
     if (images) await b.screenshot({path:images+`/gezinsrijhuis-verdieping-${level}-400.png`});
   }
@@ -191,7 +248,11 @@ try {
   if (images) await b.screenshot({path:images+"/gezinsrijhuis-verdieping-2-900.png"});
   await b.setViewportSize({width:400,height:850});
   await storey.selectOption("all");
-  await inside.locator(".dollhouseImage:not(.dollhouseRoomLayer)").evaluate(img=>img.decode());
+  const overview=inside.locator(".dollhouseImage:not(.dollhouseRoomLayer)");
+  assert.match(await overview.evaluate(async img=>{await img.decode();return img.currentSrc;}),/gezin-open-(480|880)\.webp$/);
+  await inside.locator("[data-family-cut-edge]").evaluate(img=>img.decode());
+  await inside.locator("img.dollhouseSurfaceArt").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+  assert.equal(await inside.locator(".dollhouseSurface[data-art-room]").count(),5);
   assert.ok(await inside.locator("button").count()<=6);
   const upstairs = inside.getByRole("button",{name:"Logeerkamer boven",exact:true});
   await upstairs.focus();

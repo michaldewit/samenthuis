@@ -4,7 +4,7 @@ import { interiorID, interiors, Neighbourhood } from "./facade";
 import { SceneWeather } from "./sceneWeather";
 import { warmFacade } from "./warmFacade";
 import { SceneTabby } from "./tabby";
-import { levelViews, MasterFinish, proefwoningCamera } from "./proefwoning";
+import { familyCutaway, levelViews, MasterFinish, proefwoningCamera } from "./proefwoning";
 import { paintedSection, type HouseProjection, type PaintedHouse } from "./houseProjection";
 import type { LayoutRoom } from "./features/household-layout";
 
@@ -57,14 +57,15 @@ function Storey({model,shell,level,onRoom,progress,plant,cat,materials,failed}:{
   const group = level===0 ? "beneden" : "boven";
   const {frame,rooms}=levelViews[group];
   const [left,top,width,height]=frame;
+  const prefix=shell.id==="gezinsrijhuis"?"gezin-laag":"laag";
   const pointInFrame=([x,y]:Point)=>({left:100*(x-left)/width+"%",top:100*(y-top)/height+"%"});
   const sections=paintedSection(shell,model).filter(({room,key})=>room.level===level && key && rooms[room.kind]);
   const kinds=sections.map(({room})=>room.kind);
   const catPoint=cat && kinds.includes("woonkamer") ? rooms.woonkamer?.cat : undefined;
   return <div className="storeyPlate" data-visible-level={level} style={{aspectRatio:width+"/"+height}}>
-    <img src={`/scenes/laag-${group}-840.webp`} alt="" onError={failed}/>
+    <img src={`/scenes/${prefix}-${group}-840.webp`} alt="" onError={failed}/>
     {sections.map(({room})=><img key={room.id} data-art-room={room.id}
-      src={`/scenes/laag-${room.kind}-840.webp`} alt="" onError={failed}/>)}
+      src={`/scenes/${prefix}-${room.kind}-840.webp`} alt="" onError={failed}/>)}
     {level===0 && <MasterFinish kinds={kinds} frame={frame.map(n=>n/10)} materials={materials}/>}
     {catPoint && <span className="dollhouseCat" data-shared="true" style={{...pointInFrame(catPoint),width:4400/width+"%"}}><SceneTabby/></span>}
     {sections.map(({room})=>{
@@ -76,6 +77,26 @@ function Storey({model,shell,level,onRoom,progress,plant,cat,materials,failed}:{
         aria-description={progress(room.id)==="confirmed"?"Beurt afgerond":undefined} onClick={()=>onRoom(room.id)}><span aria-hidden="true"/></button>
     </div>)}
   </div>;
+}
+
+// The overview fits the same local floor plates into the architectural
+// cutaway with one common scale and a height shift. Masks belong to the model.
+function FamilyRoomSurface({room, onError}: {room:LayoutRoom; onError:()=>void}) {
+  const group = room.level===0 ? "beneden" : "boven";
+  const {frame}=levelViews[group];
+  const {groups,scale,origin:[ox,oy],offsets}=familyCutaway;
+  const plates:Readonly<Record<string,readonly Point[] | undefined>>=groups[group];
+  const mask=plates[room.kind];
+  if (!mask) return null;
+  const yOffset=oy+scale*offsets[room.level];
+  const position=([x,y]:Point)=>[x*scale+ox,y*scale+yOffset];
+  const clipPath="polygon("+mask.map(point=>position(point).map(n=>n/10+"%").join(" ")).join(",")+")";
+  const [left,top]=position(frame);
+  return <span className="dollhouseSurface" data-art-room={room.id} style={{clipPath}}>
+    <img className="dollhouseSurfaceArt" src={`/scenes/gezin-laag-${room.kind}-840.webp`} alt=""
+      style={{left:left/10+"%",top:top/10+"%",width:scale*frame[2]/10+"%",height:scale*frame[3]/10+"%"}}
+      onError={onError}/>
+  </span>;
 }
 
 export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, cat, plant, progress, materials, storey, onStorey, storeyMaterials}: {
@@ -91,7 +112,9 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
   const paint = interiors[style];
   const floor = useId();
   const state = open ? "open" : "gesloten";
-  const sources = `/scenes/${shell.id}-${state}`;
+  const [familyArtFailed,setFamilyArtFailed]=useState(false);
+  const familyArt=open && shell.id==="gezinsrijhuis" && !familyArtFailed;
+  const sources = familyArt ? "/scenes/gezin-open" : `/scenes/${shell.id}-${state}`;
   const section = paintedSection(shell,model).filter(({room})=>indoor.has(room.kind));
   const master = section.some(({key})=>key);
   const catRoom = cat && (section.find(({key})=>proefwoningCamera(key ?? "")?.cat) ?? section.find(({room})=>room.kind==="woonkamer"));
@@ -114,14 +137,18 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
       progress={progress} plant={plant} cat={cat} materials={storeyMaterials}/> : <>
     <img key={state} className="dollhouseImage" src={sources+"-480.webp"}
       srcSet={sources+"-480.webp 480w, "+sources+"-880.webp 880w"}
-      sizes="(max-width: 540px) 100vw, 600px" width="480" height="480" alt="" onLoad={open?undefined:()=>warmFacade(shell.id)} onError={failed}/>
+      sizes="(max-width: 540px) 100vw, 600px" width="480" height="480" alt="" onLoad={open?undefined:()=>warmFacade(shell.id)} onError={familyArt ? ()=>setFamilyArtFailed(true) : failed}/>
     {!open && <SceneWeather cloud={sky}/>}
     {!open && ["schemer","avond","nacht"].includes(light) && <div className="dollhouseLights" aria-hidden="true">
       {shell.litWindows.map(([x,y,width,height])=>
         <span key={`${x}:${y}`} style={{left:x+"%",top:y+"%",width:width+"%",height:height+"%"}}/>)}
     </div>}
     {open ? <>
-      {section.map(({room,key})=>{
+      {familyArt && section.filter(({key})=>key).map(({room})=><FamilyRoomSurface key={room.id} room={room} onError={()=>setFamilyArtFailed(true)}/>)}
+      {familyArt && <img className="dollhouseImage dollhouseRoomLayer" data-family-cut-edge alt=""
+        src="/scenes/gezin-snijlijnen-480.webp" srcSet="/scenes/gezin-snijlijnen-480.webp 480w, /scenes/gezin-snijlijnen-880.webp 880w"
+        sizes="(max-width: 540px) 100vw, 600px" onError={()=>setFamilyArtFailed(true)}/>}
+      {!familyArt && section.map(({room,key})=>{
         const camera=proefwoningCamera(key ?? "");
         if (!camera?.full || !camera.visible) return null;
         const [left,top,width,height]=camera.full.frame;
@@ -132,7 +159,7 @@ export function Cutaway({model,shell, open, onOpen, onRoom, failed, sky, light, 
             onError={event=>{event.currentTarget.style.visibility="hidden";}}/>
         </span>;
       })}
-      {master && section.map(({room,key})=>{
+      {!familyArt && master && section.map(({room,key})=>{
         const camera=proefwoningCamera(key ?? "");
         if (!camera?.structure || !camera.overview) return null;
         const path=`/scenes/${camera.overview}`;

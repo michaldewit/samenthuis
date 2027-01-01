@@ -1,0 +1,24 @@
+{
+  "woonkamer": {
+    "offset": 0,
+    "width": 856,
+    "marks": [
+      {"name":"vloer-wand voor","world":[0.18,0,0],"pixel":[18,673]},
+      {"name":"wandhoek boven","world":[0.18,4.26,2.62],"pixel":[330,24]},
+      {"name":"vloer-wand achter","world":[4.18,4.26,0],"pixel":[834,504]},
+      {"name":"raamhoek","world":[0.19,2.41,0.91],"pixel":[197,365]},
+      {"name":"bankvoet","world":[1.55,3.09,0],"pixel":[417,471]}
+    ]
+  },
+  "keuken": {
+    "offset": 856,
+    "width": 857,
+    "marks": [
+      {"name":"vloer-wand voor","world":[4.28,0,0],"pixel":[876,691]},
+      {"name":"wandhoek boven","world":[4.28,4.26,2.62],"pixel":[1195,24]},
+      {"name":"vloer-wand achter","world":[8.1,4.26,0],"pixel":[1691,506]},
+      {"name":"keukenbladrand","world":[4.44,3.31,0.92],"pixel":[1146,301]},
+      {"name":"vaatwasserfront","world":[4.56,3.334,0.15],"pixel":[1161,390]}
+    ]
+  }
+}

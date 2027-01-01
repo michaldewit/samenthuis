@@ -24,6 +24,22 @@ function verifyStoreys() {
       assert.ok(x>left && y>top && x<left+width && y<top+height,id);
     }
   }
+  const family=read("../web/gezinswoning-beelden.json");
+  const survey=read("../art/gezinswoning-meetpunten.json");
+  assert.deepEqual(family.origin,familyProjection.origin);
+  assert.equal(family.scale,familyProjection.scale);
+  assert.deepEqual(family.offsets,familyProjection.floors.map((height,level)=>
+    level===0?0:round(project([0,0,height+.01-2.69])[1]-project([0,0,0])[1])));
+  for (const [kind,{offset,width,marks}] of Object.entries(survey)) {
+    const {frame:[x,y,w,h]}=floors.beneden.rooms[kind].detail;
+    assert.deepEqual(family.details[kind],{
+      asset:`gezin-detail-${kind}`,width,height:Math.round(width*h/w),
+    });
+    for (const {name,world,pixel} of marks) {
+      const projected=angled(world).map((n,i)=>(n/10-[x,y][i])*width/w+(i===0?offset:0));
+      assert.ok(Math.hypot(pixel[0]-projected[0],pixel[1]-projected[1])<=9,`${kind}: ${name}`);
+    }
+  }
   const levels=[floors.beneden,floors.boven];
   assert.ok(levels.every(({frame})=>frame[2]>700 && frame[3]>350));
 }

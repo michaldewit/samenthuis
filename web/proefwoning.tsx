@@ -1,6 +1,7 @@
 import { useContext, useId, useState } from "react";
 import cameras from "./proefwoning-camera.json";
 import levels from "./verdiepingscamera.json";
+import family from "./gezinswoning-beelden.json";
 import { interiorID, interiors, Neighbourhood } from "./facade";
 
 type Point = readonly number[];
@@ -31,7 +32,16 @@ type LevelRoom = {
 };
 type LevelGroup = {frame: Point; rooms: Readonly<Record<string, LevelRoom | undefined>>};
 export const levelViews: Readonly<Record<"beneden"|"boven", LevelGroup>> = levels;
-export const angledRoom = (kind: string) => levelViews.beneden.rooms[kind]?.detail ?? levelViews.boven.rooms[kind]?.detail;
+export const familyCutaway = family;
+export function angledRoom(kind: string, familyHouse=false) {
+  const lower=levelViews.beneden.rooms[kind]?.detail;
+  const upper=levelViews.boven.rooms[kind]?.detail;
+  if (!familyHouse) return lower ?? upper;
+  if (lower && lower.detail && (kind==="woonkamer" || kind==="keuken")) {
+    return {...lower,detail:family.details[kind]};
+  }
+  return upper?.detail ? {...upper,detail:{...upper.detail,asset:`gezin-detail-${kind}`}} : undefined;
+}
 
 const rooms: Readonly<Record<string,RoomCamera | undefined>> = cameras.rooms;
 export const proefwoningCamera = (kind: string) => rooms[kind];
