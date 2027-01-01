@@ -36,7 +36,9 @@ export const familyCutaway = family;
 export function angledRoom(kind: string, familyHouse=false) {
   const lower=levelViews.beneden.rooms[kind]?.detail;
   const upper=levelViews.boven.rooms[kind]?.detail;
-  if (!familyHouse) return lower ?? upper;
+  // The compact upper plates already show their complete timber floor. The old
+  // walking-zone tint would cover the wardrobe face in the higher camera.
+  if (!familyHouse) return lower ?? (upper && {...upper,floor:""});
   if (lower && lower.detail && (kind==="woonkamer" || kind==="keuken")) {
     return {...lower,detail:family.details[kind]};
   }

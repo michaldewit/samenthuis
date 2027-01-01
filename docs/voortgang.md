@@ -346,3 +346,7 @@ De lokale gezinsproef begint bij fysieke woninginstellingen en controleert beide
 De jaren-dertigproef heeft twee afzonderlijk geschilderde kamerschillen op hetzelfde geometrische raster. In de doorsnede zitten de bouwkundige afdekkingen vóór die schillen. In de kamer wordt de volledige achterwand, zijwand, lamp en vloerrand zichtbaar zonder hertekening van de meubels. De gewone taakroute, plantplaatsingen en winkel gebruiken dezelfde gegevens.
 
 De bovenlaag en de overige casco's krijgen pas eenzelfde behandeling nadat deze twee kamers in de echte app zijn gecontroleerd. Dit is geen verwijdering van de eerdere 3D-wereld.
+
+### Visuele herbeoordeling compacte proefwoning
+
+Concept-PR #75 corrigeert de open zijgevel, kap en trap en toont de volledige hal en slaapkamer via hun eigen kamerprojecties. Zie [maatvoering en export](diorama-atelier.md#compacte-proefwoning-op-hetzelfde-casco). Vergelijk de daadwerkelijke Go-appbeelden op 360, 400 en 900 px vóór een acceptatiebesluit. De gezinswoning heeft daarna een afzonderlijke correctie van de dak- en zijgevelocclusie nodig.

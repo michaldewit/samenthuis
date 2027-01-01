@@ -46,10 +46,10 @@
 .dollhouseTarget[data-room-progress="confirmed"] span {background:#cc9950; outline-color:#9c7337;}
 .dollhouseCat > svg {display:block; width:100%; height:auto;}
 
-.dollhouse[data-diorama-light="ochtend"] :is(.dollhouseImage,.dollhouseSurfaceArt) {filter:sepia(.09) saturate(1.06);}
-.dollhouse[data-diorama-light="schemer"] :is(.dollhouseImage,.dollhouseSurfaceArt) {filter:brightness(.9) saturate(.85);}
-.dollhouse[data-diorama-light="avond"] :is(.dollhouseImage,.dollhouseSurfaceArt) {filter:brightness(.79) saturate(.73);}
-.dollhouse[data-diorama-light="nacht"] :is(.dollhouseImage,.dollhouseSurfaceArt) {filter:brightness(.68) saturate(.65);}
+.dollhouse[data-diorama-light="ochtend"] :is(.dollhouseImage,.dollhouseSurfaceArt,.compactCascoArt) {filter:sepia(.09) saturate(1.06);}
+.dollhouse[data-diorama-light="schemer"] :is(.dollhouseImage,.dollhouseSurfaceArt,.compactCascoArt) {filter:brightness(.9) saturate(.85);}
+.dollhouse[data-diorama-light="avond"] :is(.dollhouseImage,.dollhouseSurfaceArt,.compactCascoArt) {filter:brightness(.79) saturate(.73);}
+.dollhouse[data-diorama-light="nacht"] :is(.dollhouseImage,.dollhouseSurfaceArt,.compactCascoArt) {filter:brightness(.68) saturate(.65);}
 .dollhouseLights {position:absolute; inset:0; pointer-events:none;}
 .dollhouseLights span {
   position:absolute;
