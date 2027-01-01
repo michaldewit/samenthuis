@@ -1,6 +1,7 @@
 import {execFileSync} from "node:child_process";
 import {mkdirSync, readdirSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
+import {registerFamilyShell} from "./registreer-gezinscasco.mjs";
 import {detailCamera, projector} from "./projectie.mjs";
 
 const [output]=process.argv.slice(2);
@@ -17,14 +18,15 @@ for(const [id,offset] of Object.entries({eiken:"+0+0",kalk:"+256+0",linnen:"+0+2
 execFileSync(process.execPath,[source("warme-woning.mjs"),output,output],{encoding:"utf8"});
 for(const file of readdirSync(output).filter(name=>/^gezin-.*\.svg$/.test(name))){
   const id=file.slice(0,-4);
-  const sizes=id==="gezin-open" || id==="gezin-snijlijnen" ? [480,880]:id.startsWith("gezin-detail-")?[480,960]:[840];
+  if (id==="gezin-casco-dicht" || id==="gezin-snijlijnen") continue;
+  const sizes=id==="gezin-open" ? [480,880]:id.startsWith("gezin-detail-")?[480,960]:[840];
   for(const size of sizes){
     const png=join(output,`${id}-${size}.png`);
     execFileSync("inkscape",[join(output,file),`--export-width=${size}`,`--export-filename=${png}`],{encoding:"utf8"});
-    const target=id==="gezin-casco-dicht" ? join(output,`${id}-${size}.webp`) : scene(`${id}-${size}.webp`);
-    magick(png,"-quality","83",target);
+    magick(png,"-quality","83",scene(`${id}-${size}.webp`));
   }
 }
+registerFamilyShell(output,source,scene);
 const read=path=>JSON.parse(readFileSync(path,"utf8"));
 const metadata=read(join(output,"verdiepingscamera.json"));
 const survey=read(source("gezinswoning-meetpunten.json"));

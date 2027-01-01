@@ -591,7 +591,7 @@ if(textureDir){
   const edge=drawFamilyShell(shellTools);
   save("gezin-snijlijnen.svg",svg(familyFrame(edge),[0,0,1000,1000],1,true));
   save("gezin-casco-dicht.svg",svg(familyFrame(ground()+familyFront()+
-    drawFamilyShell({...shellTools,front:true})+planting())));
+    drawFamilyShell({...shellTools,front:true})+planting()),[0,0,1000,1000],1,true));
   const whole={scale:family.scale, origin:family.origin, offsets:family.floors.map((floor,level)=>
     level===0 ? 0 : round(overview([0,0,floor+.01-2.69])[1]-overview([0,0,0])[1])),
     shell:Object.fromEntries(Object.entries(shellFaces()).map(([id,points])=>[

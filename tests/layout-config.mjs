@@ -166,6 +166,9 @@ try {
   };
   await act({Kind:"bindObject",Target:"T01",Version:version,Binding:{roomId:"legacy-keuken",kind:"vaatwasser"}});
   await act({Kind:"extra",Target:"T01",Version:version+1});
+  const bedVersion=family.templates.find(task=>task.id==="T37").version;
+  await act({Kind:"bindObject",Target:"T37",Version:bedVersion,Binding:{roomId:originalBedroom.id,kind:"bed"}});
+  await act({Kind:"extra",Target:"T37",Version:bedVersion+1});
   const bound=await refresh(b,s=>s.tasks.some(task=>task.template==="T01" && task.binding?.kind==="vaatwasser"));
   const paintedTurn=bound.tasks.find(task=>task.template==="T01" && task.binding?.kind==="vaatwasser");
   await b.locator('.hero [data-physical-facade="rij-gezin"]').waitFor({state:"attached"});
@@ -247,6 +250,13 @@ try {
   assert.ok(await b.getByRole("dialog").locator(".sheetBody").evaluate(el=>el.scrollWidth<=el.clientWidth));
   if (images) await b.screenshot({path:images+"/gezinsrijhuis-verdieping-2-900.png"});
   await b.setViewportSize({width:400,height:850});
+  await plate.getByRole("button",{name:"Logeerkamer boven",exact:true}).click();
+  const bed= b.locator(".roomSceneArt").getByRole("button",{name:/^Bed, 1 open/});
+  assert.ok(await bed.evaluate(el=>el.offsetWidth>=44 && el.offsetHeight>=44));
+  await bed.click();
+  await b.locator(".roomWork").getByRole("button",{name:/^Beddengoed verschonen/}).waitFor();
+  if(images) await b.screenshot({path:images+"/gezinswoning-bed-400.png"});
+  await button(b,"Terug naar de woning").click();
   await storey.selectOption("all");
   const overview=inside.locator(".dollhouseImage:not(.dollhouseRoomLayer)");
   assert.match(await overview.evaluate(async img=>{await img.decode();return img.currentSrc;}),/gezin-open-(480|880)\.webp$/);
