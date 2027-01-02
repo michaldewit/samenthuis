@@ -364,16 +364,22 @@ try {
       for (const kind of ["kinderkamer","zolder"]) await b.getByLabel("Aantal "+kind,{exact:true}).selectOption("1");
     }
     await button(b,"Woning opslaan").click();
-    return refresh(b,s=>s.layout.revision===revision+1);
+    const saved=await refresh(b,s=>s.layout.revision===revision+1);
+    await b.locator(`form[data-layout-revision="${saved.layout.revision}"]`).waitFor();
+    return saved;
   }
   async function moveToLevel(room,level) {
+    const revision=Number(await b.locator("form[data-layout-revision]").getAttribute("data-layout-revision"));
     const editor=b.getByText("Namen, woonlagen en volgorde",{exact:true});
     if (!await editor.evaluate(el=>el.parentElement.open)) await editor.click();
     const roomDetails=b.getByText(room.name,{exact:true}).locator("..");
     if (!await roomDetails.evaluate(el=>el.open)) await roomDetails.locator("summary").click();
     await roomDetails.getByRole("combobox",{name:"Woonlaag",exact:true}).selectOption(String(level));
     await roomDetails.getByRole("button",{name:"Bewaar kamer"}).click();
-    await refresh(b,s=>s.physicalRooms.find(item=>item.id===room.id)?.level===level);
+    const saved=await refresh(b,s=>s.layout.revision===revision+1 &&
+      s.physicalRooms.find(item=>item.id===room.id)?.level===level);
+    // The editor remounts at each revision. Wait for React before opening its next details.
+    await b.locator(`form[data-layout-revision="${saved.layout.revision}"]`).waitFor();
   }
   const prepared=await configureIllustration("rij-gezin",3,true);
   assert.ok(originalLayout.every(id=>prepared.physicalRooms.some(room=>room.id===id)));
