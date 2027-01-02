@@ -23,7 +23,7 @@ chmod +x "$work/clang"
 GOOS=ios GOARCH="$arch" CGO_ENABLED=1 CC="$work/clang" \
   go build -trimpath -buildmode=c-archive -o "$work/libstlocal.a" "./$probe/bridge"
 "$work/clang" -fobjc-arc -I"$work" -framework UIKit -framework Foundation -framework CoreFoundation \
-  -framework Security "$probe/Probe.m" "$work/libstlocal.a" -o "$app/LocalProbe"
+  -framework Security -framework CoreGraphics "$probe/Probe.m" "$work/libstlocal.a" -o "$app/LocalProbe"
 bash "$probe/fixture.sh" "$app/household.db"
 cat >"$app/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

@@ -1,4 +1,6 @@
 #import <UIKit/UIKit.h>
+#include <stdlib.h>
+#include <string.h>
 #import "libstlocal.h"
 
 static NSDictionary *invoke(NSString *path, NSDictionary *request, NSError **error) {

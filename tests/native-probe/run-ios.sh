@@ -34,7 +34,8 @@ PY
 }
 stop() { xcrun simctl terminate "$device" "$package"; }
 launch read
-test -z "$(assert_state open)"
+initial=$(assert_state open)
+test -z "$initial"
 stop
 launch done
 done_receipt=$(assert_state done)
