@@ -14,6 +14,10 @@ sys.exit("Geen iPhone-simulator beschikbaar")')
 export UDID
 trap 'xcrun simctl shutdown "$UDID" || true' EXIT
 xcrun simctl bootstatus "$UDID" -b
+if [[ ${1:-} == native-probe ]]; then
+  bash tests/native-probe/run-ios.sh
+  exit
+fi
 xcrun simctl help openurl
 xcrun simctl help push
 # Warm Safari while the Go test binary is being built.

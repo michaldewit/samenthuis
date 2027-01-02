@@ -15,12 +15,7 @@ if [[ ! -f "$platform" || ! -x "$tools/d8" || ! -x "$cc" ]]; then
 fi
 go version
 "$cc" --version | head -1
-go build -o "$work/fixture" ./cmd/samenthuis
-for name in Proefbewoner Huisgenoot; do
-  openssl rand -hex 16 | ST_DB="$work/household.db" "$work/fixture" add "$name"
-done
-test ! -s "$work/household.db-wal"
-cp "$work/household.db" "$work/assets/household.db"
+bash "$probe/fixture.sh" "$work/assets/household.db"
 
 GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC="$cc" \
   go build -trimpath -buildmode=c-shared -o "$work/apk/lib/x86_64/libstlocal.so" "./$probe/bridge"
