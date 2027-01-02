@@ -7,6 +7,13 @@ const streams = new Set();
 const server = http.createServer((req, res) => {
   if (req.url.startsWith("/__test/") && req.method === "POST") {
     const stage = decodeURIComponent(req.url.slice("/__test/".length));
+    if (stage === "signed-in") {
+      console.log("OS control signed-in received");
+      res.once("finish", () => console.log("OS control signed-in response finished", res.statusCode));
+      res.once("close", () => {
+        if (!res.writableFinished) console.log("OS control signed-in response closed early");
+      });
+    }
     if (stage === "disconnect") {
       offline = true;
       for (const stream of streams) stream.destroy();

@@ -24,6 +24,7 @@
     [...document.querySelectorAll("article")].find((x) =>
       x.innerText.includes("Vaatwasser uitruimen"),
     );
+  let phase = "startup";
   try {
     const marker = "device-probe";
     if (
@@ -80,10 +81,15 @@
       () => task() && localStorage.getItem("active"),
       "authenticated snapshot",
     );
+    phase = "service-worker-ready";
     await navigator.serviceWorker.ready;
+    console.info("OS probe service worker ready");
+    phase = "signed-in-marker";
     // Let Chrome persist the session separately from the action under test.
     localStorage.setItem(marker, "ready");
+    phase = "signed-in-post";
     await report("signed-in");
+    phase = "offline-queue";
     if (/Android/.test(navigator.userAgent))
       await new Promise((resolve) => setTimeout(resolve, 35000));
     await report("disconnect");
@@ -104,6 +110,6 @@
     await report("saved-ms " + Math.round(performance.now() - started));
     await report("queued");
   } catch (error) {
-    await report("error " + error.message.slice(0, 80));
+    await report("error " + phase + ": " + error.message.slice(0, 80));
   }
 })();
