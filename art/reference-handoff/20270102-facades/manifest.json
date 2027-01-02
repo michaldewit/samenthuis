@@ -1,0 +1,112 @@
+[
+  {
+    "source": "1000035945.jpg",
+    "source_sha256": "05edd44086659b9e6de7c9b81b7107636e9e6fabac4ff3223befe0774725d36a",
+    "candidate": "bell-row-snow",
+    "dwelling": "rij-gezin",
+    "note": "Snow and night lighting baked, geometry differs from 5947; not same weather state.",
+    "file": "bell-row-snow.webp",
+    "bytes": 181960,
+    "sha256": "93355f37c24cc7176dc2240ea51e2206b7282f1bc858dd8e5e8587cf1e9a7ba1",
+    "status": "working reference only; not registered with runtime"
+  },
+  {
+    "source": "1000035932.jpg",
+    "source_sha256": "625cc1c69d689b2669f8a8cc6277a2ee029e6fa3e79ad9862f39653bb91a7af5",
+    "candidate": "postwar-row-day",
+    "dwelling": "rij-gezin",
+    "note": "Neutral 1950\u201370 family row facade; verify master roof, front windows and bay.",
+    "file": "postwar-row-day.webp",
+    "bytes": 144704,
+    "sha256": "1ab1f84a00239d8f5ee4074fd29f5c5b85b9dc470509b0ab07f10cc518cf1a47",
+    "status": "working reference only; not registered with runtime"
+  },
+  {
+    "source": "1000035947.jpg",
+    "source_sha256": "c5a0c23d3d996da07cfe10aef5825aecef4aed465dc10ba148ba07a5e3f22da8",
+    "candidate": "bell-row-evening",
+    "dwelling": "rij-gezin",
+    "note": "Evening windows baked, not same architecture as snow variant.",
+    "file": "bell-row-evening.webp",
+    "bytes": 160756,
+    "sha256": "86e7f673565e39ed65d75f85fbd1856aea74347c76097393de36e41b8951cd96",
+    "status": "working reference only; not registered with runtime"
+  },
+  {
+    "source": "1000035935.jpg",
+    "source_sha256": "4d98a01610dcd30f662544d177d3afa88405b46a44de93c53b05900033aeb7ef",
+    "candidate": "modern-apartment",
+    "dwelling": "appartement-gezin",
+    "note": "Three-storey apartment block with terrace; separate layout potential.",
+    "file": "modern-apartment.webp",
+    "bytes": 147080,
+    "sha256": "e3d5ab0ed25e2b4f3905d3d19ecd2fb9d127e7b72b343b8461a38380b69165ec",
+    "status": "working reference only; not registered with runtime"
+  },
+  {
+    "source": "1000035933.jpg",
+    "source_sha256": "564783fcc403ed15dc97141336ff98cab5eaec5daffcac1ed592a6786c19f44f",
+    "candidate": "thirties-row-day",
+    "dwelling": "rij-gezin",
+    "note": "1930s bay-window facade; do not assume matching current cutaway.",
+    "file": "thirties-row-day.webp",
+    "bytes": 159110,
+    "sha256": "ee16009d03345faa5b2c7248e501de6b15f769945f846cca4fb1c2c73b8e285b",
+    "status": "working reference only; not registered with runtime"
+  },
+  {
+    "source": "1000035946.jpg",
+    "source_sha256": "4b62af6c9b878025e6109fefdf81d1b8d718203b44d1518bb48cfd571cba95f4",
+    "candidate": "detached-rain",
+    "dwelling": "vrijstaand",
+    "note": "Rain baked, detached roof and dormer; neutral matching asset needed.",
+    "file": "detached-rain.webp",
+    "bytes": 146484,
+    "sha256": "b020fce3719db252e25f0a8654375aa4802fb61d61048ba94e8ee832a9cf46e0",
+    "status": "working reference only; not registered with runtime"
+  },
+  {
+    "source": "1000035948.jpg",
+    "source_sha256": "22d458671089619717c4f130f5ac0f979ebdfd24f767f995426005daef3ce692",
+    "candidate": "stepped-detached-evening",
+    "dwelling": "vrijstaand",
+    "note": "Stepped gable, lamp and evening lighting baked.",
+    "file": "stepped-detached-evening.webp",
+    "bytes": 129970,
+    "sha256": "2b62bb87787cc173496b7e2d74d33107023350a0545abf35d91b73e8c550e61b",
+    "status": "working reference only; not registered with runtime"
+  },
+  {
+    "source": "1000035943.jpg",
+    "source_sha256": "c21d84150d384c9edc7cfe8f2f6264c56000b7502dd96da3d5e7c2aa894440ca",
+    "candidate": "wagon-day",
+    "dwelling": "woonwagen",
+    "note": "Tiny house / woonwagen; new dwelling type; video cutaway source only.",
+    "file": "wagon-day.webp",
+    "bytes": 151936,
+    "sha256": "1fe6974324af4f054cdbfa8a033776827b61aa70130e6f877953e3fb398719c8",
+    "status": "working reference only; not registered with runtime"
+  },
+  {
+    "source": "1000035944.jpg",
+    "source_sha256": "a899b0592316dc95a1bdd2d11d4d0c061e01b6127cd4e97885d4a864db15efc3",
+    "candidate": "stepped-corner-rain",
+    "dwelling": "hoekwoning",
+    "note": "Rain baked; separate weather reference only, verify matching structure.",
+    "file": "stepped-corner-rain.webp",
+    "bytes": 164356,
+    "sha256": "7803386b1ab8989360dbc80f9953fc39d5bf0e63805b5debf502276c398ce99c",
+    "status": "working reference only; not registered with runtime"
+  },
+  {
+    "source": "1000035936.mp4",
+    "source_sha256": "1e70de39891e40b99096b37e6a943f8bfb05f2c094caca310c2e7e5fb587f0fa",
+    "frame_seconds": 3.2,
+    "candidate": "wagon-cutaway-frame",
+    "dwelling": "woonwagen",
+    "file": "wagon-cutaway-frame.webp",
+    "bytes": 125710,
+    "sha256": "e466192055f9308b515bb3321f3aec6b78ccfb8ad2e74d4a95744fb7491ea769",
+    "status": "video working frame; verify final crop/geometry; no audio included"
+  }
+]
