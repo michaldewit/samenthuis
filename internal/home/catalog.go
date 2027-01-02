@@ -17,9 +17,12 @@ func catalog(tx *sql.Tx) error {
 	return e
 }
 func extra(tx *sql.Tx, task string, parent any, chain string) int {
+	return extraAt(tx, task, parent, chain, time.Now())
+}
+func extraAt(tx *sql.Tx, task string, parent any, chain string, now time.Time) int {
 	id := token()
 	res, e := tx.Exec(`insert into occurrence(id,schedule_id,original_day,slot,due_at,chain,parent_id,snapshot,planned,assigned,owner_at_plan)
- select ?,id,?,?,?, ?,?,json_object('minutes',minutes,'load',load,'physical',physical,'room',room,'title',title,'checklist',json(checklist),'binding',json(`+taskBindingSQL+`)),owner,owner,owner from task t where id=? and enabled=1`, id, day(time.Now()), id, time.Now().UnixMilli(), chain, parent, task)
+ select ?,id,?,?,?, ?,?,json_object('minutes',minutes,'load',load,'physical',physical,'room',room,'title',title,'checklist',json(checklist),'binding',json(`+taskBindingSQL+`)),owner,owner,owner from task t where id=? and enabled=1`, id, day(now), id, now.UnixMilli(), chain, parent, task)
 	if e != nil {
 		return 503
 	}

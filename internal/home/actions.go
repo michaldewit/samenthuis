@@ -144,6 +144,8 @@ func change(tx *sql.Tx, actor string, a Action, now int64) int {
 	switch a.Kind {
 	case "layoutSave", "layoutRestore", "layoutRoomEdit":
 		return changeLayout(tx, a)
+	case "createCustomTask":
+		return createCustomTask(tx, a, now)
 	case "bindObject":
 		return bindTaskObject(tx, a)
 	case "growthPreference":

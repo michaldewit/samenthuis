@@ -232,6 +232,12 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
         data-confirmed={confirmed(item)} onClick={() => pick(item.id)}><i aria-hidden="true"/></button>)}
       {picturePlaces.map(place=>placeButton(place,true))}
     </div>}
+    {all.some(item=>item.open && (missing || !onPicture.includes(item))) && <div className="roomObjectChips" aria-label="Voorwerpen met open taken">
+      {all.filter(item=>item.open && (missing || !onPicture.includes(item))).slice(0,5).map(item=>
+        <button key={item.id} type="button" aria-pressed={item.id===selected} onClick={()=>pick(item.id)}>
+          {item.label} · {item.open}
+        </button>)}
+    </div>}
     {all.length > 0 && <details className="roomObjectList">
       <summary>Voorwerpen{all.length > onPicture.length && !missing ? " · +" + (all.length - onPicture.length) : ""}</summary>
       {all.map(item => <button key={item.id} type="button" aria-pressed={item.id === selected} onClick={() => pick(item.id)}>

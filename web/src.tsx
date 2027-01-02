@@ -4,7 +4,7 @@ import { houseProjection, paintedHouse, sharedRooms } from "./houseProjection";
 import { TaskDetail, dropText, type CompletionEffort, type Task } from "./features/task-detail";
 import { SceneBoundary } from "./SceneBoundary";
 import type { HouseholdLayout } from "./features/household-layout";
-import type { ObjectBinding, PhysicalRoom } from "./features/task-object";
+import { CustomTaskForm, TaskObjectForm, type ObjectBinding, type PhysicalRoom } from "./features/task-object";
 import { RoomTasks, tasksInRoom } from "./roomTasks";
 import { Neighbourhood } from "./facade";
 import { CloudChip, cloudNames, type Cloud } from "./clouds";
@@ -153,7 +153,6 @@ const groups: [string, RegExp][] = [
 ];
 const api = "/api/v1/";
 const LayoutForm = lazy(() => import("./features/household-layout"));
-const TaskObjectForm = lazy(() => import("./features/task-object"));
 const RoomScene = lazy(() => import("./roomScene"));
 const RoomFacade = lazy(() => import("./roomScene").then(module => ({default: module.RoomFacade})));
 const Miniature = lazy(() => import("./miniature"));
@@ -631,7 +630,7 @@ function App() {
     }
     if (
       !remember(state!.session.Actor) ||
-      !["done", "buy", "add", "facade", "homeMove", "homeUndo"].includes(a.Kind)
+      !["done", "buy", "add", "createCustomTask", "facade", "homeMove", "homeUndo"].includes(a.Kind)
     )
       return send("actions", a);
     const actor = state!.session.Actor,
@@ -988,7 +987,9 @@ function App() {
                   .map((a) =>
                     a.Kind === "add"
                       ? a.Target + " " + (a.Quantity || "")
-                      : a.Kind.startsWith("home")
+                      : a.Kind === "createCustomTask"
+                        ? "Nieuwe taak " + a.Title
+                        : a.Kind.startsWith("home")
                         ? "Inrichting"
                         : a.Kind === "buy"
                         ? "Aankoop " +
@@ -1626,6 +1627,14 @@ function App() {
             )}
             {sheet === "add" && (
               <Sheet message={message} title="Taak toevoegen" close={close}>
+                {!!state.physicalRooms?.length && <details>
+                  <summary>Eigen taak</summary>
+                  <CustomTaskForm rooms={state.physicalRooms} save={fields=>{
+                    const id=crypto.randomUUID();
+                    void submitAction({Kind:"createCustomTask",ID:id,Target:id,Version:0,
+                      Epoch:state.session.Epoch, ...fields}).then(saved=>{if (saved) close();});
+                  }}/>
+                </details>}
                 {state.templates.some((t) => t.id === "T35" && t.enabled) && (
                   <button
                     className="option"

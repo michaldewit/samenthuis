@@ -25,7 +25,7 @@
     {"id":"aanrecht","label":"Aanrecht","rooms":["keuken"],"words":["aanrecht","werkblad","keukenblad"]},
     {"id":"eettafel","label":"Eettafel","rooms":["keuken","woonkamer"],"words":["eettafel","tafel dekken","tafel","etenstafel"]},
     {"id":"gootsteen","label":"Gootsteen","rooms":["keuken"],"words":["gootsteen","spoelbak","afvoerputje","wasbak","zeefje"]},
-    {"id":"zitbank","label":"Zitbank","rooms":["woonkamer"],"words":["sofa","zitbank","bank"]},
+    {"id":"zitbank","label":"Zitbank","rooms":["woonkamer"],"words":["sofa","zitbank","bank","bank stofzuigen"]},
     {"id":"salontafel","label":"Salontafel","rooms":["woonkamer"],"words":["salontafel","bijzettafel","tafel","salontafeltje"]},
     {"id":"bed","label":"Bed","rooms":["slaapkamer","kinderkamer"],"words":["bed","beddengoed","lakens","dekbed","matras","bed verschonen"]},
     {"id":"wastafel","label":"Wastafel","rooms":["badkamer","toilet"],"words":["wastafel","wasbak"]},
