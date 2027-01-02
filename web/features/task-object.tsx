@@ -55,3 +55,37 @@ export function TaskObjectForm({ rooms, title, template, saved, save }: {
 }
 
 export default TaskObjectForm;
+
+
+export function CustomTaskForm({rooms, save}: {
+  rooms: readonly PhysicalRoom[];
+  save: (task: {Title:string; Minutes:number; Binding:ObjectBinding})=>void;
+}) {
+  const [roomId, setRoom]=useState("");
+  const [kind, setKind]=useState("auto");
+  const room=rooms.find(room=>room.id===roomId);
+  return <form onSubmit={event=>{
+    event.preventDefault();
+    const fields=new FormData(event.currentTarget);
+    save({
+      Title:String(fields.get("title")).trim(), Minutes:Number(fields.get("minutes")),
+      Binding:{roomId,kind,...(kind==="custom" ? {label:String(fields.get("label")).trim()} : {})},
+    });
+  }}>
+    <label>Taaknaam<input name="title" maxLength={160} required/></label>
+    <label>Kamer<select aria-label="Kamer" value={roomId} required onChange={event=>{setRoom(event.target.value);setKind("auto");}}>
+      <option value="">Kies een kamer</option>
+      {rooms.map(room=><option key={room.id} value={room.id}>{room.name}</option>)}
+    </select></label>
+    <label>Voorwerp<select aria-label="Voorwerp" value={kind} onChange={event=>setKind(event.target.value)}>
+      <option value="auto">Automatisch kiezen</option>
+      <option value="">Alleen de kamer</option>
+      {catalogue.objects.filter(object=>room && object.rooms.includes(room.kind)).map(object=>
+        <option key={object.id} value={object.id}>{object.label}</option>)}
+      <option value="custom">Eigen voorwerp</option>
+    </select></label>
+    {kind==="custom" && <label>Naam voorwerp<input name="label" maxLength={80} required/></label>}
+    <label>Geschatte minuten<input name="minutes" type="number" min={0} max={1440} defaultValue={5} required/></label>
+    <button>Eigen taak opslaan</button>
+  </form>;
+}

@@ -354,3 +354,7 @@ De compacte bronproef toont de gesloten #164, ook op Vandaag, en de woonlaag- en
 ### Getekende doorsneden van twee bestaande woningtypen
 
 De gezinswoning en woonboerderij gebruiken bij een passende indeling hun eigen aangeleverde doorsnede. De bestaande gevelroute blijft beschikbaar. De [broninventaris](diorama-atelier.md#aangeleverde-gezinswoning-en-woonboerderij) beschrijft passende indelingen, gereserveerde beelden en benodigde gesloten platen. Het concept vereist onafhankelijke visuele beoordeling.
+
+### Eigen taak automatisch aan een voorwerp koppelen
+
+Via Vandaag → Taak → Eigen taak kiest de bewoner een fysieke kamer. De server vergelijkt volledige woorden en woordgroepen uit de bestaande voorwerpcatalogus en kiest alleen een unieke, meest specifieke overeenkomst. Bij twijfel blijft de taak op kamerniveau. De bewoner kan direct een ander voorwerp, een eigen voorwerp of alleen de kamer kiezen. Het bevestigde voorwerp wordt samen met de eenmalige beurt opgeslagen. Bestaande sjablonen en beurten worden hier niet opnieuw gekoppeld. Zonder gekalibreerde beeldpositie verschijnt de groep in de kamer bij de toegankelijke voorwerpknoppen.

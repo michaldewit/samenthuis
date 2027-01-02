@@ -1,3 +1,4 @@
+import type { ObjectBinding } from "./features/task-object";
 import type { Task } from "./features/task-detail";
 import { get, update, promisifyRequest, type UseStore } from "idb-keyval";
 // Same database and keys as idb-keyval, including queues from previous builds.
@@ -22,6 +23,7 @@ export type Action = {
   At?: number;
   Quantity?: string;
   Title?: string;
+  Binding?: ObjectBinding;
   Minutes?: number;
   Other?: number;
 };

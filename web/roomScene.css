@@ -195,3 +195,6 @@
   dialog[data-fullscreen] .roomPlantMenu { background:#232f38; }
   dialog[data-fullscreen] .roomPlantMenu select { background:var(--panel); }
 }
+
+.roomObjectChips { display:flex; flex-wrap:wrap; gap:.35rem; }
+.roomObjectChips button { min-height:44px; padding:.25rem .6rem; }

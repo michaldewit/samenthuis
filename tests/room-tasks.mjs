@@ -170,6 +170,33 @@ try {
   await button(b,"Eigen badkamertaak").waitFor();
   await physical(a).getByRole("button",{name:"Sluiten",exact:true}).click();
   await a.waitForFunction(()=>document.activeElement?.textContent.trim()==="Kamertaken");
+  const creation=async title=>{
+    await a.getByRole("button",{name:"Taak",exact:true}).click();
+    const sheet=a.getByRole("dialog",{name:"Taak toevoegen",exact:true});
+    await sheet.getByText("Eigen taak",{exact:true}).click();
+    await sheet.getByLabel("Taaknaam",{exact:true}).fill(title);
+    await sheet.getByLabel("Kamer",{exact:true}).selectOption("legacy-keuken");
+    await sheet.getByRole("button",{name:"Eigen taak opslaan",exact:true}).click();
+    await sheet.waitFor({state:"detached"});
+  };
+  await a.context().setOffline(true);
+  await creation("Afwasmachine uitruimen");
+  await a.getByText(/1 wachtend/).waitFor();
+  const receipt=a.waitForResponse(response=>response.url().endsWith("/api/v1/actions") &&
+    response.request().postDataJSON()?.Kind==="createCustomTask");
+  await a.context().setOffline(false);
+  const accepted=await receipt;
+  assert.equal(accepted.status(),200,JSON.stringify(accepted.request().postDataJSON()));
+  await a.getByText(/1 wachtend/).waitFor({state:"detached"});
+  await creation("Vaatwasser schoonmaken");
+  await physical(b).getByRole("button",{name:"Sluiten",exact:true}).click();
+  await button(b,"Kamertaken").click();
+  await picker(b).selectOption("Keuken");
+  const group=physical(b).locator(".roomScene").getByRole("button",{name:/^Vaatwasser(?: · 2|, 2 open beurten)$/});
+  await group.click();
+  const groupedTasks=physical(b).locator(".roomWork");
+  await groupedTasks.getByRole("button",{name:/^Afwasmachine uitruimen/}).waitFor();
+  await groupedTasks.getByRole("button",{name:/^Vaatwasser schoonmaken/}).waitFor();
   console.log("OK echte kamers zonder spel, kamerkeuze, toetsenbordfocus, twee bewoners, offline, SSE en undo");
 } finally {
   await browser.close();
