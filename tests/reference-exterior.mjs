@@ -36,6 +36,15 @@ try {
   const initial=await snapshot(a);
   await settings(a);
   await save(a,"rij-gezin","jaren30");
+  await a.getByText("Uiterlijk van de gevel",{exact:true}).click();
+  await a.getByLabel("Woningtype",{exact:true}).waitFor();
+  const skin = a.getByLabel("Gevelstijl",{exact:true});
+  await skin.waitFor();
+  assert.equal(await skin.inputValue(),"jaren30");
+  assert.ok((await skin.locator("option").allTextContents()).includes("Naoorlogs"));
+  await a.getByLabel("Woningtype",{exact:true}).scrollIntoViewIfNeeded();
+  await shot(a,"gevel-woningtype-360");
+  await skin.scrollIntoViewIfNeeded();
   await shot(a,"gevel-instellingen-360");
   await button(a,"Sluiten").click();
   const hero = skin=>a.locator(`.hero [data-reference-exterior="rij-gezin-${skin}"]`);
@@ -46,6 +55,8 @@ try {
   await shot(a,"gevel-jaren30-360");
   await button(a,"Bekijk binnen").click();
   await a.getByRole("group",{name:"Begane grond",exact:true}).waitFor();
+  await a.getByRole("heading",{name:"Schematische indeling",exact:true}).waitFor();
+  assert.equal(await a.locator(".roomFacade").count(),0);
   await shot(a,"gevel-kamers-360");
   await a.locator(".exploreRoomList").getByRole("button",{name:"Keuken",exact:true}).click();
   await a.getByRole("dialog",{name:"Keuken",exact:true}).waitFor();
@@ -78,7 +89,10 @@ try {
   await shot(a,"gevel-naoorlogs-400");
   await a.setViewportSize({width:900,height:850});
   await shot(a,"gevel-naoorlogs-900");
+  await a.setViewportSize({width:400,height:850});
   await button(a,"Bekijk binnen").click();
+  await a.getByRole("heading",{name:"Schematische indeling",exact:true}).waitFor();
+  await shot(a,"gevel-kamers-400");
   await a.locator(".exploreRoomList").getByRole("button",{name:"Keuken",exact:true}).click();
   const panel=a.getByRole("dialog",{name:"Keuken",exact:true});
   await panel.locator(".roomScene").getByRole("button",{name:/^Vaatwasser(?:,| ·)/}).click();
@@ -95,6 +109,8 @@ try {
   await fallback.locator('.hero [data-physical-facade="rij-gezin"]:not(:has(image))').waitFor();
   await fallback.locator(".streetHouseTap").click();
   await fallback.getByRole("group",{name:"Begane grond",exact:true}).waitFor();
+  await fallback.getByRole("heading",{name:"Schematische indeling",exact:true}).waitFor();
+  assert.equal(await fallback.locator(".roomFacade").count(),0);
   await fallback.locator(".exploreRoomList").getByRole("button",{name:"Keuken",exact:true}).click();
   await fallback.getByRole("dialog",{name:"Keuken",exact:true}).waitFor();
   await settings(a);

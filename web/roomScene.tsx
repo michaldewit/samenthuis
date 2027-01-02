@@ -380,8 +380,8 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
   const model = houseProjection(layout);
   const { form, skin, roof, side, rooms: active, visible, floors } = model;
   const [missingHouse,setMissingHouse] = useState<string>();
-  const exterior = showAll && onOpenCutaway && !cutaway && !illustration ? referenceExterior(model) : undefined;
-  const exteriorPhoto = exterior && exterior.id!==missingHouse ? exterior : undefined;
+  const exterior = showAll && onOpenCutaway ? referenceExterior(model) : undefined;
+  const exteriorPhoto = !cutaway && !illustration && exterior && exterior.id!==missingHouse ? exterior : undefined;
   const candidate=showAll && onOpenCutaway ? paintedHouse(model) : undefined;
   const sceneKey=candidate && candidate.id+":"+(cutaway?"open":"gesloten");
   const pilot=sceneKey!==missingHouse ? candidate : undefined;
@@ -420,6 +420,24 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
     const frame = requestAnimationFrame(() => focusTarget.current?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, [focusRoom,cutaway,illustration]);
+  const schematic = exterior && !illustrated && !exteriorPhoto;
+  const roomButton = (room:typeof active[number], alternate:boolean) => <button key={room.id} type="button" className="option"
+    ref={room.id === focusRoom && alternate ? focusTarget : undefined}
+    onClick={() => openRoom(room.id)}>{room.name}</button>;
+  if (schematic) return <section aria-labelledby="schematic-layout" className="roomFacadePicker">
+    <h3 id="schematic-layout">Schematische indeling</h3>
+    <div className="exploreRoomList schematicRooms" aria-label="Kamers">
+      {[...floors.map(({level})=>level).reverse(),-1].map(level=>{
+        const rooms=active.filter(room=>room.level===level);
+        if (!rooms.length) return null;
+        const label=level===-1 ? "Buiten" : level===0 ? "Begane grond" : "Verdieping "+level;
+        return <div key={level} role="group" aria-label={label}>
+          <h4>{label}</h4>
+          <div className="schematicRoomButtons">{rooms.map(room=>roomButton(room,true))}</div>
+        </div>;
+      })}
+    </div>
+  </section>;
   return <div className="roomFacadePicker" data-cloud={cloud} data-light={light}>
     {drawing && illustrated ? <ReferenceIllustration key={drawing.id} pack={drawing} model={model} storey={storey}
       onStorey={onStorey} onRoom={openRoom} progress={roomProgress}/> : exteriorPhoto ? <div className="referenceExterior">
@@ -488,11 +506,9 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
       </div>
     </div>}
     {drawing && !illustrated && !cutaway && <button type="button" className="option illustrationEntry"
-      onClick={onIllustration}>Bekijk getekende doorsnede</button>}
+      onClick={onIllustration}>{exterior ? "Bekijk alternatieve doorsnede" : "Bekijk getekende doorsnede"}</button>}
     {showAll ? <div className="exploreRoomList" aria-label="Kamers">
-      {active.map(room => <button key={room.id} type="button" className="option"
-        ref={room.id === focusRoom && isAlternate(room.id) ? focusTarget : undefined}
-        onClick={() => openRoom(room.id)}>{room.name}</button>)}
+      {active.map(room => roomButton(room,!!isAlternate(room.id)))}
     </div> : inside.length > 0 && <details><summary>Overige ruimtes</summary>
       {inside.map(room => <button key={room.id} type="button" onClick={() => openRoom(room.id)}>{room.name}</button>)}
     </details>}
