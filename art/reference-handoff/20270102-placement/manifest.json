@@ -1,0 +1,77 @@
+[
+  {
+    "file": "boeken.webp",
+    "sha256": "52d7a4dd77a37a5c1dc848c15bedbc38f59a41d3465f9bf609cbcb3ec0272191",
+    "bytes": 40994,
+    "dimensions": [
+      400,
+      395
+    ],
+    "mode": "RGBA",
+    "status": "visual prototype; verify actual catalogue and room calibration before production",
+    "source": "565562895_1798832524076801.jpg",
+    "source_index": 102,
+    "source_sha256": "df089ddb41845bf03602da6d8b69dc654790ddc9e20eb0f8cbfc1bd91565dd1d",
+    "method": "edge-aware alpha matte from supplied RGB; retains interior whites, small contact shading"
+  },
+  {
+    "file": "kattenmand.webp",
+    "sha256": "a0fa3b4b9ea32622f903c4ce2dee60bf28bc52685284b2f6558822e42bf8a7e8",
+    "bytes": 43982,
+    "dimensions": [
+      357,
+      400
+    ],
+    "mode": "RGBA",
+    "status": "visual prototype; verify actual catalogue and room calibration before production",
+    "source": "172432317_1798832539282550.jpg",
+    "source_index": 121,
+    "source_sha256": "fd62dc869b2ebc465b7dcf03a28a41d83b9747c27f004d764f0475e49950da9c",
+    "method": "edge-aware alpha matte from supplied RGB; retains interior whites, small contact shading"
+  },
+  {
+    "file": "monstera-groot.webp",
+    "sha256": "120f236f6571609567a6e3431d7b4f22db6dd7a02ff542f79dbae499739e0e48",
+    "bytes": 51192,
+    "dimensions": [
+      266,
+      400
+    ],
+    "mode": "RGBA",
+    "status": "visual prototype; verify actual catalogue and room calibration before production",
+    "source": "1000035288.png",
+    "source_sha256": "d5142710e2a57084f2991648450d8d477fafcb4b4ec6c8d5dd0e212bd7d355cb",
+    "method": "crop supplied RGBA plant stages, retain alpha",
+    "stage": 6
+  },
+  {
+    "file": "monstera-klein.webp",
+    "sha256": "392bce428f667901465fd5e1770de64911743689e035c70253e7da0f75863faf",
+    "bytes": 30168,
+    "dimensions": [
+      245,
+      379
+    ],
+    "mode": "RGBA",
+    "status": "visual prototype; verify actual catalogue and room calibration before production",
+    "source": "1000035288.png",
+    "source_sha256": "d5142710e2a57084f2991648450d8d477fafcb4b4ec6c8d5dd0e212bd7d355cb",
+    "method": "crop supplied RGBA plant stages, retain alpha",
+    "stage": 3
+  },
+  {
+    "file": "vloerlamp.webp",
+    "sha256": "100d9229edfa1bb1d12ae2672482cbb094554722b030872d6709a9498071f6ab",
+    "bytes": 15658,
+    "dimensions": [
+      151,
+      400
+    ],
+    "mode": "RGBA",
+    "status": "visual prototype; verify actual catalogue and room calibration before production",
+    "source": "426789033_1798832529092558.jpg",
+    "source_index": 109,
+    "source_sha256": "d03dbf1b59209396e45e7b89dc9e1941f102f954c7854d0fbf2a11a997a2ed3c",
+    "method": "edge-aware alpha matte from supplied RGB; retains interior whites, small contact shading"
+  }
+]
