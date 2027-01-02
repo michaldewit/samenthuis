@@ -376,3 +376,11 @@ De boeken voegen 40.994 gecomprimeerde bytes toe; één volledig gedecodeerde RG
 Het bestaande Gezinsrijtjeshuis biedt Jaren dertig en Naoorlogs bij twee of drie woonlagen. Beide neutrale platen komen uit de aangeleverde bronregistratie in `web/facade-references.json`. Vandaag gebruikt een korte 240px-variant van 8–10 kB en de woningroute kiest tussen 240 en 640 px. De volledige varianten zijn 54–60 kB. Er zijn geen bronarchieven in de app.
 
 De voorgevel is een illustratie zonder kamerankers. Bekijk binnen opent de bestaande schematische woonlagen en kamerlijst. Kamer-ID's, taakvoorwerpen en plaatsingen veranderen niet bij het kiezen van een stijl. Als de afbeelding ontbreekt blijft het gewone woningoverzicht beschikbaar. Sneeuw-, regen- en avondbronnen zijn gereserveerd tot er aantoonbaar overeenkomstige dagplaten en geometrie zijn.
+
+### Begrensde illustratiecache
+
+De build meet de verpakte omvang per illustratie. De 152 bestanden beslaan samen 8.152.444 bytes; de grootste 96 beslaan 7.158.946 bytes. Opgevraagde platen krijgen een afzonderlijke cache met maximaal 96 bestanden en 16 MiB bronbytes. De oudste invoer maakt plaats voor nieuwe beelden. De marge boven de huidige 8 MB houdt ruimte voor toekomstige platen; de bestandslimiet is al zinvol voor deze catalogus.
+
+De offline app-shell en optionele codechunks behouden hun bestaande opslag. Alleen eigen, versiegebonden shell- en illustratiecaches worden bij activatie opgeruimd. Een volle cache of een onverwachte afbeeldingslengte verhindert de netwerkrespons niet. De cachebudgetten tellen alleen bestandsbytes, zonder browseropslagoverhead of gedecodeerd beeldgeheugen.
+
+Chromium hield na 99 opvragingen 96 platen en 4.962.594 bronbytes over. De aparte oude browserproef `tests/server.sh browser` liep op zowel basis `180fb01` als deze wijziging vast bij de legacy 2D-keuzelijst na offline openen. Die proef is ongemoeid gelaten; de nieuwe cacheproef controleert ook het bewaren en versturen van een gewone offline taak.

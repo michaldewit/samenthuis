@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {readFileSync, readdirSync, writeFileSync} from "node:fs";
+import {readFileSync, readdirSync, statSync, writeFileSync} from "node:fs";
 
 const assets = readdirSync("dist/assets").map(file => "/assets/" + file);
 // The 3D renderer can be downloaded on first use. Its availability must not
@@ -226,24 +226,61 @@ for (const anchor of roomCatalogue.physicalPlaces) {
   }
 }
 
-const optional = [...assets.filter(file => /^\/assets\/(miniature|roomScene|proefwoning|taakobjecten|woningvormen|scenes|paintedRoom)-/.test(file)), ...artwork];
+const optional = assets.filter(file => /^\/assets\/(miniature|roomScene|proefwoning|taakobjecten|woningvormen|scenes|paintedRoom)-/.test(file));
+const artSizes = Object.fromEntries(artwork.map(path=>[path,statSync("dist"+path).size]));
 const core = ["/", "/manifest.webmanifest", "/icon.svg", ...assets.filter(file => !optional.includes(file))];
 const shellHash = createHash("sha256")
-  .update(JSON.stringify({core, optional}))
+  .update(JSON.stringify({core, optional, artSizes}))
   .update(readFileSync("dist/index.html"));
 for (const path of artwork) shellHash.update(readFileSync("dist" + path));
 const revision = shellHash.digest("hex").slice(0, 24);
 
 writeFileSync("dist/sw.js", `
 const core=${JSON.stringify(core)}, optional=${JSON.stringify(optional)}, key="st-shell-v2-${revision}";
+const artSizes=${JSON.stringify(artSizes)}, artKey="st-art-v1-${revision}";
+const artByteLimit=16*1024*1024, artEntryLimit=96;
+let artWrites=Promise.resolve();
+
+async function saveArt(cache,path,response) {
+  const entries=await cache.keys();
+  const size=request=>artSizes[new URL(request.url).pathname] ?? 0;
+  let bytes=entries.reduce((sum,request)=>sum+size(request),0);
+  let count=entries.length;
+  for(const request of entries){
+    if(count<artEntryLimit&&bytes+artSizes[path]<=artByteLimit)break;
+    if(!await cache.delete(request))return;
+    count--;
+    bytes-=size(request);
+  }
+  if(count<artEntryLimit&&bytes+artSizes[path]<=artByteLimit)await cache.put(path,response);
+}
+
+async function illustration(request,path) {
+  const cache=await caches.open(artKey).catch(()=>null);
+  const saved=await cache?.match(path).catch(()=>null);
+  if(saved)return saved;
+  const response=await fetch(request);
+  if(cache&&artSizes[path]<=artByteLimit&&response.ok&&!response.redirected&&Number(response.headers.get("content-length"))===artSizes[path]){
+    const copy=response.clone();
+    artWrites=artWrites.then(async()=>{
+      if(!await cache.match(path))await saveArt(cache,path,copy);
+    }).catch(()=>{}); // A denied or full cache must not hide a network image.
+    await artWrites;
+  }
+  return response;
+}
 self.onpush=e=>e.waitUntil(self.registration.showNotification('SamenThuis',{body:'Je dagoverzicht staat klaar.',tag:'dag'}));
 self.onnotificationclick=e=>{e.notification.close();e.waitUntil(clients.openWindow('/'));};
 self.oninstall=e=>e.waitUntil(caches.open(key).then(cache=>cache.addAll(core)));
-self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('st-')&&k!==key).map(k=>caches.delete(k)))));
+self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>/^st-(shell-v2|art-v1)-[a-f0-9]{24}$/.test(k)&&k!==key&&k!==artKey).map(k=>caches.delete(k)))));
 self.onfetch=e=>{
   const url=new URL(e.request.url);
   if(url.origin!==location.origin||e.request.method!=="GET")return;
   const path=url.pathname;
+  if(!url.search&&Object.hasOwn(artSizes,path)){
+    e.respondWith(illustration(e.request,path));
+    return;
+  }
   if(!core.includes(path)&&!optional.includes(path))return;
   e.respondWith((async()=>{
     const cache=await caches.open(key).catch(()=>null);
