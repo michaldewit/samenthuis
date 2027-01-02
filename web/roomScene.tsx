@@ -21,6 +21,7 @@ import { canPlace } from "./placement";
 import { angledRoom, completeRoom, MasterFinish, RoomCrop, proefwoningCamera, roomPoint } from "./proefwoning";
 import { illustrationRoom, matchingIllustration, referenceMatches, referenceRoom } from "./referenceHouse";
 import { ReferenceIllustration } from "./ReferenceIllustration";
+import { RoomProp, roomProp } from "./roomProp";
 import "./roomScene.css";
 
 const position = ([left, top]: number[]): CSSProperties => ({left: left + "%", top: top + "%"});
@@ -155,10 +156,9 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const target = offer?.targets.find(place=>place.id===previewPlace) ?? offer?.targets[0];
   const occupant = house?.Objects.find(item=>item.Slot===target?.id);
   const blockedTarget = !!occupant && occupant.ID!==offer?.owned?.ID;
-  const lampAt = (id: string) => !!reference && id.endsWith(":boekenkasthoek");
-  const lamp = (sample: boolean) => <img className="roomFloorLamp" src="/scenes/inrichting-vloerlamp.webp"
-    alt="" width={151} height={400} style={{width:Math.max(26,Math.min(42,artSize.width*.09))}}
-    data-prop-preview={sample || undefined}/>;
+  const propAt = (model:string, id:string) =>
+    roomProp(model, reference?.detail.asset, room.kind, id.split(":").at(-1) ?? "");
+  const previewProp = offer && target && !occupant ? propAt(offer.offer.ID,target.id) : undefined;
   const taken: number[][] = [];
   function fitPoint(point?: number[]) {
     if (!point || !visibleTargetFits(point,taken,artSize.width,artSize.height)) return false;
@@ -199,6 +199,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   };
   const placeButton = (place: typeof places[number], onImage: boolean) => {
     const occupant = house?.Objects.find(item=>item.Slot===place.id);
+    const registered = occupant && propAt(occupant.Model, place.id);
     const name = occupant?.Name || place.label;
     const available = !move || (!stale && destinations.some(target=>target.id===place.id));
     const imageStyle = onImage ? position(place.point!) : undefined;
@@ -209,7 +210,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       style={imageStyle} aria-label={name} disabled={!available}
       aria-description={occupant ? place.label : undefined}
       aria-expanded={move ? undefined : selectedPlaceId===place.id} aria-pressed={move ? move.destination===place.id : undefined} onClick={()=>togglePlace(place.id)}>
-      {onImage ? occupant && garden ? (occupant.Model==="vloerlamp" && lampAt(place.id) ? lamp(false) : <PhysicalWindowObject garden={garden} object={occupant} painted={!!camera}/>) :
+      {onImage ? occupant && garden ? (registered ? <RoomProp key={registered.id} prop={registered} width={artSize.width}/> : <PhysicalWindowObject garden={garden} object={occupant} painted={!!camera}/>) :
         <i className="roomPlaceRing" aria-hidden="true"/> : name}
     </button>;
   };
@@ -253,8 +254,8 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       {onPicture.map(item => <button key={item.id} type="button" className="roomRing" style={position(points[item.kind])}
         aria-label={item.label + ", " + item.open + " open beurten"} aria-pressed={selected === item.id}
         data-confirmed={confirmed(item)} onClick={() => pick(item.id)}><i aria-hidden="true"/></button>)}
-      {target?.point && offer?.offer.ID==="vloerlamp" && !occupant && lampAt(target.id) &&
-        <span className="roomPropPreview" aria-hidden="true" style={position(target.point)}>{lamp(true)}</span>}
+      {target?.point && previewProp &&
+        <span className="roomPropPreview" aria-hidden="true" style={position(target.point)}>{<RoomProp key={previewProp.id} prop={previewProp} width={artSize.width} preview/>}</span>}
       {picturePlaces.map(place=>placeButton(place,true))}
     </div>}
     {all.some(item=>item.open && (missing || !onPicture.includes(item))) && <div className="roomObjectChips" aria-label="Voorwerpen met open taken">

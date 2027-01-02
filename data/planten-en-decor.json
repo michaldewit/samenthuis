@@ -137,6 +137,12 @@
       "Cost": 7
     },
     {
+      "ID": "boeken",
+      "Name": "Stapel boeken",
+      "Fit": "Woonkamer",
+      "Cost": 7
+    },
+    {
       "ID": "shelf",
       "Name": "Eiken plank",
       "Fit": "Woonkamer",

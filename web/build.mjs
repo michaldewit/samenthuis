@@ -5,6 +5,23 @@ const assets = readdirSync("dist/assets").map(file => "/assets/" + file);
 // The 3D renderer can be downloaded on first use. Its availability must not
 // determine whether the household can install or reopen the task app offline.
 const artwork = readdirSync("dist/scenes").sort().map(file => "/scenes/" + file);
+const roomProps = JSON.parse(readFileSync("room-props.json","utf8"));
+const propHashes = new Set();
+const propIDs = new Set();
+if (roomProps.version!==1) throw new Error("Onbekende voorwerpregistratie");
+for (const prop of roomProps.props) {
+  if (propIDs.has(prop.id)) throw new Error("Dubbele voorwerpregistratie: "+prop.id);
+  propIDs.add(prop.id);
+  if (prop.status==="reserved" && !prop.asset) continue;
+  if (prop.status!=="approved" || !artwork.includes("/scenes/"+prop.asset) || propHashes.has(prop.sha256)) {
+    throw new Error("Ongeldig voorwerpbeeld: "+prop.id);
+  }
+  const bytes = readFileSync("dist/scenes/"+prop.asset);
+  if (bytes.length!==prop.bytes || createHash("sha256").update(bytes).digest("hex")!==prop.sha256) {
+    throw new Error("Voorwerpbeeld wijkt af van registratie: "+prop.id);
+  }
+  propHashes.add(prop.sha256);
+}
 const shells = JSON.parse(readFileSync("house-shells.json", "utf8"));
 const reference = JSON.parse(readFileSync("reference-scenes.json", "utf8"));
 for (const [view,{crop:[x,y,width,height],sourceWidth=reference.master.width,width:large,rooms,lights=[]}] of Object.entries(reference.plates)) {

@@ -1,5 +1,5 @@
 import { seasonalArt, SeasonArt } from "./seasonArt";
-import { Flower2, Lamp, PanelTop, Sprout } from "lucide-react";
+import { BookOpen, Flower2, Lamp, PanelTop, Sprout } from "lucide-react";
 
 export function DecorIcon({ item }: { item: string }) {
   if (seasonalArt.includes(item)) return <SeasonArt item={item}/>;
@@ -25,6 +25,7 @@ export function DecorIcon({ item }: { item: string }) {
     <path d="M21 29h21l-1 22q-10 5-20 0Z" fill="#80a38c" stroke="#466759" strokeWidth="2"/>
     <ellipse cx="31" cy="29" rx="11" ry="4" fill="#526f64" stroke="#b0c2a4" strokeWidth="2"/>
   </svg>;
+  if (item==="boeken") return <BookOpen aria-hidden="true"/>;
   const Icon = item==="lantern" || item==="vloerlamp" ? Lamp : item==="shelf" ? PanelTop : item==="garland" ? Flower2 : Sprout;
   return <Icon aria-hidden="true"/>;
 }
