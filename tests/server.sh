@@ -45,6 +45,8 @@ elif [[ ${1:-} == layout-config ]]; then
   node tests/layout-config.mjs
 elif [[ ${1:-} == layout-room ]]; then
   node tests/layout-room.mjs
+elif [[ ${1:-} == room-furnishing ]]; then
+  node tests/room-furnishing.mjs
 elif [[ ${1:-} == room-tasks ]]; then
   node tests/room-tasks.mjs
 elif [[ ${1:-} == rooms ]]; then
@@ -100,5 +102,18 @@ with sqlite3.connect(sys.argv[1]) as db:
         "starter-1": "v:legacy-woonkamer:kamerplank",
         "chair-fixture": "v:legacy-woonkamer:boekenkasthoek",
     }, restored
+PYTHON
+fi
+if [[ ${1:-} == room-furnishing ]]; then
+  python3 - "$tmp/restore.db" <<'PYTHON'
+import sqlite3
+import sys
+
+with sqlite3.connect(sys.argv[1]) as db:
+    restored = db.execute(
+        "select d.seat,p.slot,r.cost from decoration d join redemption r on r.id=d.id "
+        "join house_placement p on p.item=d.id where d.item='vloerlamp'"
+    ).fetchall()
+    assert restored == [(1, "v:legacy-woonkamer:boekenkasthoek", 7)], restored
 PYTHON
 fi

@@ -198,3 +198,16 @@
 
 .roomObjectChips { display:flex; flex-wrap:wrap; gap:.35rem; }
 .roomObjectChips button { min-height:44px; padding:.25rem .6rem; }
+
+.roomPlacementList > label, .roomPlacementList > button { min-height: 44px; }
+.roomSceneArt .roomFloorLamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+  transform: translate(-50%, -97%);
+  pointer-events: none;
+}
+.roomPropPreview { position: absolute; pointer-events: none; opacity: .68; }
