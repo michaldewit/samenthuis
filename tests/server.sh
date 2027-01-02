@@ -45,6 +45,8 @@ elif [[ ${1:-} == layout-config ]]; then
   node tests/layout-config.mjs
 elif [[ ${1:-} == layout-room ]]; then
   node tests/layout-room.mjs
+elif [[ ${1:-} == reference-exterior ]]; then
+  node tests/reference-exterior.mjs
 elif [[ ${1:-} == room-furnishing ]]; then
   node tests/room-furnishing.mjs
 elif [[ ${1:-} == room-tasks ]]; then

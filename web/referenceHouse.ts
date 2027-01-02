@@ -1,4 +1,5 @@
 import painted from "./reference-scenes.json";
+import facadeReferences from "./facade-references.json";
 import illustrationCatalogue from "./reference-illustrations.json";
 import type { HouseProjection } from "./houseProjection";
 import type { RoomCamera } from "./proefwoning";
@@ -114,3 +115,12 @@ export function illustrationRoom(pack: Illustration, room: {kind:string;level:nu
 }
 
 export type MasterCrop = ReturnType<typeof illustrationView>["master"];
+
+export function referenceExterior(model: HouseProjection) {
+  return facadeReferences.exteriors.find(entry => entry.dwelling===model.form.id &&
+    entry.skin===model.skin.id && entry.levels.includes(model.floors.length));
+}
+
+export function exteriorAsset(id:string, width:number) {
+  return `/scenes/${id}-${width}.webp`;
+}

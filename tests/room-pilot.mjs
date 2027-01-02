@@ -378,16 +378,23 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal(await a.locator(".dollhouse").getByRole("button",{name:"Hal",exact:true}).count(),0);
   const bedroom = a.locator(".dollhouse").getByRole("button",{name:"Slaapkamer",exact:true});
   await bedroom.press("Enter");
-  const bedroomCrop = a.locator('.roomSceneArt [data-shared-camera] img');
+  const bedroomDialog = a.getByRole("dialog",{name:"Slaapkamer",exact:true});
+  const bedroomCrop = bedroomDialog.locator('.roomSceneArt [data-shared-camera] img');
   assert.match(await bedroomCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-slaapkamer-652\.webp$/);
   if (images) await a.screenshot({path:images+"/casco-slaapkamer-360.png"});
   await gridShot(a,".roomSceneArt","slaapkamer-360","slaapkamer");
   await a.keyboard.press("Escape");
-  const living = a.locator(".dollhouse").getByRole("button",{name:"Woonkamer",exact:true});
+  const inside = a.getByRole("dialog",{name:"Binnen in je woning",exact:true});
+  // The room list restores focus on the next frame. Let it finish before
+  // sending Enter to a different room button.
+  const restoredBedroom = inside.locator(".exploreRoomList").getByRole("button",{name:"Slaapkamer",exact:true});
+  await restoredBedroom.and(inside.locator(":focus")).waitFor();
+  const living = inside.locator(".dollhouse").getByRole("button",{name:"Woonkamer",exact:true});
   assert.ok(await living.evaluate(el=>el.offsetWidth>=44 && el.offsetHeight>=44));
   await living.press("Enter");
-  await a.locator(".roomSceneArt [data-room-interior='modernpvc']").waitFor();
-  const livingCrop = a.locator('.roomSceneArt [data-shared-camera] img');
+  const livingDialog = a.getByRole("dialog",{name:"Woonkamer",exact:true});
+  await livingDialog.locator(".roomSceneArt [data-room-interior='modernpvc']").waitFor();
+  const livingCrop = livingDialog.locator('.roomSceneArt [data-shared-camera] img');
   assert.match(await livingCrop.evaluate(async img=>{await img.decode();return img.currentSrc;}),/proefwoning-woonkamer-schil-910\.webp$/);
   await a.locator(".roomWork").getByRole("button",{name:/^Meubels en textiel reinigen/}).click();
   await button(a,"Afronden").click();

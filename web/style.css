@@ -1786,3 +1786,7 @@ dialog[data-fullscreen] .sheetHead:has(> button:first-child) {
 .roomEntryActions > .option,
 .exploreRoomList > .option { border-top:0; }
 .exploreRoomList { column-gap:1rem; }
+
+.street image[data-reference-exterior] {
+  mask-image: radial-gradient(ellipse at center, #000 62%, transparent 74%);
+}

@@ -1,4 +1,4 @@
-import { referenceMatches, referenceMiniature } from "./referenceHouse";
+import { referenceMatches, referenceMiniature, referenceExterior, exteriorAsset } from "./referenceHouse";
 import {FacadeMiniature} from "./facadeMiniature";
 import { paintedHouse, type HouseProjection } from "./houseProjection";
 import { useWarmFacade } from "./warmFacade";
@@ -124,6 +124,8 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
   const smallHouse = useWarmFacade(shell?.id);
   const [failedReference,setFailedReference]=useState<string>();
   const reference=onHouse && !interior && model && shell && referenceMatches(model,shell.id,interiorID(home?.facade)) ? referenceMiniature() : undefined;
+  const exterior=onHouse && !interior && model ? referenceExterior(model) : undefined;
+  const streetPhoto=exterior && exterior.id!==failedReference ? exterior : undefined;
   const miniature=reference?.path!==failedReference ? reference : undefined;
   const light=useLight();
   const night=light==="nacht" || light==="avond";
@@ -167,7 +169,10 @@ export function Street({growing=false, interior=false, home:override, onHouse, c
         roof="#ed7758"
         kind={2}
       />
-      {model && (shell && (miniature || smallHouse) ? <g data-painted-miniature={shell.id} data-reference-miniature={miniature ? "" : undefined} transform="translate(392 52)">
+      {model && (streetPhoto ? <g data-physical-facade={model.form.id} data-physical-style={model.skin.id}>
+        <image href={exteriorAsset(streetPhoto.id,240)} x="396" y="51" width="174" height="174"
+          data-reference-exterior={streetPhoto.id} onError={()=>setFailedReference(streetPhoto.id)}/>
+      </g> : shell && (miniature || smallHouse) ? <g data-painted-miniature={shell.id} data-reference-miniature={miniature ? "" : undefined} transform="translate(392 52)">
         <image href={miniature?.path ?? smallHouse} width="190" height="190" onError={()=>miniature && setFailedReference(miniature.path)}/>
         {(miniature ? model.rooms.filter(room=>room.level===(["woonkamer","keuken"].includes(room.kind)?0:1)).map(room=>({room,point:miniature.windows[room.kind]})) :
           model.floors.flatMap(({windows},row)=>windows.map((room,column)=>({room,point:shell.frontWindows[row]?.[column]})))).map(({room,point})=>{

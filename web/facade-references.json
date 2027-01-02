@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "sourceCommit": "c02106965c2acccfe39fcf331d0692e6a41a8edb",
+  "exteriors": [
+    {
+      "id": "rij-gezin-jaren30",
+      "dwelling": "rij-gezin",
+      "skin": "jaren30",
+      "levels": [2, 3],
+      "widths": [240, 640],
+      "sourceFile": "1000035933.jpg",
+      "sourceSha256": "564783fcc403ed15dc97141336ff98cab5eaec5daffcac1ed592a6786c19f44f"
+    },
+    {
+      "id": "rij-gezin-naoorlogs",
+      "dwelling": "rij-gezin",
+      "skin": "naoorlogs",
+      "levels": [2, 3],
+      "widths": [240, 640],
+      "sourceFile": "1000035932.jpg",
+      "sourceSha256": "625cc1c69d689b2669f8a8cc6277a2ee029e6fa3e79ad9862f39653bb91a7af5"
+    }
+  ]
+}

@@ -19,7 +19,7 @@ import { PaintedRoom, placementPoints, roomArt, RoomFinish } from "./paintedRoom
 import { Cutaway, LivingFinish } from "./cutaway";
 import { canPlace } from "./placement";
 import { angledRoom, completeRoom, MasterFinish, RoomCrop, proefwoningCamera, roomPoint } from "./proefwoning";
-import { illustrationRoom, matchingIllustration, referenceMatches, referenceRoom } from "./referenceHouse";
+import { illustrationRoom, matchingIllustration, referenceMatches, referenceRoom, referenceExterior, exteriorAsset } from "./referenceHouse";
 import { ReferenceIllustration } from "./ReferenceIllustration";
 import { RoomProp, roomProp } from "./roomProp";
 import "./roomScene.css";
@@ -380,6 +380,8 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
   const model = houseProjection(layout);
   const { form, skin, roof, side, rooms: active, visible, floors } = model;
   const [missingHouse,setMissingHouse] = useState<string>();
+  const exterior = showAll && onOpenCutaway ? referenceExterior(model) : undefined;
+  const exteriorPhoto = !cutaway && !illustration && exterior && exterior.id!==missingHouse ? exterior : undefined;
   const candidate=showAll && onOpenCutaway ? paintedHouse(model) : undefined;
   const sceneKey=candidate && candidate.id+":"+(cutaway?"open":"gesloten");
   const pilot=sceneKey!==missingHouse ? candidate : undefined;
@@ -397,7 +399,7 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
     })).values()] : [];
   const drawing=showAll && onIllustration ? matchingIllustration(model) : undefined;
   const illustrated=drawing && illustration;
-  const isAlternate = (id:string) => !visible.has(id) || pilot || illustrated;
+  const isAlternate = (id:string) => !visible.has(id) || pilot || illustrated || exteriorPhoto;
   const inside = active.filter(room => !visible.has(room.id));
   const progress = tasks ? new Map(active.map(room => {
     const related = tasksInPhysicalRoom(tasks,room.id,room.legacyId);
@@ -418,9 +420,33 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
     const frame = requestAnimationFrame(() => focusTarget.current?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, [focusRoom,cutaway,illustration]);
+  const schematic = exterior && !illustrated && !exteriorPhoto;
+  const roomButton = (room:typeof active[number], alternate:boolean) => <button key={room.id} type="button" className="option"
+    ref={room.id === focusRoom && alternate ? focusTarget : undefined}
+    onClick={() => openRoom(room.id)}>{room.name}</button>;
+  if (schematic) return <section aria-labelledby="schematic-layout" className="roomFacadePicker">
+    <h3 id="schematic-layout">Schematische indeling</h3>
+    <div className="exploreRoomList schematicRooms" aria-label="Kamers">
+      {[...floors.map(({level})=>level).reverse(),-1].map(level=>{
+        const rooms=active.filter(room=>room.level===level);
+        if (!rooms.length) return null;
+        const label=level===-1 ? "Buiten" : level===0 ? "Begane grond" : "Verdieping "+level;
+        return <div key={level} role="group" aria-label={label}>
+          <h4>{label}</h4>
+          <div className="schematicRoomButtons">{rooms.map(room=>roomButton(room,true))}</div>
+        </div>;
+      })}
+    </div>
+  </section>;
   return <div className="roomFacadePicker" data-cloud={cloud} data-light={light}>
     {drawing && illustrated ? <ReferenceIllustration key={drawing.id} pack={drawing} model={model} storey={storey}
-      onStorey={onStorey} onRoom={openRoom} progress={roomProgress}/> : pilot ? <Cutaway model={model} shell={pilot} open={!!cutaway} onOpen={onOpenCutaway!} onRoom={openRoom}
+      onStorey={onStorey} onRoom={openRoom} progress={roomProgress}/> : exteriorPhoto ? <div className="referenceExterior">
+      <img src={exteriorAsset(exteriorPhoto.id,640)} alt={form.label+" · "+skin.label} decoding="async"
+        data-reference-exterior={exteriorPhoto.id} sizes="(max-width: 620px) 100vw, 540px"
+        srcSet={exteriorPhoto.widths.map(width=>exteriorAsset(exteriorPhoto.id,width)+" "+width+"w").join(", ")}
+        onError={()=>setMissingHouse(exteriorPhoto.id)}/>
+      <button type="button" className="option" onClick={onOpenCutaway}>Bekijk binnen</button>
+    </div> : pilot ? <Cutaway model={model} shell={pilot} open={!!cutaway} onOpen={onOpenCutaway!} onRoom={openRoom}
       failed={()=>setMissingHouse(sceneKey)} sky={cloud} light={light} cat={garden?.Visible} materials={roomMaterials()} storey={storey} onStorey={onStorey} storeyMaterials={roomMaterials(true)}
       progress={roomProgress} plant={(room,layer,frame,propWidth)=>{
         if (!garden) return null;
@@ -480,11 +506,9 @@ export function RoomFacade({layout, openRoom, cloud, focusRoom, garden, tasks, t
       </div>
     </div>}
     {drawing && !illustrated && !cutaway && <button type="button" className="option illustrationEntry"
-      onClick={onIllustration}>Bekijk getekende doorsnede</button>}
+      onClick={onIllustration}>{exterior ? "Bekijk alternatieve doorsnede" : "Bekijk getekende doorsnede"}</button>}
     {showAll ? <div className="exploreRoomList" aria-label="Kamers">
-      {active.map(room => <button key={room.id} type="button" className="option"
-        ref={room.id === focusRoom && isAlternate(room.id) ? focusTarget : undefined}
-        onClick={() => openRoom(room.id)}>{room.name}</button>)}
+      {active.map(room => roomButton(room,!!isAlternate(room.id)))}
     </div> : inside.length > 0 && <details><summary>Overige ruimtes</summary>
       {inside.map(room => <button key={room.id} type="button" onClick={() => openRoom(room.id)}>{room.name}</button>)}
     </details>}

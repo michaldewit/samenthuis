@@ -210,3 +210,14 @@
   pointer-events: none;
 }
 .roomPropPreview { position: absolute; pointer-events: none; opacity: .68; }
+.referenceExterior {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+}
+.referenceExterior img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: .75rem; }
+.referenceExterior button { min-height: 44px; }
+.exploreRoomList.schematicRooms { display: grid; gap: .75rem; }
+.schematicRooms h4 { margin: 0; }
+.schematicRooms button { min-height: 44px; }
+.schematicRoomButtons { display: flex; flex-wrap: wrap; gap: .375rem; }
+.schematicRoomButtons button { padding-inline: .5rem; }
