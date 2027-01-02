@@ -9,7 +9,9 @@ export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/c
 export ANDROID_USER_HOME="$HOME/.android" ANDROID_EMULATOR_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 # Compile before starting the emulator to avoid competing for runner memory.
-go build -o "$RUNNER_TEMP/st" ./cmd/samenthuis
+if [[ ${1:-} != native-probe ]]; then
+  go build -o "$RUNNER_TEMP/st" ./cmd/samenthuis
+fi
 adb start-server
 image="system-images;android-35;google_apis_playstore;x86_64"
 sdkmanager "$image" >/dev/null
@@ -48,6 +50,10 @@ if [[ ${ready:-} != yes ]]; then
   adb shell dumpsys activity activities | grep ResumedActivity || true
   tail -25 "$RUNNER_TEMP/avd.log"
   exit 1
+fi
+if [[ ${1:-} == native-probe ]]; then
+  bash tests/native-probe/run-android.sh
+  exit
 fi
 # Play Services can still replace its module provider after Launcher resumes.
 # Require a stable provider process before opening Chrome for its first run.
