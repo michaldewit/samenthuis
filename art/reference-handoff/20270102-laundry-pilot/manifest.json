@@ -1,0 +1,269 @@
+{
+  "source": "1000035268.jpg",
+  "source_sha256": "c6cfe8986d92e25d7314aaa14844981a4ace77748f29cbfac05fc49fe9dbd08a",
+  "master_size": [
+    2048,
+    2048
+  ],
+  "room_crop": [
+    500,
+    350,
+    1375,
+    950
+  ],
+  "room_id": "attic-laundry-pilot",
+  "projection": {
+    "front_axis": [
+      1,
+      -0.221
+    ],
+    "depth_axis": [
+      1,
+      0.33
+    ]
+  },
+  "floor_polygon_image_px": [
+    [
+      875,
+      725
+    ],
+    [
+      1028,
+      690
+    ],
+    [
+      1205,
+      747
+    ],
+    [
+      1225,
+      769
+    ],
+    [
+      875,
+      842
+    ]
+  ],
+  "fixture": {
+    "kind": "washing_machine",
+    "origin": "reference-conditioned image edit / common registered body",
+    "sources": {
+      "body": "Flow new #342",
+      "drum": "Flow first-only #13"
+    },
+    "orientation": "front and left side, source-conditioned generated variant",
+    "anchor_normalized": [
+      0.3,
+      0.985
+    ],
+    "width_image_px": 116,
+    "height_image_px": 157,
+    "suggested_anchor_image_px": [
+      1025,
+      801
+    ],
+    "footprint_offset_image_px": [
+      [
+        0,
+        0
+      ],
+      [
+        82,
+        -14
+      ],
+      [
+        50,
+        -37
+      ],
+      [
+        -32,
+        -23
+      ]
+    ],
+    "states": [
+      "empty",
+      "loaded"
+    ],
+    "shadow": "draw dynamic contact shadow, source shadow removed",
+    "body_source_sha256": "a0438c66b23e329de3d024f83080de2f86fd4d4a5fdb2a5431e3b88e51c7113e",
+    "drum_source_sha256": "60dc4dd35179a7d4eea257b9d54a0e2d1ae0a2bb211e15ad3c865997c51dc12a",
+    "registration": "Two source-conditioned generated transparent states. Empty right body is canonical; loaded left image registered inside drum alpha mask only. Same body, outline, pivot, dimensions across states, no baked shadow. Actual source references are retained privately. Original mirrored candidate not selected.",
+    "generated_sheet_sha256": "a62004ca533311fce42d0b65fe0d11c247ece03dd442c2cbc3defc9dd64111d8"
+  },
+  "files": {
+    "family-bare-master-1120.webp": {
+      "bytes": 225004,
+      "sha256": "57d6e744b49b617f15a378b45fae2a5874b3991e941badea80705f0064b5ddfa",
+      "dimensions": [
+        1120,
+        1120
+      ]
+    },
+    "family-bare-master-480.webp": {
+      "bytes": 41880,
+      "sha256": "262b12014f24416927b77a8e7b3e5d1744cfdd6b5ab2d4d9f96f587f76860ec1",
+      "dimensions": [
+        480,
+        480
+      ]
+    },
+    "attic-detail-875.webp": {
+      "bytes": 224458,
+      "sha256": "40c87815f530f0509f164b2c7ee2e52c2e4bf4a753c02c7ffc0d1a2a4853f89e",
+      "dimensions": [
+        875,
+        600
+      ]
+    },
+    "washer-empty-calibrated.webp": {
+      "bytes": 50812,
+      "sha256": "dcfd65bbcd76f0b753c44e38d4c03a78410e55042a6c6d7e412472475ab61329",
+      "dimensions": [
+        328,
+        443
+      ]
+    },
+    "washer-loaded-calibrated.webp": {
+      "bytes": 51518,
+      "sha256": "33c41c35773bc4487d874088234d82f11090961a4f1c41d569909b37dd96ea1c",
+      "dimensions": [
+        328,
+        443
+      ]
+    },
+    "basket-overflow.webp": {
+      "bytes": 66382,
+      "sha256": "1327cb1ea3aace2df4702418ac3e4a4dd9927571dd827b3b8a8925d129edfa32",
+      "dimensions": [
+        340,
+        390
+      ]
+    },
+    "basket-empty.webp": {
+      "bytes": 64250,
+      "sha256": "0555875099fc480e444a5c08e6e48ca9ef54cf894dd2406f9a14fdac6d5efdf3",
+      "dimensions": [
+        340,
+        390
+      ]
+    },
+    "watering-can.webp": {
+      "bytes": 32198,
+      "sha256": "9ba88e5578b591b5cc72b5026cd15e6a2a5287d833f73845a8a2d345bf3143fb",
+      "dimensions": [
+        340,
+        320
+      ]
+    },
+    "monstera-stage-1.webp": {
+      "bytes": 7834,
+      "sha256": "f201c558fc50f4440c7e382cb4aa6c3d6d67504c4b04e324f8dfeb7b91e84a67",
+      "dimensions": [
+        230,
+        330
+      ]
+    },
+    "monstera-stage-2.webp": {
+      "bytes": 9700,
+      "sha256": "911c4379cf785daa67301b2735ab70c5ed3328009319abe0ed4959ab2a016702",
+      "dimensions": [
+        230,
+        330
+      ]
+    },
+    "monstera-stage-3.webp": {
+      "bytes": 13832,
+      "sha256": "805ed34ef26df48753686d081b538fa107b31188735d816eed941a1a9fed0c04",
+      "dimensions": [
+        230,
+        330
+      ]
+    },
+    "monstera-stage-4.webp": {
+      "bytes": 19568,
+      "sha256": "a4096b4a7a9dde6020c9dbc12d2986f60043577c076b9ef3609c97f4e18ea247",
+      "dimensions": [
+        230,
+        330
+      ]
+    },
+    "monstera-stage-5.webp": {
+      "bytes": 30614,
+      "sha256": "17fd79e22d37b6233e4c587025133355c93cd0b92fb41cf4862051d7d657defc",
+      "dimensions": [
+        230,
+        330
+      ]
+    },
+    "monstera-stage-6.webp": {
+      "bytes": 39576,
+      "sha256": "5824a6a7b22e14b183614bbd0d11e0f7b8a1b1b72756c8aba93eb9c824efae2f",
+      "dimensions": [
+        230,
+        330
+      ]
+    }
+  },
+  "review_status": "candidate_for_pilot_not_production",
+  "geometry_note": "Exact source crop; other standalone attic source #157 has extra walls and shifted stair opening and is not interchangeable. No closed facade is verified for this geometry. Polygon and projection are art calibration candidates, not survey dimensions.",
+  "basket": {
+    "kind": "laundry_basket",
+    "source": "user references round overflow, empty wicker; built-in image edit registered common base",
+    "source_sha256": [
+      "3110233f8f78c4e3f07704e441253b4c1ef24473ee0aed6382adaecd476eae36",
+      "d421570021246a01da35e10bfa39007f56157d0dd241fa5f0c32f525335ca320"
+    ],
+    "generated_sheet_sha256": "d17b40710d47fb8290a74148d98f5068a27386dd3b5db454cf0c1877b4a444c2",
+    "states": [
+      "basket-overflow.webp",
+      "basket-empty.webp"
+    ],
+    "anchor_normalized": [
+      0.5,
+      0.99
+    ],
+    "width_image_px": 85,
+    "height_image_px": 98,
+    "suggested_anchor_image_px": [
+      1150,
+      770
+    ],
+    "note": "Use only for an actually associated laundry basket task; not automatically empty on unrelated washer task. Full and empty use same canvas, pivot and registered lower body. Candidate."
+  },
+  "watering_can": {
+    "source": "original user watering_can full, first-only #16",
+    "sha256": "bd43f757343eec0e1f7906c21fccbb3db2d2111bd0e7edc763aa939f46d52b47",
+    "sprite": "watering-can.webp",
+    "pivot_normalized": [
+      0.58,
+      0.29
+    ],
+    "spout_normalized": [
+      0.09,
+      0.36
+    ],
+    "note": "For cosmetic pour rotate around handle pivot and draw droplet path from spout; no additional reward. Original background/holes masked, source shadow excluded."
+  },
+  "plant": {
+    "kind": "monstera_deliciosa",
+    "source": "user original #5288 6-stage RGBA sprite sheet",
+    "source_sha256": "d5142710e2a57084f2991648450d8d477fafcb4b4ec6c8d5dd0e212bd7d355cb",
+    "stages": [
+      "monstera-stage-1.webp",
+      "monstera-stage-2.webp",
+      "monstera-stage-3.webp",
+      "monstera-stage-4.webp",
+      "monstera-stage-5.webp",
+      "monstera-stage-6.webp"
+    ],
+    "anchor_normalized": [
+      0.5,
+      0.96
+    ],
+    "same_canvas_dimensions": [
+      230,
+      330
+    ],
+    "note": "Source pot base aligned, no independent stage zoom. Existing source includes soft contact shadow, do not draw a second shadow. Actual stage comes from existing ledger, no invented growth."
+  }
+}
