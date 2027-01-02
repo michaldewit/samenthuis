@@ -100,11 +100,26 @@ try {
   const lamp = page=>page.locator('.roomPlant[data-placed="true"] .roomFloorLamp');
   await lamp(a).evaluate(img=>img.decode());
   await lamp(b).evaluate(img=>img.decode());
-  assert.match(await ownedRow.textContent(),/Geplaatst/);
+  assert.match(await ownedRow.textContent(),/In bezit · geplaatst/);
   const placed = (await snapshot(a)).garden.House;
   const slot = placed.Objects.find(item=>item.ID===owned.ID).Slot;
   assert.equal(slot,"v:legacy-woonkamer:boekenkasthoek");
-  await picture(b,"inrichting-geplaatst-400");
+  await b.getByText("Geplaatst door je huisgenoot",{exact:true}).waitFor();
+  assert.equal(await button(b,"Onvoldoende zaden").count(),0);
+  assert.equal(await button(b,"Kies deze plek").count(),0);
+  const widths = [];
+  for (const width of [360,400,900]) {
+    await b.setViewportSize({width,height:850});
+    await b.waitForFunction(()=>{
+      const art=document.querySelector(".roomSceneArt");
+      const lamp=art?.querySelector(".roomFloorLamp");
+      return lamp && Math.abs(lamp.getBoundingClientRect().width-
+        Math.max(26,Math.min(42,art.getBoundingClientRect().width*.09)))<1;
+    });
+    widths.push((await lamp(b).boundingBox()).width);
+    await picture(b,"inrichting-geplaatst-"+width);
+  }
+  assert.ok(widths[0]<widths[1] && widths[1]<widths[2],JSON.stringify(widths));
   const bob = await snapshot(b);
   assert.equal((await action(b,bob,{Kind:"homeMove",Target:owned.ID,Version:staleHouse,Title:"opslag"})).status(),409);
   assert.equal((await action(b,bob,{Kind:"homeMove",Target:owned.ID,Version:placed.Version,Title:"opslag"})).status(),403);

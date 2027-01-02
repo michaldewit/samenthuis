@@ -154,9 +154,11 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   const [previewPlace, setPreviewPlace] = useState("");
   const target = offer?.targets.find(place=>place.id===previewPlace) ?? offer?.targets[0];
   const occupant = house?.Objects.find(item=>item.Slot===target?.id);
+  const blockedTarget = !!occupant && occupant.ID!==offer?.owned?.ID;
   const lampAt = (id: string) => !!reference && id.endsWith(":boekenkasthoek");
   const lamp = (sample: boolean) => <img className="roomFloorLamp" src="/scenes/inrichting-vloerlamp.webp"
-    alt="" width={151} height={400} data-prop-preview={sample || undefined}/>;
+    alt="" width={151} height={400} style={{width:Math.max(26,Math.min(42,artSize.width*.09))}}
+    data-prop-preview={sample || undefined}/>;
   const taken: number[][] = [];
   function fitPoint(point?: number[]) {
     if (!point || !visibleTargetFits(point,taken,artSize.width,artSize.height)) return false;
@@ -277,7 +279,9 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
           <select value={offer?.offer.ID ?? ""} onChange={event=>{setOfferID(event.target.value);setPreviewPlace("");}}>
             <option value="">Bekijk decoratie</option>
             {decorationOffers.map(({offer:item,owned})=><option key={item.ID} value={item.ID}>
-              {item.Name} · {owned ? owned.Slot ? "Geplaatst" : "In bezit" : `${item.Cost} zaden`}
+              {item.Name} · {owned ? owned.Slot ? "In bezit · geplaatst" : "In bezit · opslag" :
+                house?.Objects.some(object=>object.Model===item.ID && object.Slot && places.some(place=>place.id===object.Slot))
+                  ? "Geplaatst in deze kamer" : `${item.Cost} zaden`}
             </option>)}
           </select>
         </label>
@@ -288,8 +292,12 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
               {offer.targets.map(place=><option key={place.id} value={place.id}>{place.label}</option>)}
             </select>
           </label>
-          {occupant && occupant.ID!==offer.owned?.ID && <small>Hier staat {occupant.Name}.</small>}
-          {offer.owned ? <button type="button" onClick={()=>{selectPlace(target.id);setChoice(offer.owned!.ID);setOfferID("");}}>
+          {offer.owned && <small>{offer.owned.Slot ? "Persoonlijk bezit · geplaatst" : "Persoonlijk bezit · in opslag"}</small>}
+          {blockedTarget ? <small role="status">
+            {occupant!.Model===offer.offer.ID && occupant!.Seat!==garden?.Seat && occupant!.Seat!==0
+              ? "Geplaatst door je huisgenoot"
+              : `Plek bezet door ${occupant!.Name}`}
+          </small> : offer.owned ? <button type="button" onClick={()=>{selectPlace(target.id);setChoice(offer.owned!.ID);setOfferID("");}}>
             {offer.owned.Slot===target.id ? "Bekijk geplaatste decoratie" : "Kies deze plek"}
           </button> : <>
             <small>Op slot · {offer.offer.Cost} zaden · Jouw saldo: {shop.Personal.Available}</small>
