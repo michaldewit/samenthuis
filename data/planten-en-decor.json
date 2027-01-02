@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "floorFurniture": ["chair", "zomerstoel"],
+  "floorFurniture": ["chair", "zomerstoel", "vloerlamp"],
   "plants": [
     {
       "ID": "pilea",
@@ -129,6 +129,12 @@
       "Name": "Hangpot",
       "Fit": "Woonkamer",
       "Cost": 5
+    },
+    {
+      "ID": "vloerlamp",
+      "Name": "Vloerlamp",
+      "Fit": "Woonkamer",
+      "Cost": 7
     },
     {
       "ID": "shelf",

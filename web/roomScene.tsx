@@ -104,6 +104,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
   },[missing]);
   const [selectedPlaceId, selectPlace] = useState("");
   const [choice, setChoice] = useState("");
+  const [offerID, setOfferID] = useState("");
   const [move, setMove] = useState<{item:HouseObject; revision:number; destination:string}>();
   const moveButton = useRef<HTMLButtonElement>(null);
   const light = useLight();
@@ -136,6 +137,26 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
     ...(room.windowSlot ? [{ id:room.windowSlot, point:camera ? roomPoint(camera,camera.plant) : source.plant, label:"Plantplek", window:true, floor:false }] : []),
     ...(room.places ?? []).map(place => ({id:place.id,point:camera ? (camera.places[place.anchor] ? roomPoint(camera,camera.places[place.anchor]) : undefined) : livingShell ? (place.floor ? [74,84] : [72,67]) : placementPoints[place.anchor],label:place.label,window:false,floor:!!place.floor})),
   ] : [];
+  const shop = garden?.Visible ? garden.Shop : undefined;
+  const decorationOffers = house && shop && garden ? shop.Catalogue.flatMap(offer => {
+    const owned = house.Objects.find(item => item.Model === offer.ID && item.Kind === "decor" && item.Seat === garden.Seat);
+    const sample: HouseObject = {
+      ID: "", Name: offer.Name, Kind: "decor", Model: offer.ID, Slot: "", Seat: garden.Seat,
+      FloorFurniture: decor.floorFurniture.includes(offer.ID),
+    };
+    const targets = places.filter(place => place.point &&
+      (place.window ? sillDecor.has(offer.ID) :
+        offer.Fit.toLowerCase() === room.kind && place.floor === Boolean(sample.FloorFurniture)) &&
+      (owned?.Slot === place.id || fitsRoomPlace(physicalRooms, house, owned ?? sample, place.id, physicalFloors)));
+    return targets.length ? [{offer, owned, targets}] : [];
+  }) : [];
+  const offer = decorationOffers.find(entry=>entry.offer.ID===offerID);
+  const [previewPlace, setPreviewPlace] = useState("");
+  const target = offer?.targets.find(place=>place.id===previewPlace) ?? offer?.targets[0];
+  const occupant = house?.Objects.find(item=>item.Slot===target?.id);
+  const lampAt = (id: string) => !!reference && id.endsWith(":boekenkasthoek");
+  const lamp = (sample: boolean) => <img className="roomFloorLamp" src="/scenes/inrichting-vloerlamp.webp"
+    alt="" width={151} height={400} data-prop-preview={sample || undefined}/>;
   const taken: number[][] = [];
   function fitPoint(point?: number[]) {
     if (!point || !visibleTargetFits(point,taken,artSize.width,artSize.height)) return false;
@@ -186,7 +207,7 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       style={imageStyle} aria-label={name} disabled={!available}
       aria-description={occupant ? place.label : undefined}
       aria-expanded={move ? undefined : selectedPlaceId===place.id} aria-pressed={move ? move.destination===place.id : undefined} onClick={()=>togglePlace(place.id)}>
-      {onImage ? occupant && garden ? <PhysicalWindowObject garden={garden} object={occupant} painted={!!camera}/> :
+      {onImage ? occupant && garden ? (occupant.Model==="vloerlamp" && lampAt(place.id) ? lamp(false) : <PhysicalWindowObject garden={garden} object={occupant} painted={!!camera}/>) :
         <i className="roomPlaceRing" aria-hidden="true"/> : name}
     </button>;
   };
@@ -230,6 +251,8 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
       {onPicture.map(item => <button key={item.id} type="button" className="roomRing" style={position(points[item.kind])}
         aria-label={item.label + ", " + item.open + " open beurten"} aria-pressed={selected === item.id}
         data-confirmed={confirmed(item)} onClick={() => pick(item.id)}><i aria-hidden="true"/></button>)}
+      {target?.point && offer?.offer.ID==="vloerlamp" && !occupant && lampAt(target.id) &&
+        <span className="roomPropPreview" aria-hidden="true" style={position(target.point)}>{lamp(true)}</span>}
       {picturePlaces.map(place=>placeButton(place,true))}
     </div>}
     {all.some(item=>item.open && (missing || !onPicture.includes(item))) && <div className="roomObjectChips" aria-label="Voorwerpen met open taken">
@@ -247,8 +270,36 @@ export default function RoomScene({room, tasks, selected, pick, garden, tend, pe
     {selectedItem && <div className="roomObjectHeading"><strong>{selectedItem.label}</strong>
       <button type="button" onClick={() => pick(undefined)}>Alle kamertaken</button>
     </div>}
-    {places.length>0 && <details className="roomPlacementList" open={missing || undefined}>
-      <summary>Plaatsen</summary>
+    {places.length>0 && <details className="roomPlacementList" open={missing || undefined} onToggle={event=>{if (!event.currentTarget.open) setOfferID("");}}>
+      <summary>Inrichting</summary>
+      {shop && decorationOffers.length>0 && <>
+        <label>Decoratie
+          <select value={offer?.offer.ID ?? ""} onChange={event=>{setOfferID(event.target.value);setPreviewPlace("");}}>
+            <option value="">Bekijk decoratie</option>
+            {decorationOffers.map(({offer:item,owned})=><option key={item.ID} value={item.ID}>
+              {item.Name} · {owned ? owned.Slot ? "Geplaatst" : "In bezit" : `${item.Cost} zaden`}
+            </option>)}
+          </select>
+        </label>
+        {offer && target && <div className="roomPlantMenu">
+          <strong>{offer.offer.Name}</strong>
+          <label>Geschikte plek
+            <select value={target.id} onChange={event=>setPreviewPlace(event.target.value)}>
+              {offer.targets.map(place=><option key={place.id} value={place.id}>{place.label}</option>)}
+            </select>
+          </label>
+          {occupant && occupant.ID!==offer.owned?.ID && <small>Hier staat {occupant.Name}.</small>}
+          {offer.owned ? <button type="button" onClick={()=>{selectPlace(target.id);setChoice(offer.owned!.ID);setOfferID("");}}>
+            {offer.owned.Slot===target.id ? "Bekijk geplaatste decoratie" : "Kies deze plek"}
+          </button> : <>
+            <small>Op slot · {offer.offer.Cost} zaden · Jouw saldo: {shop.Personal.Available}</small>
+            <button type="button" disabled={pending || shop.Personal.Available<offer.offer.Cost}
+              onClick={()=>void tend("decor",offer.offer.ID,1,{})}>
+              {shop.Personal.Available<offer.offer.Cost ? "Onvoldoende zaden" : `Speel vrij · ${offer.offer.Cost} zaden`}
+            </button>
+          </>}
+        </div>}
+      </>}
       {places.map(place=>placeButton(place,false))}
     </details>}
     {house && move && <form className="roomPlantMenu" onSubmit={event=>{

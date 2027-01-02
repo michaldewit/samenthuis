@@ -358,3 +358,9 @@ De gezinswoning en woonboerderij gebruiken bij een passende indeling hun eigen a
 ### Eigen taak automatisch aan een voorwerp koppelen
 
 Via Vandaag → Taak → Eigen taak kiest de bewoner een fysieke kamer. De server vergelijkt volledige woorden en woordgroepen uit de bestaande voorwerpcatalogus en kiest alleen een unieke, meest specifieke overeenkomst. Bij twijfel blijft de taak op kamerniveau. De bewoner kan direct een ander voorwerp, een eigen voorwerp of alleen de kamer kiezen. Het bevestigde voorwerp wordt samen met de eenmalige beurt opgeslagen. Bestaande sjablonen en beurten worden hier niet opnieuw gekoppeld. Zonder gekalibreerde beeldpositie verschijnt de groep in de kamer bij de toegankelijke voorwerpknoppen.
+
+### Inrichting vanuit de kamer
+
+De plaatsingslijst toont passende catalogusdecoratie, de eigen zaden en bezit of plaatsing. Vrijspelen gebruikt de bestaande persoonlijke portemonnee en aankoopactie uit het Tuincentrum. Plaatsing blijft een aparte, versiegebonden actie met opslag en ongedaan maken. De vloerlamp kost zeven bestaande zaden en gebruikt de bestaande vloercategorie.
+
+De compacte getekende woonkamer gebruikt de aangeleverde vloerlamp uit bron 109 (handoff `f390cef54f492cedad0a57354911086e23179a65`, `vloerlamp.webp`, 15.658 bytes). Daar deelt de proefplaatsing het anker `boekenkasthoek` met de geplaatste lamp. Buiten dat geregistreerde aanzicht blijft het cataloguspictogram beschikbaar. Boeken en kattenmand wachten op een passend en vrij anker. Beide monstera's wachten op registratie tegen de bestaande soort-, groeifase- en vitaliteitslagen.
