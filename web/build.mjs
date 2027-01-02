@@ -31,6 +31,33 @@ if (!artwork.includes(`/scenes/${reference.id}-mini-${reference.miniature.width}
   throw new Error("Referentie-miniatuur ontbreekt");
 }
 const dwellings = JSON.parse(readFileSync("../data/woningvormen.json", "utf8"));
+const illustrated=JSON.parse(readFileSync("reference-illustrations.json","utf8"));
+function insideCrop([x,y], [left,top,width,height]) {
+  return x>left && x<left+width && y>top && y<top+height;
+}
+for (const pack of illustrated) {
+  const dwelling=dwellings.dwellings.find(form=>form.id===pack.dwelling);
+  const kinds=pack.levels.flat();
+  if (!dwelling || dwelling.levels<pack.levels.length || pack.storeys.length!==pack.levels.length ||
+      new Set(kinds).size!==kinds.length || kinds.length!==Object.keys(pack.rooms).length) {
+    throw new Error("Ongeldige woningillustratie: "+pack.id);
+  }
+  for (const width of pack.widths) {
+    if (!artwork.includes(`/scenes/${pack.id}-master-${width}.webp`)) throw new Error("Bronplaat ontbreekt: "+pack.id);
+  }
+  for (const crop of [pack.overview,...pack.storeys,...Object.values(pack.rooms).map(room=>room.crop)]) {
+    const [x,y,w,h]=crop;
+    if (x<0 || y<0 || w<=0 || h<=0 || x+w>800 || y+h>800) throw new Error("Ongeldige uitsnede: "+pack.id);
+  }
+  pack.levels.forEach((rooms,level)=>rooms.forEach(kind=>{
+    const room=pack.rooms[kind];
+    if (!room || !insideCrop(room.target,pack.overview) || !insideCrop(room.target,pack.storeys[level]) ||
+        [room.target,room.plant,...Object.values(room.objects)].some(point=>!insideCrop(point,room.crop))) {
+      throw new Error("Kameranker valt buiten de bron: "+pack.id+"/"+kind);
+    }
+  }));
+}
+
 const shellIDs = new Set();
 if (shells.version !== 1) throw new Error("Onbekende versie van de cascatalogus");
 for (const shell of shells.cases) {

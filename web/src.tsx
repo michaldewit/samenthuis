@@ -198,7 +198,7 @@ function App() {
   const exploreEntry = useRef<HTMLButtonElement>(null);
   const exploreOpener = useRef<"entry"|"hero">("entry");
   const [exploreRoom, setExploreRoom] = useState("");
-  const [exploreCutaway, setExploreCutaway] = useState(false);
+  const [exploreCutaway, setExploreCutaway] = useState<false|true|"illustration">(false);
   const [exploreStorey, setExploreStorey] = useState<number|"all">(0);
   const [sheet, setSheet] = useState("");
   const open = (next: string) => {
@@ -879,7 +879,7 @@ function App() {
                 setSceneSelection({room:chosen.id,object:value});
                 expandRoomTasks(!!value);
               }}
-              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={masterRooms.get(chosen.id)} useAngledRoom={origin==="explore-room" && exploreCutaway && exploreStorey!=="all"} physicalFloors={physicalFloors} physicalRooms={taskRooms} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
+              garden={model.garden} tend={tend} cloud={model.cloud?.ID} showCat={chosen.id === catRoom?.id} today={model.today} paintedPilot={!!illustratedHouse} masterCamera={masterRooms.get(chosen.id)} useAngledRoom={origin==="explore-room" && exploreCutaway===true && exploreStorey!=="all"} illustration={origin==="explore-room" && exploreCutaway==="illustration"} physicalFloors={physicalFloors} physicalRooms={taskRooms} placementWaiting={placementWaiting} pending={queue.length > 0 || !!saving || !!failed}/>
           </Suspense>
         </SceneBoundary>}
       <div className="exploreTasks">
@@ -1227,7 +1227,7 @@ function App() {
               </Sheet>
             )}
             {(sheet === "explore" || exploringRoom) && state.layout && (
-              <Sheet fullscreen title={currentExploreRoom?.name ?? (exploreCutaway ? "Binnen in je woning" : "Je woning")} message={message}
+              <Sheet fullscreen title={currentExploreRoom?.name ?? (exploreCutaway==="illustration" ? "Getekende doorsnede" : exploreCutaway ? "Binnen in je woning" : "Je woning")} message={message}
                 close={closeExplore} back={currentExploreRoom ? () => open("explore") : exploreCutaway ? () => setExploreCutaway(false) : undefined}
                 backLabel={currentExploreRoom ? "Terug naar de woning" : "Terug naar buiten"}
                 cancel={currentExploreRoom ? () => open("explore") : exploreCutaway ? () => setExploreCutaway(false) : closeExplore}>
@@ -1244,7 +1244,8 @@ function App() {
                     return <SceneBoundary fallback={roomList}>
                       <Suspense fallback={roomList}>
                         <RoomFacade layout={state.layout!} cloud={state.cloud?.ID} garden={state.garden} tasks={state.tasks} today={state.today} openRoom={enter}
-                          focusRoom={exploreRoom} storey={exploreStorey} onStorey={setExploreStorey} cutaway={exploreCutaway} onOpenCutaway={()=>setExploreCutaway(true)} showAll/>
+                          focusRoom={exploreRoom} storey={exploreStorey} onStorey={setExploreStorey} cutaway={exploreCutaway===true} onOpenCutaway={()=>setExploreCutaway(true)} illustration={exploreCutaway==="illustration"}
+                          onIllustration={()=>{setExploreStorey("all");setExploreCutaway("illustration");}} showAll/>
                       </Suspense>
                     </SceneBoundary>;
                   })()}

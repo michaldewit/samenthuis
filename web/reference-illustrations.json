@@ -1,0 +1,29 @@
+[
+  {
+    "id":"gezin-bron", "dwelling":"rij-gezin", "source":"family-house", "widths":[480,1120],
+    "levels":[["woonkamer","keuken"],["slaapkamer","kinderkamer","badkamer"],["zolder"]],
+    "overview":[3,65,794,694],
+    "storeys":[[149,427,642,328],[67,297,529,223],[39,65,603,296]],
+    "rooms":{
+      "woonkamer":{"crop":[139,475,277,219],"target":[315,647],"plant":[168,598],"objects":{"zitbank":[286,585],"salontafel":[312,615]}},
+      "keuken":{"crop":[409,422,233,205],"target":[469,546],"plant":[538,508],"objects":{"aanrecht":[533,519],"gootsteen":[562,535]}},
+      "slaapkamer":{"crop":[196,338,182,169],"target":[266,466],"plant":[238,424],"objects":{"bed":[267,453]}},
+      "kinderkamer":{"crop":[364,293,185,173],"target":[436,424],"plant":[405,370],"objects":{"bed":[463,427]}},
+      "badkamer":{"crop":[485,278,129,184],"target":[546,423],"plant":[576,377],"objects":{"douche":[532,356],"wastafel":[560,387],"spiegel":[570,353]}},
+      "zolder":{"crop":[102,112,437,249],"target":[383,298],"plant":[225,326],"objects":{}}
+    }
+  },
+  {
+    "id":"boerderij-bron", "dwelling":"woonboerderij", "source":"farmhouse", "widths":[480,1120],
+    "levels":[["woonkamer","keuken","hal"],["slaapkamer","kinderkamer"]],
+    "overview":[4,79,786,669],
+    "storeys":[[64,340,706,396],[103,104,608,302]],
+    "rooms":{
+      "woonkamer":{"crop":[138,362,280,170],"target":[307,475],"plant":[210,410],"objects":{"salontafel":[286,475]}},
+      "keuken":{"crop":[371,346,297,253],"target":[498,535],"plant":[604,434],"objects":{"eettafel":[491,516],"aanrecht":[560,478],"gootsteen":[569,471]}},
+      "hal":{"crop":[263,455,180,167],"target":[362,554],"plant":[333,548],"objects":{}},
+      "slaapkamer":{"crop":[197,224,193,175],"target":[265,340],"plant":[236,283],"objects":{"bed":[266,339]}},
+      "kinderkamer":{"crop":[346,207,231,182],"target":[434,321],"plant":[447,274],"objects":{"bed":[412,297]}}
+    }
+  }
+]
