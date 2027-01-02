@@ -105,15 +105,17 @@ with sqlite3.connect(sys.argv[1]) as db:
 PYTHON
 fi
 if [[ ${1:-} == room-furnishing ]]; then
-  python3 - "$tmp/restore.db" <<'PYTHON'
+  python3 - "$tmp/restore.db" "${ST_FURNISHING:-vloerlamp}" <<'PYTHON'
 import sqlite3
 import sys
 
 with sqlite3.connect(sys.argv[1]) as db:
+    model = sys.argv[2]
+    anchor = "kamerplank" if model == "boeken" else "boekenkasthoek"
     restored = db.execute(
         "select d.seat,p.slot,r.cost from decoration d join redemption r on r.id=d.id "
-        "join house_placement p on p.item=d.id where d.item='vloerlamp'"
+        "join house_placement p on p.item=d.id where d.item=?", (model,)
     ).fetchall()
-    assert restored == [(1, "v:legacy-woonkamer:boekenkasthoek", 7)], restored
+    assert restored == [(1, "v:legacy-woonkamer:" + anchor, 7)], restored
 PYTHON
 fi

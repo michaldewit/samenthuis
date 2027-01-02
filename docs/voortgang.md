@@ -364,3 +364,9 @@ Via Vandaag → Taak → Eigen taak kiest de bewoner een fysieke kamer. De serve
 De plaatsingslijst toont passende catalogusdecoratie, de eigen zaden en bezit of plaatsing. Vrijspelen gebruikt de bestaande persoonlijke portemonnee en aankoopactie uit het Tuincentrum. Plaatsing blijft een aparte, versiegebonden actie met opslag en ongedaan maken. De vloerlamp kost zeven bestaande zaden en gebruikt de bestaande vloercategorie.
 
 De compacte getekende woonkamer gebruikt de aangeleverde vloerlamp uit bron 109 (handoff `f390cef54f492cedad0a57354911086e23179a65`, `vloerlamp.webp`, 15.658 bytes). Daar deelt de proefplaatsing het anker `boekenkasthoek` met de geplaatste lamp. Buiten dat geregistreerde aanzicht blijft het cataloguspictogram beschikbaar. Boeken en kattenmand wachten op een passend en vrij anker. Beide monstera's wachten op registratie tegen de bestaande soort-, groeifase- en vitaliteitslagen.
+
+### Beeldregistratie voor inrichting
+
+`web/room-props.json` registreert de vloerlamp en de stapel boeken op de bestaande vloer- en plankankers van de compacte bronwoonkamer. Aankoop en plaatsing blijven in de bestaande catalogus en portemonnee. De build controleert de gecomprimeerde bronbytes en dubbele registraties. De boeken openen geen nieuw type kamer of taak. De kattenmand en monstera's staan alleen als herkomstmetadata in het manifest. De mand heeft hier geen vrij gekalibreerd anker; beide monstera's vragen aansluiting op de bestaande groei- en vitaliteitslagen.
+
+De boeken voegen 40.994 gecomprimeerde bytes toe; één volledig gedecodeerde RGBA-laag van 400 × 395 is circa 617 KiB. De kamer vraagt de afbeelding aan bij proefplaatsing of wanneer die geregistreerde plek het voorwerp bevat.
