@@ -48,6 +48,15 @@ if (!artwork.includes(`/scenes/${reference.id}-mini-${reference.miniature.width}
   throw new Error("Referentie-miniatuur ontbreekt");
 }
 const dwellings = JSON.parse(readFileSync("../data/woningvormen.json", "utf8"));
+const facadeReferences = JSON.parse(readFileSync("facade-references.json","utf8"));
+if (facadeReferences.version!==1) throw new Error("Onbekende gevelregistratie");
+for (const entry of facadeReferences.exteriors) {
+  const dwelling = dwellings.dwellings.find(item=>item.id===entry.dwelling);
+  if (!dwelling?.styles.includes(entry.skin) || entry.levels.some(level=>level<1 || level>dwelling.levels) ||
+      !entry.widths.every(width=>artwork.includes(`/scenes/${entry.id}-${width}.webp`))) {
+    throw new Error("Ongeldige gevelregistratie: "+entry.id);
+  }
+}
 const illustrated=JSON.parse(readFileSync("reference-illustrations.json","utf8"));
 function insideCrop([x,y], [left,top,width,height]) {
   return x>left && x<left+width && y>top && y<top+height;

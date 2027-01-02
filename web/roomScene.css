@@ -210,3 +210,9 @@
   pointer-events: none;
 }
 .roomPropPreview { position: absolute; pointer-events: none; opacity: .68; }
+.referenceExterior {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+}
+.referenceExterior img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: .75rem; }
+.referenceExterior button { min-height: 44px; }

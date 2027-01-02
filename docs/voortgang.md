@@ -370,3 +370,9 @@ De compacte getekende woonkamer gebruikt de aangeleverde vloerlamp uit bron 109 
 `web/room-props.json` registreert de vloerlamp en de stapel boeken op de bestaande vloer- en plankankers van de compacte bronwoonkamer. Aankoop en plaatsing blijven in de bestaande catalogus en portemonnee. De build controleert de gecomprimeerde bronbytes en dubbele registraties. De boeken openen geen nieuw type kamer of taak. De kattenmand en monstera's staan alleen als herkomstmetadata in het manifest. De mand heeft hier geen vrij gekalibreerd anker; beide monstera's vragen aansluiting op de bestaande groei- en vitaliteitslagen.
 
 De boeken voegen 40.994 gecomprimeerde bytes toe; één volledig gedecodeerde RGBA-laag van 400 × 395 is circa 617 KiB. De kamer vraagt de afbeelding aan bij proefplaatsing of wanneer die geregistreerde plek het voorwerp bevat.
+
+### Twee gevels voor het gezinsrijtjeshuis
+
+Het bestaande Gezinsrijtjeshuis biedt Jaren dertig en Naoorlogs bij twee of drie woonlagen. Beide neutrale platen komen uit de aangeleverde bronregistratie in `web/facade-references.json`. Vandaag gebruikt een korte 240px-variant van 8–10 kB en de woningroute kiest tussen 240 en 640 px. De volledige varianten zijn 54–60 kB. Er zijn geen bronarchieven in de app.
+
+De voorgevel is een illustratie zonder kamerankers. Bekijk binnen opent de bestaande schematische woonlagen en kamerlijst. Kamer-ID's, taakvoorwerpen en plaatsingen veranderen niet bij het kiezen van een stijl. Als de afbeelding ontbreekt blijft het gewone woningoverzicht beschikbaar. Sneeuw-, regen- en avondbronnen zijn gereserveerd tot er aantoonbaar overeenkomstige dagplaten en geometrie zijn.

@@ -1,3 +1,4 @@
+import { referenceExterior } from "./referenceHouse";
 import { roomIDs, rooms } from "./roomCatalogue";
 import { historyKey, useOlderTasks } from "./features/task-history";
 import { houseProjection, paintedHouse, sharedRooms } from "./houseProjection";
@@ -1026,7 +1027,7 @@ function App() {
                 cloud={state.garden?.Visible ? state.cloud : undefined}
                 home={streetHome}
                 physical={physicalHouse}
-                onHouse={illustratedHouse ? ()=>beginExplore("hero") : household ? ()=>open("miniature") : undefined}
+                onHouse={illustratedHouse || (physicalHouse && referenceExterior(physicalHouse)) ? ()=>beginExplore("hero") : household ? ()=>open("miniature") : undefined}
                 done={done}
                 total={active.filter((t) => t.status !== "skipped").length}
               />
